@@ -1,0 +1,481 @@
+import SwiftUI
+import SwiftData
+import CenitCore
+import CenitDesign
+import CenitInsights
+
+/// Sesión pasada v1: el mismo resumen del Fin con atrás, la fecha completa y ···, y "Repetir esta sesión". El ··· abre la
+/// hoja con Repetir, Editar, Compartir y Borrar (en rojo, con confirmación).
+struct PastSessionView: View {
+    let workout: Workout
+    var showsBack = true
+    var onBack: () -> Void = {}
+    /// Después de borrarla (para volver al Historial o elegir otra).
+    var onDeleted: () -> Void = {}
+
+    @Environment(AppModel.self) private var app
+    @Environment(\.modelContext) private var context
+    @Query(filter: #Predicate<Workout> { $0.endedAt != nil }, sort: \Workout.startedAt) private var workouts: [Workout]
+    @Query private var routines: [Routine]
+    @Query private var programs: [EnrolledProgram]
+
+    @State private var sheet: PastSessionSheet?
+    /// Lo que se hace al cerrar el menú (las hojas no se apilan: primero se cierra una y luego se abre la otra).
+    @State private var pending: PastSessionAction?
+    @State private var confirmingDelete = false
+    @State private var confirmingEmpty = false
+    /// Se cerró Editar y la sesión sigue sin series (una registrada vacía a la que no se le agregó nada).
+    @State private var confirmingBlank = false
+    /// Editar estuvo abierta (al cerrarse se revisa si la sesión quedó vacía).
+    @State private var editWasOpen = false
+    @State private var openedDemo = false
+    /// Lo que Salud dice de ese rango (traza, zonas y, si el entrenamiento no guardó cifras, las de Salud).
+    @State private var report: HealthReport?
+    /// Lo que pasa en Salud al borrar (se pregunta antes de mostrar la hoja).
+    @State private var removal: HealthRemovalPlan = .nothing
+    /// La frase del resumen que escribió el modelo (la plantilla se pinta antes, sin esperar).
+    @State private var modelInsight: InsightText?
+
+    var body: some View {
+        let summary = displayedSummary
+        let bodyweight = PastSession.bodyweightIDs(of: workout)
+        let pairs = PastSession.pairIDs(of: workout)
+        let origins = PastSession.watchOrigins(of: workout)
+        let insightInput = WorkoutInsightInput(summary: summary, previous: PastSession.previous(of: workout, all: workouts))
+        FinView(summary: summary, routineKey: workout.routineKey, mode: .past, effort: workout.effort,
+                trace: report?.trace ?? [], zones: report?.zones,
+                bodyweightIDs: bodyweight, pairIDs: pairs,
+                watchSlots: PastSession.watchSlots(origins),
+                insight: (modelInsight ?? InsightServices.current.workoutSummaryTemplate(insightInput)).text,
+                comparison: InsightServices.current.workoutComparison(insightInput), previousVolume: insightInput.previous?.volume,
+                trainingMax: FinTrainingMax.rows(PastSession.trainingMaxUpdates(of: workout, programs: programs)) { key in
+                    summary.exercises.first { $0.exerciseID == key }?.name
+                },
+                note: workout.notes ?? "",
+                exerciseNotes: PastSession.exerciseNotes(of: workout),
+                onEffort: setEffort, onNote: setNote, onSave: {},
+                onBack: onBack, onMenu: { sheet = .menu }, onRepeat: repeatSession, showsBack: showsBack)
+            .trainingType(workout.trainingType)
+            .ownHeader()
+            .sheet(item: $sheet, onDismiss: runPending) { sheet in
+                switch sheet {
+                case .menu:
+                    PastSessionMenu(title: summary.routineName, date: PastSession.dayLine(workout.startedAt),
+                                    shareText: PastSession.shareText(summary, bodyweightIDs: bodyweight, pairIDs: pairs)) { action in
+                        pending = action
+                        self.sheet = nil
+                    }
+                    .trainingType(workout.trainingType)
+                case .edit:
+                    PastSetsSheet(workout: workout, summary: summary, bodyweightIDs: bodyweight, pairIDs: pairs, origins: origins) {
+                        pending = .emptied
+                        self.sheet = nil
+                    }
+                        .trainingType(workout.trainingType)
+                case .share:
+                    ShareSessionSheet(summary: summary, routineKey: workout.routineKey,
+                                      comparison: InsightServices.current.workoutComparison(insightInput), previousVolume: insightInput.previous?.volume,
+                                      bodyweightIDs: bodyweight, pairIDs: pairs)
+                        .trainingType(workout.trainingType)
+                }
+            }
+            // La confirmación de Cénit (receta `cenitConfirm`) en vez del diálogo del sistema; el que cancela se dice como acción.
+            .cenitConfirm(isPresented: $confirmingDelete, title: Text("¿Borrar esta sesión?"),
+                          message: Text(PastSession.deleteMessage(removal)),
+                          confirm: Text(PastSession.deleteConfirm(removal)), cancel: Text("Conservar la sesión"), onConfirm: delete)
+            // Una sesión sin series contaría como día entrenado.
+            .cenitConfirm(isPresented: $confirmingEmpty, title: Text("Era la última serie"),
+                          message: Text("¿Borrar también la sesión? Si la dejas, queda en tu historial sin series."),
+                          confirm: Text("Borrar la sesión"), cancel: Text("Dejarla vacía"), onConfirm: delete)
+            .cenitConfirm(isPresented: $confirmingBlank, title: Text("La sesión está vacía"),
+                          message: Text("¿Borrarla? Si la dejas, cuenta como un día entrenado sin series."),
+                          confirm: Text("Borrar la sesión"), cancel: Text("Dejarla vacía"), onConfirm: delete)
+            .onAppear(perform: openDemo)
+            .onChange(of: sheet) { _, shown in if shown == .edit { editWasOpen = true } }
+            .task(id: workout.startedAt) { report = await PastSession.healthReport(of: workout) }
+            .task(id: workout.startedAt) { removal = await PastSession.removalPlan(of: workout) }
+            .task(id: insightInput) {
+                modelInsight = nil
+                modelInsight = await InsightServices.current.workoutSummary(insightInput)
+            }
+    }
+
+    /// El resumen guardado; si el entrenamiento no guardó cifras de Salud (el reloj sincronizó después), las de Salud.
+    private var displayedSummary: WorkoutSummary {
+        var summary = PastSession.summary(of: workout, all: workouts, routines: routines)
+        if summary.health == nil, HealthServices.mode == .healthKit { summary.health = report?.health }
+        return summary
+    }
+
+    /// La nota de la sesión pasada, editable aquí mismo.
+    private func setNote(_ text: String) {
+        let note = WorkoutNote.clean(text)
+        guard workout.notes != note else { return }
+        workout.notes = note
+        context.saveOrReport()
+    }
+
+    private func setEffort(_ level: EffortLevel) {
+        guard workout.effort != level else { return }
+        workout.effort = level
+        context.saveOrReport()
+        let workout = workout
+        Task { @MainActor in await PastSession.updateHealthEffort(of: workout) }
+    }
+
+    private func repeatSession() {
+        app.repeatSession(workout, context: context)
+    }
+
+    private func runPending() {
+        let closedEdit = editWasOpen
+        editWasOpen = false
+        guard let action = pending else {
+            // Editar se cerró con la sesión sin ninguna serie.
+            if closedEdit, !workout.isDeleted, PastSession.isEmpty(workout) { confirmingBlank = true }
+            return
+        }
+        pending = nil
+        switch action {
+        case .repeatSession: repeatSession()
+        case .edit: sheet = .edit
+        case .share: sheet = .share
+        case .delete: confirmingDelete = true
+        case .emptied: confirmingEmpty = true
+        }
+    }
+
+    /// Primero se sale de la pantalla y después se borra: así ninguna vista lee un entrenamiento ya borrado.
+    private func delete() {
+        let workout = workout
+        let context = context
+        onDeleted()
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(400))
+            PastSession.delete(workout, context: context)
+        }
+    }
+
+    /// `-cenitScreen sesion-pasada-menu`: abre con la hoja ··· arriba.
+    private func openDemo() {
+        guard !openedDemo else { return }
+        openedDemo = true
+        // Recién registrada a mano, abre Editar para llenarla.
+        if app.editsPastSession == workout.persistentModelID {
+            app.editsPastSession = nil
+            sheet = .edit
+            return
+        }
+        switch DemoScreen.fromLaunchArguments() {
+        case .sesionPasadaMenu: sheet = .menu
+        case .sesionPasadaEditar: sheet = .edit
+        default: break
+        }
+    }
+}
+
+enum PastSessionSheet: String, Identifiable {
+    case menu, edit, share
+    var id: String { rawValue }
+}
+
+enum PastSessionAction {
+    case repeatSession, edit, share, delete
+    /// Se borró la última serie en Editar.
+    case emptied
+}
+
+/// La hoja ··· de una sesión pasada: la rutina y su día, y cuatro acciones; borrar en rojo.
+struct PastSessionMenu: View {
+    let title: String
+    let date: String
+    let shareText: String
+    var onAction: (PastSessionAction) -> Void
+
+    var body: some View {
+        CenitSheetScreen {
+            SheetHeader(Text(title), subtitle: Text(date))
+            VStack(spacing: 0) {
+                ActionRow(systemImage: "arrow.counterclockwise", title: Text("Repetir esta sesión"),
+                          subtitle: Text("Empieza hoy con los mismos ejercicios")) { onAction(.repeatSession) }
+                ActionRow(systemImage: "pencil", title: Text("Editar"), subtitle: Text("Series, ejercicios y hora")) { onAction(.edit) }
+                ActionRow(systemImage: "square.and.arrow.up", title: Text("Compartir"), subtitle: Text("Como texto o como imagen")) {
+                    onAction(.share)
+                }
+                ActionRow(systemImage: "trash", title: Text("Borrar la sesión"), subtitle: Text("Se quita de tu historial y tus récords"),
+                          role: .destructive) { onAction(.delete) }
+            }
+        }
+    }
+}
+
+/// "Editar" una sesión pasada: las series hechas por ejercicio; tocar una abre la misma edición de la sesión
+/// (`DoneSetEditor`) y el cambio se guarda con origen `manual` (o revisada, si la contó el reloj). Las que contó el reloj
+/// llevan el relojito antes del valor y, al abrirlas, "La contó tu reloj" (o "· revisada").
+struct PastSetsSheet: View {
+    let workout: Workout
+    let summary: WorkoutSummary
+    let bodyweightIDs: Set<String>
+    var pairIDs: Set<String> = []
+    @State private var corrected: SetRef?
+    var origins: [SetRef: PastSession.WatchOrigin] = [:]
+
+    /// Al borrar la última serie: la sesión se queda sin series y se pregunta si se borra también.
+    var onEmptied: () -> Void = {}
+
+    @Environment(\.modelContext) private var context
+    @Query(sort: \Workout.startedAt) private var workouts: [Workout]
+    @State private var editing: SetRef?
+    /// La serie recién agregada (su hoja lo dice).
+    @State private var added: SetRef?
+    /// Agregar ejercicio abierto.
+    @State private var addingExercise = false
+    /// El ejercicio que se va a borrar (pregunta antes).
+    @State private var deleting: ExerciseSummary?
+    /// La hora mientras se corrige (Editar → Hora); "Guardar hora" la pasa al entrenamiento.
+    @State private var start: Date?
+    @State private var end: Date?
+
+    var body: some View {
+        Group {
+            if let ref = editing, let exercise = summary.exercises.first(where: { $0.slot == ref.slot }),
+               let set = exercise.sets.first(where: { $0.ref == ref }) {
+                editor(ref: ref, exercise: exercise, set: set)
+            } else {
+                list
+            }
+        }
+        .sheet(isPresented: $addingExercise) { addExerciseSheet }
+        .cenitConfirm(isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+                      title: Text("¿Borrar \(deleting?.name ?? "") de esta sesión?", comment: "Sesión pasada: borrar un ejercicio"),
+                      message: Text("Se quitan sus series de tu historial y tus récords. No se puede deshacer."),
+                      confirm: Text("Borrar el ejercicio"), cancel: Text("Conservar el ejercicio")) {
+            if let slot = deleting?.slot { deleteExercise(slot) }
+        }
+    }
+
+    /// La sesión con sus series para tocar una (sin una abierta).
+    private var list: some View {
+        CenitSheetScreen(fit: .large, background: CenitColor.background) {
+            SheetHeader(Text("Editar sesión"), subtitle: shownExercises.isEmpty ? Text("Agrega lo que hiciste")
+                                                  : Text("Toca una serie para corregirla"))
+            if corrected != nil {
+                Text("Serie actualizada en Curlift. Los pesos y las repeticiones no se envían a Salud.")
+                    .cenitText(.supporting)
+            }
+            time
+            ForEach(shownExercises, id: \.slot) { exercise in
+                VStack(alignment: .leading, spacing: CenitSpacing.inline) {
+                    exerciseHeader(exercise)
+                    SeparatedRows {
+                        ForEach(exercise.sets.filter { $0.status == .done }, id: \.ref) { set in
+                            row(exercise: exercise, set: set)
+                        }
+                        addSetRow(exercise)
+                    }
+                }
+            }
+            ActionRow(systemImage: "plus", title: Text("Agregar ejercicio"), subtitle: Text("De tu biblioteca o uno nuevo")) {
+                addingExercise = true
+            }
+        }
+    }
+
+    /// Los ejercicios con alguna serie hecha, en el orden de la sesión.
+    private var shownExercises: [ExerciseSummary] {
+        summary.exercises.filter { $0.sets.contains { $0.status == .done } }
+    }
+
+    // MARK: Agregar y borrar
+
+    /// El nombre del ejercicio y, a la derecha, borrarlo (el toque mide 44).
+    private func exerciseHeader(_ exercise: ExerciseSummary) -> some View {
+        HStack(spacing: CenitSpacing.item) {
+            Text(exercise.name).cenitFont(.rowTitle).accessibilityAddTraits(.isHeader)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button { deleting = exercise } label: {
+                Image(systemName: "trash")
+                    .cenitIcon(.inRow)
+                    .foregroundStyle(CenitColor.secondaryLabel)
+                    .frame(width: CenitButtonHeight.minTapTarget, height: CenitButtonHeight.minTapTarget)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Borrar \(exercise.name)", comment: "Sesión pasada: botón para borrar un ejercicio"))
+        }
+    }
+
+    /// "+ Agregar serie": otra igual a la última, y se abre su hoja para corregirla.
+    private func addSetRow(_ exercise: ExerciseSummary) -> some View {
+        Button {
+            if let ref = PastSession.addSet(to: exercise.slot, of: workout, context: context) {
+                added = ref
+                editing = ref
+            }
+        } label: {
+            HStack(spacing: CenitSpacing.group) {
+                Image(systemName: "plus").cenitIcon(.inRow).accessibilityHidden(true)
+                Text("Agregar serie").cenitFont(.bodyText)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .foregroundStyle(CenitColor.label)
+            .cenitListRow()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Agregar serie a \(exercise.name)", comment: "Sesión pasada: agregar una serie a un ejercicio"))
+    }
+
+    /// Agregar ejercicio de la sesión, con su buscador y "Crear «…»". Llega con una serie y se abre su hoja.
+    private var addExerciseSheet: some View {
+        let start = workout.startedAt
+        let last = shownExercises.last?.name.inSentence
+        return AddExerciseSheet(
+            loadCatalog: { SessionStore.catalog(in: context, history: TrainingHistory(context: context, before: start)) },
+            excluded: Set(shownExercises.map(\.exerciseID)), type: workout.trainingType,
+            subtitle: last.map { String(localized: "Va después de \($0)") } ?? String(localized: "El primero de esta sesión"),
+            onAdd: { addExercise(key: $0) },
+            onCreate: { draft in
+                guard draft.canSave else { return }
+                addExercise(key: draft.create(in: context).key)
+            })
+            .trainingType(workout.trainingType)
+    }
+
+    private func addExercise(key: String) {
+        guard let ref = PastSession.addExercise(key: key, to: workout, context: context) else { return }
+        added = ref
+        editing = ref
+    }
+
+    private func deleteExercise(_ slot: String) {
+        PastSession.deleteExercise(slot, of: workout, context: context)
+        deleting = nil
+        if PastSession.isEmpty(workout) { onEmptied() }
+    }
+
+    // MARK: Hora
+
+    private var shownStart: Date { start ?? workout.startedAt }
+    private var shownEnd: Date { max(end ?? workout.endedAt ?? workout.startedAt, shownStart) }
+    private var timeChanged: Bool { shownStart != workout.startedAt || shownEnd != (workout.endedAt ?? workout.startedAt) }
+
+    /// "Hora": cuándo empezó y cuándo terminó, con el selector del sistema. Guardar recalcula la duración y, si el
+    /// entrenamiento de Salud es de Cénit, también lo cambia allá.
+    private var time: some View {
+        VStack(alignment: .leading, spacing: CenitSpacing.inline) {
+            Text("Hora").cenitFont(.rowTitle).accessibilityAddTraits(.isHeader)
+            SeparatedRows {
+                // Mover "Empezó" mueve la sesión entera; lo que duró se conserva (sin pasar de ahora).
+                timeRow(Text("Empezó"), selection: Binding(get: { shownStart }, set: { moved in
+                    let duration = shownEnd.timeIntervalSince(shownStart)
+                    start = moved
+                    end = min(moved.addingTimeInterval(duration), max(moved, Date.now))
+                }), range: Date.distantPast...Date.now)
+                timeRow(Text("Terminó"), selection: Binding(get: { shownEnd }, set: { end = $0 }), range: shownStart...max(shownStart, Date.now))
+            }
+            Text(PastSession.durationLine(from: shownStart, to: shownEnd))
+                .cenitText(.meta, numeric: true)
+            // Si se encima con otra sesión, avisa; igual se puede guardar.
+            if timeChanged, let other = overlapping {
+                Text("Se encima con \(other.routineName) (\(other.startedAt.formatted(date: .omitted, time: .shortened)))")
+                    .cenitFont(.meta, weight: .semibold)
+                    .foregroundStyle(CenitColor.Progress.due.color)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if timeChanged {
+                Button("Guardar hora", action: saveTime)
+                    .buttonStyle(.cenitCapsule(.secondary, size: .compact))
+                    .padding(.top, CenitSpacing.item)
+            }
+        }
+    }
+
+    /// Otra sesión terminada que se cruza con la hora que se está corrigiendo.
+    private var overlapping: Workout? {
+        workouts.first { other in
+            guard other.persistentModelID != workout.persistentModelID, let otherEnd = other.endedAt else { return false }
+            return other.startedAt < shownEnd && otherEnd > shownStart
+        }
+    }
+
+    private func timeRow(_ title: Text, selection: Binding<Date>, range: ClosedRange<Date>) -> some View {
+        CenitAdaptiveRow(spacing: CenitSpacing.item) {
+            title.cenitFont(.bodyText).frame(maxWidth: .infinity, alignment: .leading)
+            DatePicker(selection: selection, in: range, displayedComponents: [.date, .hourAndMinute]) { title }
+                .labelsHidden()
+        }
+        // El mismo relleno que las series de abajo: las filas de una hoja miden igual.
+        .cenitListRow()
+    }
+
+    private func saveTime() {
+        let workout = workout
+        let context = context
+        let before = PastSession.setTime(of: workout, start: shownStart, end: shownEnd, context: context)
+        start = nil
+        end = nil
+        guard let before else { return }
+        Task { @MainActor in await PastSession.updateHealthTime(of: workout, from: before, context: context) }
+    }
+
+    private func row(exercise: ExerciseSummary, set: SetSummary) -> some View {
+        Button { editing = set.ref } label: {
+            HStack(spacing: CenitSpacing.group) {
+                CenitAdaptiveRow {
+                    Text(set.kind == .warmup ? String(localized: "Calentamiento \(set.ref.index + 1)") : String(localized: "Serie \(set.ref.index + 1)"))
+                        .cenitFont(.bodyText)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    HStack(spacing: WatchCountedGlyph.spacing) {
+                        if origins[set.ref] != nil { WatchCountedGlyph() }
+                        Text(value(set, exercise: exercise))
+                    }
+                    .cenitText(.supporting, numeric: true)
+                }
+                Image(systemName: "chevron.right")
+                    .cenitIcon(.chevron)
+                    .foregroundStyle(CenitColor.tertiaryLabel)
+                    .accessibilityHidden(true)
+            }
+            .cenitListRow()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(origins[set.ref].map { Text(PastSession.watchLine($0)) } ?? Text(verbatim: ""))
+    }
+
+    private func value(_ set: SetSummary, exercise: ExerciseSummary) -> String {
+        if set.kind.isTimed { return SessionText.timed(set.seconds ?? 0, weight: set.performance?.weight ?? 0) }
+        guard let performance = set.performance else { return "" }
+        let text = FinText.performance(performance, bodyweight: bodyweightIDs.contains(exercise.exerciseID), pair: PairedDumbbells.shows(in: set.kind, key: exercise.exerciseID) && pairIDs.contains(exercise.exerciseID))
+        // Unilateral (T4-B): "por lado", o el lado que se hizo.
+        return set.kind == .unilateral ? SessionText.perSide(text, side: set.side ?? .both) : text
+    }
+
+    private func editor(ref: SetRef, exercise: ExerciseSummary, set: SetSummary) -> some View {
+        let stored = PastSession.workoutSet(for: ref, in: workout)
+        let load = stored?.exercise?.loadKind ?? .barbell
+        let subtitle = origins[ref].map { Text(PastSession.watchLine($0)) }
+            ?? (added == ref ? Text("\(exercise.name) · nueva") : Text("\(exercise.name) · hecha"))
+        return DoneSetEditor(title: Text("Serie \(ref.index + 1)"), subtitle: subtitle,
+                             weight: set.performance?.weight ?? 0, reps: set.performance?.reps ?? 0,
+                             effort: stored?.rpe.map { EffortLevel(rpe: $0) }, kind: set.kind, seconds: set.seconds,
+                             dropSegments: stored?.dropSegments ?? [], side: stored?.side ?? .both,
+                             isBodyweight: bodyweightIDs.contains(exercise.exerciseID),
+                             isPair: pairIDs.contains(exercise.exerciseID),
+                             pairPerSide: PairedDumbbells.bothHandsPerLeg.contains(exercise.exerciseID), loadKind: load, repRange: nil, large: true,
+                             onSave: { change in
+                                 guard PastSession.editSet(ref, of: workout, change, context: context) else { return }
+                                 corrected = ref
+                                 added = nil
+                                 editing = nil
+                             },
+                             onDelete: {
+                                 let last = summary.exercises.flatMap(\.sets).filter { $0.status == .done }.count <= 1
+                                 PastSession.deleteSet(ref, of: workout, context: context)
+                                 if last { onEmptied() }
+                             })
+            .id(ref)
+    }
+}

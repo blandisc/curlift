@@ -1,0 +1,561 @@
+{
+  "_comentario": "Las reglas de la guardia del sistema de diseño. Las leen ios/scripts/design-lint.py y CenitTests/DesignLintTests.swift. Cada regla es una expresión que se busca línea por línea, sin comentarios. 'debe' son líneas que la regla tiene que encontrar y 'no_debe' las que no; las dos implementaciones las prueban.",
+  "carpetas": [
+    "Cenit",
+    "CenitWatch",
+    "CenitWatchWidgets",
+    "Packages/CenitDesign/Sources"
+  ],
+  "exentas": [
+    "Packages/CenitDesign/Sources/CenitDesign/Tokens/"
+  ],
+  "marcador": "diseño: libre",
+  "reglas": [
+    {
+      "id": "letra-cruda",
+      "que": "Letra por estilo crudo en lugar de rol: .cenitFont(.footnote) → .cenitText(.meta).",
+      "patron": "(?:cenitFont|cenitText)\\(\\s*\\.(?:number|largeTitle|title|title2|title3|headline|body|subheadline|footnote|caption|caption2)\\b|\\bCenitTextStyle\\.(?:number|largeTitle|title|title2|title3|headline|body|subheadline|footnote|caption|caption2)\\b",
+      "debe": [
+        ".cenitFont(.footnote)",
+        "x.cenitFont(.title2, weight: .bold)",
+        "Text(a).font(CenitTextStyle.largeTitle.font)"
+      ],
+      "no_debe": [
+        ".cenitFont(.meta)",
+        ".cenitText(.supporting)",
+        ".cenitFont(.titleX)",
+        "CenitTextStyle.heroNumber.font"
+      ]
+    },
+    {
+      "id": "letra-sistema",
+      "que": "Letra del sistema sin rol: .font(.system(size:)), .font(.title2), Font.system(…).",
+      "patron": "\\.font\\(\\s*(?:\\.system\\b|\\.(?:largeTitle|title|title2|title3|headline|body|callout|subheadline|footnote|caption|caption2)\\b|Font\\.|\\.custom\\b)|\\bFont\\.system\\(",
+      "debe": [
+        ".font(.system(size: 13, weight: .bold))",
+        ".font(.footnote.weight(.bold))",
+        ".font(.title2)",
+        "let f = Font.system(.body)"
+      ],
+      "no_debe": [
+        ".font(CenitTextStyle.heroNumber.font)",
+        ".cenitFont(.body)",
+        ".font(font)"
+      ]
+    },
+    {
+      "id": "espacio-numero",
+      "que": "spacing: con número (0 sí se permite): spacing: 2 → spacing: CenitSpacing.line.",
+      "patron": "\\bspacing:\\s*-?(?:[1-9][0-9]*(?:\\.[0-9]+)?|0\\.[0-9]+)\\b",
+      "debe": [
+        "VStack(spacing: 2) {",
+        "HStack(alignment: .top, spacing: 14)",
+        "spacing: 0.5"
+      ],
+      "no_debe": [
+        "VStack(spacing: 0) {",
+        "VStack(spacing: CenitSpacing.item)",
+        "spacing: gap"
+      ]
+    },
+    {
+      "id": "relleno-numero",
+      "que": ".padding con número: .padding(.top, 6) → un rol de CenitSpacing.",
+      "patron": "\\.padding\\(\\s*(?:\\.[A-Za-z]+\\s*,\\s*|\\[[^\\]]*\\]\\s*,\\s*)?-?(?:[1-9]|0\\.[0-9])",
+      "debe": [
+        ".padding(2)",
+        ".padding(.leading, 7)",
+        ".padding([.top, .bottom], 10)",
+        ".padding(.top, -2)"
+      ],
+      "no_debe": [
+        ".padding(CenitSpacing.m)",
+        ".padding(.horizontal, CenitSpacing.screenMargin)",
+        ".padding(0)",
+        ".padding(.top, 0)",
+        ".padding(Self.padding)"
+      ]
+    },
+    {
+      "id": "radio-numero",
+      "que": "Radio con número: cornerRadius: 16 → CenitRadius.row.",
+      "patron": "\\b(?:[A-Za-z]*Radius):\\s*(?:[1-9]|0\\.[0-9])|\\.cornerRadius\\(\\s*(?:[1-9]|0\\.[0-9])",
+      "debe": [
+        "RoundedRectangle(cornerRadius: 3)",
+        "UnevenRoundedRectangle(topLeadingRadius: 36)",
+        ".cornerRadius(8)"
+      ],
+      "no_debe": [
+        "RoundedRectangle(cornerRadius: CenitRadius.card)",
+        ".shadow(radius: 4)",
+        "cornerRadius: radius"
+      ]
+    },
+    {
+      "id": "medida-numero",
+      "que": ".frame con número, también dentro de un ? : (.frame(maxWidth: regular ? 640 : .infinity)): .frame(width: 44) → CenitButtonHeight.compact, CenitWidth o una medida con nombre del componente.",
+      "patron": "\\.frame\\([^)]*?\\b(?:width|height|minWidth|minHeight|maxWidth|maxHeight|idealWidth|idealHeight):\\s*(?:[^,()?]*\\?\\s*(?:[^,():]*:\\s*)?)?(?:[1-9]|0\\.[0-9])",
+      "debe": [
+        ".frame(height: 0.5)",
+        ".frame(width: 44, height: 44)",
+        ".frame(maxWidth: .infinity, minHeight: 56)",
+        ".frame(maxWidth: sizeClass == .regular ? 640 : .infinity)",
+        ".frame(width: on ? Self.size : 44)"
+      ],
+      "no_debe": [
+        ".frame(maxWidth: .infinity)",
+        ".frame(width: Self.size)",
+        ".frame(height: CenitStroke.separator)",
+        ".frame(width: 0)",
+        ".frame(width: fraction > 0 ? max(Self.bar, width * fraction) : 0)",
+        ".frame(maxWidth: regular ? CenitWidth.today : .infinity)"
+      ]
+    },
+    {
+      "id": "ancho-numero",
+      "que": "Ancho de lectura con número: static let regularWidth: CGFloat = 640 → CenitWidth.form o CenitWidth.reading (AW-A: solo dos anchos).",
+      "patron": "\\b(?:regularWidth|readableWidth|maxWidth)\\b[^=\\n{]*(?:=|\\{)\\s*[1-9][0-9]{2}\\b",
+      "debe": [
+        "static let regularWidth: CGFloat = 640",
+        "public static var readableWidth: CGFloat { 720 }",
+        "let maxWidth: CGFloat = 520"
+      ],
+      "no_debe": [
+        "static let regularWidth: CGFloat = CenitWidth.form",
+        "public static var readableWidth: CGFloat { CenitWidth.reading }",
+        ".frame(maxWidth: sizeClass == .regular ? Self.regularWidth : .infinity)"
+      ]
+    },
+    {
+      "id": "token-aritmetica",
+      "que": "Un token con cuentas: CenitSpacing.l + 2, -CenitSpacing.xs, CenitSpacing.m + CenitSpacing.xxs → un rol.",
+      "patron": "\\b(?:CenitSpacing|CenitRadius|CenitButtonHeight)\\.[A-Za-z]+\\s*[-+*/]\\s*[A-Za-z0-9(.]|[-+*/]\\s*(?:CenitSpacing|CenitRadius|CenitButtonHeight)\\.[A-Za-z]",
+      "debe": [
+        ".padding(.top, CenitSpacing.l + 2)",
+        ".padding(.top, -CenitSpacing.xs)",
+        "CenitSpacing.m + CenitSpacing.xxs",
+        "CenitSpacing.xl * 2"
+      ],
+      "no_debe": [
+        ".padding(CenitSpacing.m)",
+        "a ? CenitSpacing.m : 0",
+        "spacing: CenitSpacing.item) {"
+      ]
+    },
+    {
+      "id": "token-deprecado",
+      "que": "Un token deprecado: CenitSpacing.section (era 30) → block o screenBottom; CenitSpacing.row (era 14) → rowPadding.",
+      "patron": "\\bCenitSpacing\\.(?:section|row)\\b",
+      "debe": [
+        "spacing: CenitSpacing.section",
+        ".padding(.vertical, CenitSpacing.row)"
+      ],
+      "no_debe": [
+        ".padding(.vertical, CenitSpacing.rowPadding)",
+        "CenitSpacing.rowInset"
+      ]
+    },
+    {
+      "id": "escala-directa",
+      "que": "Un escalón de la escala en una pantalla (CenitSpacing.s) en lugar de su rol (CenitSpacing.group). Solo en la app: los componentes de CenitDesign pueden usar la escala.",
+      "patron": "\\bCenitSpacing\\.(?:xxxs|xxs|xs|s|m|l|xl|xxl)\\b",
+      "solo_en": [
+        "Cenit/",
+        "CenitWatch/"
+      ],
+      "debe": [
+        "VStack(spacing: CenitSpacing.s)",
+        ".padding(.horizontal, CenitSpacing.m)"
+      ],
+      "no_debe": [
+        "VStack(spacing: CenitSpacing.group)",
+        "CenitSpacing.screenMargin",
+        "CenitSpacing.stack"
+      ]
+    },
+    {
+      "id": "color-crudo",
+      "que": "Color sin token: Color(red:), Color.blue, HexColor/DynamicHex fuera de Tokens → un token de CenitColor.",
+      "patron": "\\bColor\\(\\s*(?:red|white|hue|\\.sRGB|\\.displayP3|hex)\\b|\\bUIColor\\(\\s*(?:red|white|hue)\\b|\\b(?:HexColor|DynamicHex)\\(|\\bColor\\.(?:red|blue|green|orange|yellow|purple|pink|gray|grey|brown|cyan|mint|teal|indigo|black|white)\\b|(?:foregroundStyle|foregroundColor|fill|tint|background)\\(\\s*\\.(?:red|blue|green|orange|yellow|purple|pink|gray|black|white)\\b",
+      "debe": [
+        "Color(red: 0.1, green: 0.2, blue: 0.3)",
+        "static let fade = DynamicHex(light: 0x000000, dark: 0x141416)",
+        ".foregroundStyle(Color.blue)",
+        ".foregroundStyle(.red)"
+      ],
+      "no_debe": [
+        ".foregroundStyle(CenitColor.label)",
+        "Color.clear",
+        ".fill(.clear)",
+        "TypeColor()"
+      ]
+    },
+    {
+      "id": "efecto-numero",
+      "que": "Transparencia o sombra con número: .opacity(0.5) → CenitOpacity.half (o una con nombre del componente); .shadow(radius: 8, y: 8) → .cenitShadow(.elevated) o un token. .opacity(0) y .opacity(1) sí se permiten.",
+      "patron": "\\.opacity\\((?:[^()]*?[^\\w.])?0?\\.[0-9]|\\.shadow\\((?:[^()]|\\([^()]*\\))*?\\b(?:radius|x|y):\\s*-?(?:[1-9]|0?\\.[0-9])",
+      "debe": [
+        "Text(a).opacity(0.8)",
+        "color.opacity(.5)",
+        ".shadow(color: .black.opacity(lifted ? 0.3 : 0), radius: 8, y: 8)",
+        ".shadow(color: CenitColor.Stage.raisedFar.color, radius: 9, y: 6)"
+      ],
+      "no_debe": [
+        ".opacity(0)",
+        ".opacity(1)",
+        ".opacity(CenitOpacity.secondary)",
+        "color.opacity(lifted ? CenitOpacity.lift : 0)",
+        ".shadow(color: c, radius: Self.glow)",
+        ".cenitShadow(.choice)"
+      ]
+    },
+    {
+      "id": "ritmo-fila",
+      "que": "Fila de lista armada a mano (12 arriba y abajo) → .cenitListRow(), que además le da el alto de 56 (R2, ritmo).",
+      "patron": "\\.padding\\(\\s*\\.vertical\\s*,\\s*CenitSpacing\\.rowPadding\\s*\\)",
+      "debe": [
+        ".padding(.vertical, CenitSpacing.rowPadding)"
+      ],
+      "no_debe": [
+        ".cenitListRow()",
+        ".padding(.horizontal, CenitSpacing.rowPadding)"
+      ]
+    },
+    {
+      "id": "ritmo-radio",
+      "que": "Otro radio de tarjeta: la placa ya es la tarjeta → CenitRadius.card (R1, ritmo: un solo radio de tarjeta).",
+      "patron": "CenitRadius\\.plate\\b",
+      "debe": [
+        ".cenitRaisedCard(cornerRadius: CenitRadius.plate)"
+      ],
+      "no_debe": [
+        ".cenitRaisedCard(cornerRadius: CenitRadius.card)"
+      ]
+    },
+    {
+      "id": "curva-suelta",
+      "que": "Una curva suelta en una pantalla: .spring(duration: 0.5, bounce: 0.12) → un movimiento con nombre de CenitMotion (press, tick, settle, travel, celebrate; con Reducir movimiento, CenitMotion.animation(_:reduceMotion:) da reduced). En el reloj, las curvas con nombre de WatchMetrics (breath, screenChange, glowChange).",
+      "patron": "\\.(?:spring|easeInOut|easeOut|easeIn|smooth|snappy|bouncy|interactiveSpring)\\([^)]*?[0-9]",
+      "solo_en": [
+        "Cenit/Features/",
+        "CenitWatch/",
+        "Packages/CenitDesign/Sources/CenitDesign/Watch/"
+      ],
+      "debe": [
+        "withAnimation(.spring(duration: 0.5, bounce: 0.12)) { open = true }",
+        ".animation(.easeInOut(duration: 0.15), value: x)",
+        "reduceMotion ? .easeOut(duration: 0.2) : nil",
+        ".animation(.snappy(duration: 0.18), value: day)"
+      ],
+      "no_debe": [
+        "withAnimation(CenitMotion.animation(CenitMotion.tick, reduceMotion: reduceMotion)) { open = true }",
+        ".animation(.linear(duration: 1), value: remaining)",
+        "progression: .linear(increment: 2.5)",
+        "withAnimation(.easeInOut(duration: fundido)) { phase = .end }"
+      ]
+    },
+    {
+      "id": "nombre-cortado",
+      "que": "Un nombre de ejercicio cortado con «…» (CE-8): Text(exercise.name) con .lineLimit(1) en ese renglón o en los 4 siguientes → .cenitExerciseName() (dos renglones) o .cenitExerciseName(.shrinks) donde el alto es fijo.",
+      "patron": "Text\\((?:verbatim:\\s*)?[\\w.]*(?:[eE]xercise|[lL]ift)\\w*(?:\\.name)?\\s*[),]",
+      "despues": "\\.lineLimit\\(\\s*1\\s*\\)",
+      "ventana": 4,
+      "debe": [
+        "Text(exercise.name)\n    .cenitFont(.bodyText)\n    .lineLimit(1)",
+        "Text(verbatim: goal.exercise).cenitFont(.meta).lineLimit(1)"
+      ],
+      "no_debe": [
+        "Text(exercise.name)\n    .cenitFont(.bodyText)\n    .cenitExerciseName()",
+        "Text(exercise.name).cenitExerciseName()\nText(\"Serie 2\").lineLimit(1)",
+        "Text(routine.name).lineLimit(1)"
+      ]
+    },
+    {
+      "id": "boton-a-secas",
+      "que": "Un botón o aviso que no dice qué hace (CE-2, X1-B): «Aceptar», «OK», «Continuar», «Siguiente», «Aplicar», «Enviar» o «Cancelar» solos → verbo y objeto («Aplicar el cambio», «Seguir entrenando»); el que cancela una confirmación dice lo que protege («Conservar la rutina»); un error dice qué pasó y ofrece «Reintentar».",
+      "patron": "\"(?:Aceptar|OK|Ok|Okay|Continuar|Siguiente|Aplicar|Enviar|Mandar|Omitir|Saltar|No gracias|No, gracias|Cancelar|Algo salió mal|Ocurrió un error|Error|Cargando(?:…|\\.\\.\\.)?)\\.?\"",
+      "debe": [
+        "Button(\"OK\") {}",
+        "Text(\"Continuar\")",
+        "confirm: Text(\"Aceptar\"), cancel: Text(\"Cancelar\")"
+      ],
+      "no_debe": [
+        "Text(\"Continuar \\(name)\")",
+        "CapsuleButton(\"Seguir entrenando\") {}",
+        "Text(\"Aplicar el cambio\")"
+      ]
+    },
+    {
+      "id": "icono-con-dueño",
+      "que": "Un ícono que tenía dos ideas escrito suelto (CE-5): \"xmark\", \"link\", \"arrow.left.arrow.right\" o \"arrow.uturn.backward\" → CenitSymbol.close, .superset, .replace o .undo (Tokens/Symbols.swift): la ✕ es solo cerrar.",
+      "patron": "\"(?:xmark|link|arrow\\.left\\.arrow\\.right|arrow\\.uturn\\.backward|rectangle\\.portrait\\.and\\.arrow\\.right)\"",
+      "debe": [
+        "Image(systemName: \"xmark\")",
+        "Label(\"Deshacer\", systemImage: \"xmark\")",
+        "ActionRow(systemImage: \"arrow.left.arrow.right\", title: t)"
+      ],
+      "no_debe": [
+        "Image(systemName: \"xmark.circle.fill\")",
+        "RoundIconButton(Text(\"Cerrar\"), systemImage: CenitSymbol.close)",
+        "Image(systemName: \"link.circle\")"
+      ]
+    },
+    {
+      "id": "versales",
+      "que": "Una etiqueta en mayúsculas (U2, lienzo 32, 21 nov 2026): fechas con .uppercased() o .textCase(.uppercase) → en minúsculas con mayúscula solo al inicio (HoyView.horizonDate). La jerarquía la dan el tamaño y el color, no las versales.",
+      "patron": "formatted\\([^\\n]*\\)\\.uppercased\\(\\)|\\.textCase\\(\\.uppercase\\)",
+      "debe": [
+        "date.formatted(.dateTime.weekday(.abbreviated)).uppercased()",
+        "Text(\"Hoy\").textCase(.uppercase)"
+      ],
+      "no_debe": [
+        "names.compactMap(\\.first).map { String($0).uppercased() }",
+        "text.prefix(1).uppercased(with: .autoupdatingCurrent)"
+      ]
+    },
+    {
+      "id": "inserto-numero",
+      "que": "Relleno o separación con número fuera de .padding/spacing: (21 nov 2026, las tarjetas de Tus rutinas): EdgeInsets(top: 10, …) o Grid(horizontalSpacing: 3) → roles de CenitSpacing.",
+      "patron": "EdgeInsets\\(\\s*top:\\s*[1-9]|EdgeInsets\\([^)]*(?:leading|bottom|trailing):\\s*[1-9]|(?:horizontal|vertical)Spacing:\\s*[1-9]",
+      "debe": [
+        "EdgeInsets(top: 10, leading: 6, bottom: 2, trailing: 6)",
+        "Grid(horizontalSpacing: 3, verticalSpacing: 3)",
+        "EdgeInsets(top: 0, leading: 6, bottom: 0, trailing: 0)"
+      ],
+      "no_debe": [
+        "EdgeInsets(top: CenitSpacing.item, leading: 0, bottom: 0, trailing: 0)",
+        "Grid(horizontalSpacing: CenitSpacing.line, verticalSpacing: 0)"
+      ]
+    },
+    {
+      "id": "encoge-numero",
+      "que": "Un texto que se encoge con número suelto (21 nov 2026): .minimumScaleFactor(0.8) → CenitShrink.standard. También la constante que lo guarda (static let shrink: CGFloat = 0.5 → CenitShrink.last).",
+      "patron": "minimumScaleFactor\\([^)]*\\b0?\\.[0-9]|\\b\\w*(?:[Ss]hrink|[Mm]inScale)\\w*:\\s*CGFloat\\s*(?:=|\\{)\\s*0?\\.[0-9]",
+      "debe": [
+        ".minimumScaleFactor(0.8)",
+        ".minimumScaleFactor(typeSize.isAccessibilitySize ? 1 : 0.7)",
+        "static let liftNameShrink: CGFloat = 0.7",
+        "static var minScale: CGFloat { 0.7 }"
+      ],
+      "no_debe": [
+        ".minimumScaleFactor(CenitShrink.standard)",
+        ".minimumScaleFactor(Self.shrink)",
+        "static let shrink: CGFloat = CenitShrink.last"
+      ]
+    },
+    {
+      "id": "boton-a-mano",
+      "que": "Un botón cápsula armado a mano (21 nov 2026: «Anota tu peso», «Comparar…», «Volver a hoy»): un color de botón o de tema de fondo en Capsule() → CapsuleButton, .buttonStyle(.cenitCapsule) o, dentro de algo que ya se toca, .cenitCapsuleLook().",
+      "patron": "background\\(\\s*CenitColor\\.(?:primaryAction|Stage\\.chip\\.color|Topic\\.[A-Za-z]+\\.color)\\s*,\\s*in:\\s*Capsule\\(\\)\\)",
+      "debe": [
+        ".background(CenitColor.primaryAction, in: Capsule())",
+        ".background(CenitColor.Topic.body.color, in: Capsule())",
+        ".background(CenitColor.Stage.chip.color, in: Capsule())"
+      ],
+      "no_debe": [
+        ".background(CenitFill(), in: Capsule())",
+        ".background(CenitColor.imageLabel, in: Capsule())"
+      ]
+    },
+    {
+      "id": "nombre-en-minusculas",
+      "que": "Un nombre a media frase pasado entero a minúsculas («rdl», «press arnold»): name.lowercased(…) → name.inSentence (baja solo la primera letra y respeta las siglas). Para comparar textos, el marcador con su motivo.",
+      "patron": "\\b\\w*[nN]ames?\\??\\.lowercased\\(",
+      "debe": [
+        "Text(\"Récord en \\(name.lowercased(with: .autoupdatingCurrent))\")",
+        "let a = exercise?.name.lowercased()",
+        "names.lowercased(with: locale)"
+      ],
+      "no_debe": [
+        "Text(\"Récord en \\(name.inSentence)\")",
+        "let a = query.lowercased()"
+      ]
+    },
+    {
+      "id": "excepcion-reloj",
+      "que": "En el reloj no hay excepciones al sistema (lote 3): sin «diseño: libre». La letra sale de watchFigure, watchTitle, watchReading, watchNote o watchFont(_:); los aires y colores, de WatchMetrics.",
+      "patron": "diseño: libre",
+      "en_comentario": true,
+      "solo_en": [
+        "CenitWatch/",
+        "Packages/CenitDesign/Sources/CenitDesign/Watch/"
+      ],
+      "debe": [
+        ".font(.system(size: 13)) // diseño: libre — escala propia del reloj"
+      ],
+      "no_debe": [
+        ".font(.watchFigure(size))",
+        ".watchFont(.reading)"
+      ]
+    },
+    {
+      "id": "boton-plano-reloj",
+      "que": "Un botón del reloj sin estilo: .buttonStyle(.plain) → WatchButtonStyle (cápsula o círculo), WatchTileStyle (tecla o fila) o WatchLinkStyle (enlace).",
+      "patron": "\\.buttonStyle\\(\\s*(?:\\.plain|PlainButtonStyle\\(\\s*\\))",
+      "solo_en": [
+        "CenitWatch/",
+        "Packages/CenitDesign/Sources/CenitDesign/Watch/"
+      ],
+      "debe": [
+        ".buttonStyle(.plain)",
+        ".buttonStyle(PlainButtonStyle())"
+      ],
+      "no_debe": [
+        ".buttonStyle(WatchTileStyle())",
+        ".buttonStyle(WatchLinkStyle(destructive: true))"
+      ]
+    },
+    {
+      "id": "carrusel-propio",
+      "que": "Toda tira que se desliza de lado usa CenitCarousel: llega a la orilla y se desvanece en vez de cortarse en seco.",
+      "patron": "ScrollView\\(\\s*\\.horizontal",
+      "debe": [
+        "ScrollView(.horizontal) { chips }",
+        "return ScrollView(.horizontal) {"
+      ],
+      "no_debe": [
+        "ScrollView {",
+        "CenitCarousel { chips }"
+      ],
+      "solo_en": [
+        "Cenit/",
+        "Packages/CenitDesign/Sources/CenitDesign/Components/",
+        "Packages/CenitDesign/Sources/CenitDesign/Recipes/"
+      ]
+    },
+    {
+      "id": "hoja-a-mano",
+      "que": "Toda hoja alta usa cenitTallSheet (manija visible, radio 38, dos alturas) y toda hoja a la medida, CenitSheetScreen: ninguna pantalla pone las alturas a mano, porque así salía una hoja sin manija que no se sentía tarjeta.",
+      "patron": "\\.presentationDetents\\(",
+      "debe": [
+        ".presentationDetents([.large])",
+        "        .presentationDetents([.medium, .large])"
+      ],
+      "no_debe": [
+        ".cenitTallSheet()",
+        ".presentationDragIndicator(.visible)"
+      ],
+      "solo_en": [
+        "Cenit/",
+        "CenitWatch/"
+      ]
+    },
+    {
+      "id": "pastilla-partida",
+      "que": "Un botón cápsula siempre cabe en una línea: encoge la letra o su grupo baja de fila, nunca se parte («−1 rep» se partía en dos líneas en el descanso).",
+      "patron": "\\.lineLimit\\(1\\s*\\.\\.\\.\\s*[2-9]\\)",
+      "debe": [
+        ".lineLimit(1...2)",
+        "            .lineLimit(1 ... 3)"
+      ],
+      "no_debe": [
+        ".lineLimit(1)",
+        ".lineLimit(2)"
+      ],
+      "solo_en": [
+        "Packages/CenitDesign/Sources/CenitDesign/Components/Buttons.swift"
+      ]
+    },
+    {
+      "id": "pastilla-partida-texto",
+      "que": "Ningún texto en cápsula se parte en dos renglones: un texto que crece hacia abajo no va dentro de una cápsula; va en un renglón (cortando lo que menos importa) o sin caja («Récord posible» del Detalle de rutina se partía, 14 dic 2026).",
+      "patron": "\\.fixedSize\\(horizontal:\\s*false,\\s*vertical:\\s*true\\)",
+      "despues": "in:\\s*Capsule\\(\\)|\\.clipShape\\(Capsule\\(\\)\\)",
+      "ventana": 4,
+      "debe": [
+        ".fixedSize(horizontal: false, vertical: true)\n    .padding(.horizontal, 12)\n    .background(.yellow, in: Capsule())"
+      ],
+      "no_debe": [
+        ".fixedSize(horizontal: false, vertical: true)\n    .padding(12)\n    .background(.yellow, in: RoundedRectangle(cornerRadius: 8))",
+        ".lineLimit(1)\n    .background(.yellow, in: Capsule())"
+      ],
+      "solo_en": [
+        "Cenit/"
+      ]
+    },
+    {
+      "id": "dos-negros",
+      "que": "En oscuro la pantalla, su barra de arriba y la de abajo van sobre el mismo negro con carácter (CenitGround): nada de apagarlo en la sesión o el Fin, porque se veían dos negros distintos.",
+      "patron": "ground:\\s*(onPage|false)\\b",
+      "debe": [
+        "background(SessionTintBackground(tint: tint, base: base, ground: onPage)",
+        "SessionTintBackground(tint: .session, ground: false)"
+      ],
+      "no_debe": [
+        "SessionTintBackground(tint: .session, ground: true)",
+        ".cenitScreenBackground(ground: session == nil)"
+      ],
+      "solo_en": [
+        "Packages/CenitDesign/Sources/CenitDesign/Tokens/Surfaces.swift",
+        "Cenit/Features/Sesion/",
+        "Cenit/Features/Fin/"
+      ]
+    },
+    {
+      "id": "encabezado-propio",
+      "que": "Una pantalla con su propio encabezado nunca muestra dos flechas de regresar (al cerrar el Duo, iOS pasa la suya al costado): .toolbar(.hidden, for: .navigationBar) → .ownHeader().",
+      "patron": "\\.toolbar(?:Visibility)?\\(\\s*\\.hidden,\\s*for:\\s*\\.navigationBar\\)",
+      "debe": [
+        ".toolbar(.hidden, for: .navigationBar)",
+        ".toolbarVisibility(.hidden, for: .navigationBar)"
+      ],
+      "no_debe": [
+        ".ownHeader()",
+        ".toolbar(.hidden, for: .tabBar)"
+      ],
+      "solo_en": [
+        "Cenit/Features/"
+      ]
+    },
+    {
+      "id": "tramo-invisible",
+      "que": "El tramo que falta en una barra por pasos usa la pista, CenitColor.Chart.track: el gris de los controles no se ve sobre el fondo claro.",
+      "patron": "fill\\(.*<=?.*:\\s*(?:AnyShapeStyle\\()?Cenit(?:Color\\.fill\\b|Fill\\(\\))",
+      "debe": [
+        "Capsule().fill(index < count ? CenitColor.label : CenitColor.fill)",
+        ".fill(index <= current ? AnyShapeStyle(CenitColor.label) : AnyShapeStyle(CenitFill()))"
+      ],
+      "no_debe": [
+        "Capsule().fill(index < count ? CenitColor.label : CenitColor.Chart.track.color)",
+        ".fill(isOn ? CenitColor.primaryAction : CenitColor.fill)"
+      ]
+    },
+    {
+      "id": "movimiento-sin-respaldo",
+      "que": "Un movimiento que ignora Reducir movimiento: withAnimation(CenitMotion.tick) → withAnimation(CenitMotion.animation(CenitMotion.tick, reduceMotion: reduceMotion)).",
+      "patron": "(?:withAnimation|(?<!CenitMotion)\\.animation)\\(\\s*CenitMotion\\.(?:press|tick|settle|travel|celebrate|count)\\b|CenitMotion\\.animation\\([^\\n]*reduceMotion:\\s*false\\b",
+      "debe": [
+        "withAnimation(CenitMotion.tick) { open.toggle() }",
+        ".animation(CenitMotion.settle, value: open)",
+        "withAnimation(CenitMotion.celebrate.delay(0.3)) { shown = true }",
+        "withAnimation(CenitMotion.animation(CenitMotion.tick, reduceMotion: false)) { open.toggle() }"
+      ],
+      "no_debe": [
+        "withAnimation(CenitMotion.animation(CenitMotion.tick, reduceMotion: reduceMotion)) { open.toggle() }",
+        "withAnimation(CenitMotion.reduced) { open.toggle() }",
+        "CenitMotion.animation(CenitMotion.settle, reduceMotion: reduceMotion)"
+      ],
+      "solo_en": [
+        "Cenit/Features/",
+        "Packages/CenitDesign/Sources/CenitDesign/Components/"
+      ]
+    },
+    {
+      "id": "fecha-en-minusculas",
+      "que": "Un día o un mes pasado a minúsculas: en inglés se escribe «Monday» y «July» también a media frase → .dateInSentence.",
+      "patron": "(?i)(?:day|week|month|date|\\bwhen)\\w*\\([^\\n]*\\)\\s*\\.lowercased\\(",
+      "debe": [
+        "dayName(day, locale: locale).lowercased(with: locale)",
+        "when(latest.date).lowercased(with: .autoupdatingCurrent)",
+        "date.formatted(.dateTime.month(.wide)).lowercased(with: .autoupdatingCurrent)"
+      ],
+      "no_debe": [
+        "RoutineDays.dayName(day).dateInSentence",
+        "exercise.name.lowercased(with: locale)"
+      ],
+      "solo_en": [
+        "Cenit/"
+      ]
+    }
+  ]
+}

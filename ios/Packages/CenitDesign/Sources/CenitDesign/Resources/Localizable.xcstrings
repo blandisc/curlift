@@ -1,0 +1,2604 @@
+{
+  "sourceLanguage": "es",
+  "strings": {
+    "#F2F2F7 · #000": {
+      "shouldTranslate": false
+    },
+    "%@ %@ por %@ repeticiones": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@ for %3$@ reps"
+          }
+        }
+      }
+    },
+    "%@ por %lld repeticiones": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ for %2$#@reps@"
+          },
+          "substitutions": {
+            "reps": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg rep"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg reps"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ por %2$#@reps@"
+          },
+          "substitutions": {
+            "reps": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg repetición"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg repeticiones"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%@ · 1RM": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 1RM"
+          }
+        }
+      }
+    },
+    "%@ · peso máximo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · top weight"
+          }
+        }
+      }
+    },
+    "%@: hechas %lld de %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld of %3$lld done"
+          }
+        }
+      }
+    },
+    "%@: hechas %lld de %lld; mínimo %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld of %3$lld done; minimum %4$lld"
+          }
+        }
+      }
+    },
+    "%lld de %lld hechos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %2$lld done"
+          }
+        }
+      }
+    },
+    "%lld de %lld series hechas": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %2$#@n@"
+          },
+          "substitutions": {
+            "n": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg set done"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg sets done"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld de %2$#@n@"
+          },
+          "substitutions": {
+            "n": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg serie hecha"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg series hechas"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld repeticiones": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@n@"
+          },
+          "substitutions": {
+            "n": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg rep"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg reps"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@n@"
+          },
+          "substitutions": {
+            "n": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg repetición"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg repeticiones"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "+ serie": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+ set"
+          }
+        }
+      }
+    },
+    "+30 s": {
+      "shouldTranslate": false
+    },
+    "24 marcas = 2:00, una cada 5 s. Se encienden al pasar el tiempo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "24 ticks = 2:00, one every 5 s. They light up as time passes."
+          }
+        }
+      }
+    },
+    "36 · Filtro y métrica": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "36 · Filter and metric"
+          }
+        }
+      }
+    },
+    "4 × 100 kg · récord": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4 × 100 kg · record"
+          }
+        }
+      }
+    },
+    "40 · Redondo con icono (32 dentro de una fila)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "40 · Round with icon (32 inside a row)"
+          }
+        }
+      }
+    },
+    "44 · Compacto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "44 · Compact"
+          }
+        }
+      }
+    },
+    "52 · Principal": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "52 · Primary"
+          }
+        }
+      }
+    },
+    "60 · Principal de la sesión": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "60 · Session primary"
+          }
+        }
+      }
+    },
+    "Agregar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add"
+          }
+        }
+      }
+    },
+    "Agregar una serie": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a set"
+          }
+        }
+      }
+    },
+    "Ahora": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Now"
+          }
+        }
+      }
+    },
+    "Al fallo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To failure"
+          }
+        }
+      }
+    },
+    "Avance por ejercicio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Progress by exercise"
+          }
+        }
+      }
+    },
+    "Baja hacia la meta punteada. Descanso por pulso.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drops toward the dotted goal. Heart-rate rest."
+          }
+        }
+      }
+    },
+    "Barra de tramos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segment bar"
+          }
+        }
+      }
+    },
+    "Biblioteca": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library"
+          }
+        }
+      }
+    },
+    "Borrar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
+          }
+        }
+      }
+    },
+    "Borrar sesión": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete session"
+          }
+        }
+      }
+    },
+    "Botones": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buttons"
+          }
+        }
+      }
+    },
+    "Calentamiento": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warm-up"
+          }
+        }
+      }
+    },
+    "Calentamiento sugerido": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggested warm-up"
+          }
+        }
+      }
+    },
+    "Cambiar peso": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change weight"
+          }
+        }
+      }
+    },
+    "Cambiar repeticiones": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change reps"
+          }
+        }
+      }
+    },
+    "Camino del programa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Program path"
+          }
+        }
+      }
+    },
+    "Caption 12 · Caption 2 11 (mínimo)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caption 12 · Caption 2 11 (minimum)"
+          }
+        }
+      }
+    },
+    "Cinco planos, del fondo a fuera de la app.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Five planes, from the background to outside the app."
+          }
+        }
+      }
+    },
+    "Cinco radios y la cápsula. Nada más.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Five radii and the capsule. Nothing else."
+          }
+        }
+      }
+    },
+    "Cinco tamaños, todos cápsula.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Five sizes, all capsules."
+          }
+        }
+      }
+    },
+    "Claro": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light"
+          }
+        }
+      }
+    },
+    "Color = tipo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Color = type"
+          }
+        }
+      }
+    },
+    "Constancia": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consistency"
+          }
+        }
+      }
+    },
+    "Constancia: diez entrenamientos en dos semanas y hoy pendiente": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consistency: ten workouts in two weeks and today still to do"
+          }
+        }
+      }
+    },
+    "Controles": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controls"
+          }
+        }
+      }
+    },
+    "Core": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Core"
+          }
+        }
+      }
+    },
+    "Cuatro formas para todo dato.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four shapes for every piece of data."
+          }
+        }
+      }
+    },
+    "Curva de pulso": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heart-rate curve"
+          }
+        }
+      }
+    },
+    "Cápsula": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capsule"
+          }
+        }
+      }
+    },
+    "Curlift": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curlift"
+          }
+        }
+      }
+    },
+    "Cómo sube": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How it goes up"
+          }
+        }
+      }
+    },
+    "Decimal": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decimal"
+          }
+        }
+      }
+    },
+    "Descanso": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest"
+          }
+        }
+      }
+    },
+    "Drop": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop"
+          }
+        }
+      }
+    },
+    "El color es el tipo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Color is the type"
+          }
+        }
+      }
+    },
+    "El ejercicio en curso es una placa con sombra suave y el tinte de su color arriba. El día elegido en la semana lleva la franja suave.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The current exercise is a plate with a soft shadow and its color tinted at the top. The chosen day in the week gets the soft band."
+          }
+        }
+      }
+    },
+    "El mismo punto vale para un día en la semana y en la constancia: lleno es hecho, aro es planeado, puntito es descanso.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The same dot works for a day in the week and in consistency: filled is done, ring is planned, tiny dot is rest."
+          }
+        }
+      }
+    },
+    "El peso semana a semana; la descarga es un escalón abajo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The weight week by week; the deload is a step down."
+          }
+        }
+      }
+    },
+    "El pulso baja desde %lld hacia la meta de %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heart rate falls from %1$lld toward the goal of %2$lld"
+          }
+        }
+      }
+    },
+    "Elevaciones laterales": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lateral raises"
+          }
+        }
+      }
+    },
+    "Empezar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start"
+          }
+        }
+      }
+    },
+    "Empuje": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Push"
+          }
+        }
+      }
+    },
+    "Entrenar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Train"
+          }
+        }
+      }
+    },
+    "Escalera": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Staircase"
+          }
+        }
+      }
+    },
+    "Espacio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spacing"
+          }
+        }
+      }
+    },
+    "Espalda": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        }
+      }
+    },
+    "Esta serie": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This set"
+          }
+        }
+      }
+    },
+    "Este ejercicio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This exercise"
+          }
+        }
+      }
+    },
+    "Figura de %@": {
+      "comment": "VoiceOver de la figura de un ejercicio",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ figure"
+          }
+        }
+      }
+    },
+    "Filas de puntos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot rows"
+          }
+        }
+      }
+    },
+    "Fondo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Background"
+          }
+        }
+      }
+    },
+    "Fondo, tarjeta y relleno; etiquetas y separador del sistema; rojo solo para borrar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Background, card and fill; system labels and separator; red only for deleting."
+          }
+        }
+      }
+    },
+    "Forma": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shape"
+          }
+        }
+      }
+    },
+    "Fuera de la app": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outside the app"
+          }
+        }
+      }
+    },
+    "Full": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full"
+          }
+        }
+      }
+    },
+    "Full body": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full body"
+          }
+        }
+      }
+    },
+    "Gramática de toda gráfica: lleno es hecho · contorno es lo que toca · gris es lo que falta · raya o punteada es la meta. Arriba, un número grande y una frase útil. Sin ejes.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grammar of every chart: filled is done · outline is what's due · gray is what's missing · line or dotted line is the goal. On top, a big number and a useful sentence. No axes."
+          }
+        }
+      }
+    },
+    "Gráficas": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charts"
+          }
+        }
+      }
+    },
+    "Han pasado %@ de %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ of %2$@ elapsed"
+          }
+        }
+      }
+    },
+    "Headline / Body 17": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Headline / Body 17"
+          }
+        }
+      }
+    },
+    "Hecha": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      }
+    },
+    "Hecha · 34 × 10": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done · 34 × 10"
+          }
+        }
+      }
+    },
+    "Hoja": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sheet"
+          }
+        }
+      }
+    },
+    "Hombros": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shoulders"
+          }
+        }
+      }
+    },
+    "Hoy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today"
+          }
+        }
+      }
+    },
+    "Imágenes de ejercicio redondas; el halo marca un récord. El pictograma es provisional.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exercise images are round; the halo marks a record. The pictogram is a placeholder."
+          }
+        }
+      }
+    },
+    "La portada del día y las rutinas. Datos, listas y secciones van sobre el fondo, separados por espacio.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The day's cover and routines. Data, lists and sections sit on the background, separated by space."
+          }
+        }
+      }
+    },
+    "Large Title 34 · título de toda pantalla": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Large Title 34 · every screen title"
+          }
+        }
+      }
+    },
+    "Lenguaje de diseño · v3": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Design language · v3"
+          }
+        }
+      }
+    },
+    "Lista de la sesión · fila plegada y placa del ejercicio en curso": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session list · folded row and plate for the current exercise"
+          }
+        }
+      }
+    },
+    "Lleno, contorno, gris": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filled, outline, gray"
+          }
+        }
+      }
+    },
+    "Lo de ahora, elevado": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What's now, raised"
+          }
+        }
+      }
+    },
+    "Mancuernas · banco a 30°": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dumbbells · bench at 30°"
+          }
+        }
+      }
+    },
+    "Marcas de descanso": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest ticks"
+          }
+        }
+      }
+    },
+    "Minutos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minutes"
+          }
+        }
+      }
+    },
+    "Modo banca": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bench mode"
+          }
+        }
+      }
+    },
+    "Más": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More"
+          }
+        }
+      }
+    },
+    "Negro (o blanco en oscuro) para la acción principal; gris del sistema para lo demás. Nunca de color. Rojo solo para quitar o descartar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Black (or white in dark mode) for the main action; system gray for the rest. Never colored. Red only to remove or discard."
+          }
+        }
+      }
+    },
+    "Neutros": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neutrals"
+          }
+        }
+      }
+    },
+    "Nunca en botones. Fondos solo como tinte (6 a 22 %): la franja y la placa usan el color al 10–16 %, y en la sesión la pantalla se tiñe arriba.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Never on buttons. Backgrounds only as a tint (6 to 22%): the band and the plate use the color at 10–16%, and in the session the screen is tinted at the top."
+          }
+        }
+      }
+    },
+    "Números enormes y contraste máximo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Huge numbers and maximum contrast"
+          }
+        }
+      }
+    },
+    "Oscuro": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dark"
+          }
+        }
+      }
+    },
+    "Pecho": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chest"
+          }
+        }
+      }
+    },
+    "Pecho 11, Espalda 19, Hombros 6, Core 4. Mínimo útil, 10 series.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chest 11, Back 19, Shoulders 6, Core 4. Useful minimum, 10 sets."
+          }
+        }
+      }
+    },
+    "Peligro · solo para quitar o borrar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Danger · only to remove or delete"
+          }
+        }
+      }
+    },
+    "Pendiente": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pending"
+          }
+        }
+      }
+    },
+    "Peso": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weight"
+          }
+        }
+      }
+    },
+    "Pierna": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Legs"
+          }
+        }
+      }
+    },
+    "Piezas de la sesión": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session pieces"
+          }
+        }
+      }
+    },
+    "Placa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plate"
+          }
+        }
+      }
+    },
+    "Placa oscura": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dark plate"
+          }
+        }
+      }
+    },
+    "Por lado": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per side"
+          }
+        }
+      }
+    },
+    "Por tiempo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timed"
+          }
+        }
+      }
+    },
+    "Press banca": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bench press"
+          }
+        }
+      }
+    },
+    "Press inclinado": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incline press"
+          }
+        }
+      }
+    },
+    "Programa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Program"
+          }
+        }
+      }
+    },
+    "Progreso": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Progress"
+          }
+        }
+      }
+    },
+    "Puntos con su valor, cápsulas, esfuerzo, reps, teclado, aviso de deshacer y el pulso del Fin.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dots with their value, chips, effort, reps, keypad, undo notice and the Summary heart rate."
+          }
+        }
+      }
+    },
+    "Regla de la ficha": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detail ruler"
+          }
+        }
+      }
+    },
+    "Rápido": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick"
+          }
+        }
+      }
+    },
+    "Récord": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record"
+          }
+        }
+      }
+    },
+    "Saltada": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skipped"
+          }
+        }
+      }
+    },
+    "Saltar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip"
+          }
+        }
+      }
+    },
+    "Semana · el día elegido lleva la franja": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Week · the chosen day gets the band"
+          }
+        }
+      }
+    },
+    "Serie 2 de 3": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set 2 of 3"
+          }
+        }
+      }
+    },
+    "Sesiones por semana": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessions per week"
+          }
+        }
+      }
+    },
+    "Siempre": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Always"
+          }
+        }
+      }
+    },
+    "Solo el tipo de entrenamiento lleva color. Lo demás es blanco, negro y grises del sistema.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only the workout type carries color. Everything else is white, black and system grays."
+          }
+        }
+      }
+    },
+    "Subhead 15 · Footnote 13": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subhead 15 · Footnote 13"
+          }
+        }
+      }
+    },
+    "Superficies": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surfaces"
+          }
+        }
+      }
+    },
+    "Tarjeta": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Card"
+          }
+        }
+      }
+    },
+    "Tarjeta solo para objetos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cards only for objects"
+          }
+        }
+      }
+    },
+    "Tarjeta solo para objetos · botones de 52, el de la sesión de 60 · imágenes de ejercicio redondas": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cards only for objects · 52 buttons, 60 in the session · round exercise images"
+          }
+        }
+      }
+    },
+    "Tipo de entrenamiento": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workout type"
+          }
+        }
+      }
+    },
+    "Tirón": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pull"
+          }
+        }
+      }
+    },
+    "Tirón A": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pull A"
+          }
+        }
+      }
+    },
+    "Title 1 28 · ejercicio en curso": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Title 1 28 · current exercise"
+          }
+        }
+      }
+    },
+    "Title 2 22 · sección y nombre de la sesión": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Title 2 22 · section and session name"
+          }
+        }
+      }
+    },
+    "Title 3 20 · ejercicio en la lista, dato de tarjeta": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Title 3 20 · exercise in the list, card figure"
+          }
+        }
+      }
+    },
+    "Toda gráfica habla igual: lleno es hecho, contorno es lo que toca, gris es lo que falta; la raya es la meta. Una letra (SF Pro), una escala.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every chart speaks the same way: filled is done, outline is what's due, gray is what's missing; the line is the goal. One typeface (SF Pro), one scale."
+          }
+        }
+      }
+    },
+    "Tu máximo respecto a tu 1RM estimado.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your top weight against your estimated 1RM."
+          }
+        }
+      }
+    },
+    "Tu peso máximo, %@, es el %@ de tu 1RM estimado de %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your top weight, %1$@, is %2$@ of your estimated 1RM of %3$@"
+          }
+        }
+      }
+    },
+    "Tu promedio: 3.6": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your average: 3.6"
+          }
+        }
+      }
+    },
+    "Tus últimas sesiones y, en contorno, la que sigue.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your last sessions and, outlined, the next one."
+          }
+        }
+      }
+    },
+    "Tú": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You"
+          }
+        }
+      }
+    },
+    "Un punto es una serie": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A dot is a set"
+          }
+        }
+      }
+    },
+    "Un punto por día. Grande y del color del tipo si entrenaste; el aro es hoy.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One dot per day. Big and in the type's color if you trained; the ring is today."
+          }
+        }
+      }
+    },
+    "Un punto por serie. La raya es el mínimo útil.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One dot per set. The line is the useful minimum."
+          }
+        }
+      }
+    },
+    "Un tramo por entrenamiento. Semana en Entrenar, avance en la sesión.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One segment per workout. Week in Train, progress in the session."
+          }
+        }
+      }
+    },
+    "Una barrita por semana; las tenues son descarga.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One bar per week; the faint ones are deloads."
+          }
+        }
+      }
+    },
+    "Una columna por semana y un punto por sesión; la franja es la semana actual.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One column per week and one dot per session; the band is the current week."
+          }
+        }
+      }
+    },
+    "Una sola letra: SF Pro": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One typeface: SF Pro"
+          }
+        }
+      }
+    },
+    "Ver rutina": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View routine"
+          }
+        }
+      }
+    },
+    "Y también un día. Lleno: hecho. Aro: pendiente. Su forma dice el tipo de serie.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "And also a day. Filled: done. Ring: pending. Its shape tells the set type."
+          }
+        }
+      }
+    },
+    "ahora": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "now"
+          }
+        }
+      }
+    },
+    "al fallo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "to failure"
+          }
+        }
+      }
+    },
+    "blanco o negro profundo, radio 38": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "white or deep black, radius 38"
+          }
+        }
+      }
+    },
+    "calentamiento": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "warm-up"
+          }
+        }
+      }
+    },
+    "de %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "of %@"
+          }
+        }
+      }
+    },
+    "de %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "of %lld"
+          }
+        }
+      }
+    },
+    "drop": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "drop"
+          }
+        }
+      }
+    },
+    "fila, miniatura, filtro": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "row, thumbnail, filter"
+          }
+        }
+      }
+    },
+    "fuera de la app: mini barra, Live Activity, isla": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "outside the app: mini bar, Live Activity, island"
+          }
+        }
+      }
+    },
+    "hecha": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "done"
+          }
+        }
+      }
+    },
+    "hoja": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sheet"
+          }
+        }
+      }
+    },
+    "lo de ahora: tinte arriba, sombra": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "what's now: tint on top, shadow"
+          }
+        }
+      }
+    },
+    "número 64 · peso y reps en la sesión": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "number 64 · weight and reps in the session"
+          }
+        }
+      }
+    },
+    "pendiente": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pending"
+          }
+        }
+      }
+    },
+    "placa de lo de ahora": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "plate for what's now"
+          }
+        }
+      }
+    },
+    "poco": {
+      "comment": "Por músculo: un músculo que va atrás esta semana",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "low"
+          }
+        }
+      }
+    },
+    "por lado": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "per side"
+          }
+        }
+      }
+    },
+    "por tiempo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "timed"
+          }
+        }
+      }
+    },
+    "reps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "reps"
+          }
+        }
+      }
+    },
+    "récord": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "record"
+          }
+        }
+      }
+    },
+    "saltada": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "skipped"
+          }
+        }
+      }
+    },
+    "solo objetos que se tocan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "only objects you tap"
+          }
+        }
+      }
+    },
+    "tarjeta de objeto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "object card"
+          }
+        }
+      }
+    },
+    "todo botón": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "every button"
+          }
+        }
+      }
+    },
+    "tramo, barra, marca": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "segment, bar, tick"
+          }
+        }
+      }
+    },
+    "zona 1": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "zone 1"
+          }
+        }
+      }
+    },
+    "zona 5": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "zone 5"
+          }
+        }
+      }
+    },
+    "Sigue · serie 3 de 3": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next · set 3 of 3"
+          }
+        }
+      }
+    },
+    "Press inclinado · serie 2 de 3": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incline press · set 2 of 3"
+          }
+        }
+      }
+    },
+    "Sigue la 3": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set 3 next"
+          }
+        }
+      }
+    },
+    "Press inclinado · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incline press · %@"
+          }
+        }
+      }
+    },
+    "sube 2 kg": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "up 2 kg"
+          }
+        }
+      }
+    },
+    "Antes 32 × 10 · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before 32 × 10 · %@"
+          }
+        }
+      }
+    },
+    "lpm": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bpm"
+          }
+        }
+      }
+    },
+    "El camino del programa, la tendencia y la escalera de Explorar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The program path, the trend and the Explore staircase."
+          }
+        }
+      }
+    },
+    "Encabezado, elegir, radio, acciones, avance del plan, buscar, la regla y el modo banca.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Header, choices, radio, actions, plan progress, search, the ruler and bench mode."
+          }
+        }
+      }
+    },
+    "Filas, avatar, cifras, metas por segmentos y los discos del gimnasio.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rows, avatar, figures, segmented goals and the gym's plates."
+          }
+        }
+      }
+    },
+    "Hojas de la sesión": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session sheets"
+          }
+        }
+      }
+    },
+    "Imágenes en pila, la figura en dos fases, el mapa de músculos y la evolución.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stacked images, the two-phase figure, the muscle map and the progress."
+          }
+        }
+      }
+    },
+    "Pasos, la cumbre, opciones, permisos, enlaces y la curva fantasma.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steps, the peak, options, permissions, links and the ghost curve."
+          }
+        }
+      }
+    },
+    "Primer día": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First day"
+          }
+        }
+      }
+    },
+    "Tu fuerza y las series por músculo contra el mínimo útil.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your strength and sets per muscle against the useful minimum."
+          }
+        }
+      }
+    },
+    "Enviar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send"
+          }
+        }
+      }
+    },
+    "Escribe o dicta": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type or dictate"
+          }
+        }
+      }
+    },
+    "Tu mensaje": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your message"
+          }
+        }
+      }
+    },
+    "Mini barra, Live Activity e isla.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mini bar, Live Activity and island."
+          }
+        }
+      }
+    },
+    "Encabezado y semana": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Header and week"
+          }
+        }
+      }
+    },
+    "El encabezado de cada pestaña con el avatar, la semana en pistas y la tarjeta con profundidad.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each tab’s header with the avatar, the week in tracks and the raised card."
+          }
+        }
+      }
+    },
+    "Mover aquí": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move here"
+          }
+        }
+      }
+    },
+    "Mover este día": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move this day"
+          }
+        }
+      }
+    },
+    "Abre tu perfil, metas y ajustes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens your profile, goals and settings"
+          }
+        }
+      }
+    },
+    "El de pestaña (logotipo o título) y el de sección, con y sin destino.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tab header (logo or title) and section header, with and without destination."
+          }
+        }
+      }
+    },
+    "Encabezados": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Headers"
+          }
+        }
+      }
+    },
+    "Espacios por rol": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spacing by role"
+          }
+        }
+      }
+    },
+    "Etiqueta pequeña, segundo renglón y leyenda": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Small label, second line and legend"
+          }
+        }
+      }
+    },
+    "La escala. Las pantallas usan los roles de abajo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The scale. Screens use the roles below."
+          }
+        }
+      }
+    },
+    "Las pantallas piden el rol, no el tamaño.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screens ask for the role, not the size."
+          }
+        }
+      }
+    },
+    "Letra por rol": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type by role"
+          }
+        }
+      }
+    },
+    "No se suma ni se resta a un token: si hace falta otro valor, es otro token.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Never add to or subtract from a token: another value is another token."
+          }
+        }
+      }
+    },
+    "Subtítulo, línea bajo una sección y destino": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subtitle, line under a section and destination"
+          }
+        }
+      }
+    },
+    "Texto de lectura y fila simple": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading text and simple row"
+          }
+        }
+      }
+    },
+    "Título de fila con dos líneas": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two-line row title"
+          }
+        }
+      }
+    },
+    "Título de pestaña y de pantalla empujada": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tab and pushed screen title"
+          }
+        }
+      }
+    },
+    "Título de sección, en CenitSectionHeader": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Section title, in CenitSectionHeader"
+          }
+        }
+      }
+    },
+    "Título de tarjeta": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Card title"
+          }
+        }
+      }
+    },
+    "Tu progreso": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your progress"
+          }
+        }
+      }
+    },
+    "La meta de la semana, tu fuerza, los días y las semanas, qué la movió, por músculo, la racha, la constancia y las filas en tarjeta. Negro y gris: el color de la rutina no codifica datos.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The weekly goal, your strength, days and weeks, what moved it, by muscle, the streak, consistency and the card rows. Black and gray: routine color never encodes data."
+          }
+        }
+      }
+    },
+    "Hecho": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      }
+    },
+    "Planeado": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planned"
+          }
+        }
+      }
+    },
+    "Empezar en el reloj": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start on the watch"
+          }
+        }
+      }
+    },
+    "Tu Apple Watch está emparejado": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Apple Watch is paired"
+          }
+        }
+      }
+    },
+    "Inicio rápido": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick start"
+          }
+        }
+      }
+    },
+    "Bajo Empezar: A, el arte de la rutina en chico; B, los glifos de Curlift en su tecla; C, las fichas con lo útil. El reloj emparejado va junto al avatar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under Start: A, the routine art in small; B, Curlift glyphs on their key; C, cards with what is useful. The paired watch sits next to the avatar."
+          }
+        }
+      }
+    },
+    "Enviar el mensaje": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send the message"
+          }
+        }
+      }
+    },
+    "−30 s": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "−30 s"
+          }
+        }
+      }
+    },
+    "Agregar 30 segundos al descanso": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add 30 seconds to the rest"
+          }
+        }
+      }
+    },
+    "Quitar 30 segundos al descanso": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take 30 seconds off the rest"
+          }
+        }
+      }
+    },
+    "Saltar descanso": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip rest"
+          }
+        }
+      }
+    },
+    "Termina el descanso sin marcar la serie": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ends the rest without logging the set"
+          }
+        }
+      }
+    },
+    "Saltar serie": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip set"
+          }
+        }
+      }
+    },
+    "Serie 2 de 3 · antes 32 × 10 · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set 2 of 3 · before 32 × 10 · %@"
+          }
+        }
+      }
+    },
+    "Descanso · sigue la serie 3": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest · set 3 next"
+          }
+        }
+      }
+    },
+    "Descanso por pulso · meta 112": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heart-rate rest · goal 112"
+          }
+        }
+      }
+    },
+    "Abre la sesión": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the session"
+          }
+        }
+      }
+    },
+    "Quitar aviso": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dismiss notice"
+          }
+        }
+      }
+    },
+    "+30": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+30"
+          }
+        }
+      }
+    },
+    "−30": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "−30"
+          }
+        }
+      }
+    },
+    "Cumplida": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      }
+    },
+    "Falta": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not yet"
+          }
+        }
+      }
+    },
+    "Tiempo de descanso": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest time"
+          }
+        }
+      }
+    },
+    "Tiempo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time"
+          }
+        }
+      }
+    },
+    "Descanso: termina a las %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest: ends at %@"
+          }
+        }
+      }
+    },
+    "Descanso: va en %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest: %@ done"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

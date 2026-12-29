@@ -1,0 +1,726 @@
+[
+  {
+    "function" : {
+      "description" : "Lee las sesiones terminadas, de la más reciente a la más vieja, con sus series. Filtra por fechas (inclusive), rutina o ejercicio. Los pesos van en kilos; `unidad` dice cómo los ve la persona.",
+      "name" : "leer_historial",
+      "parameters" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "desde" : {
+            "description" : "Primer día, AAAA-MM-DD.",
+            "format" : "date",
+            "type" : "string"
+          },
+          "ejercicio" : {
+            "description" : "Id o nombre del ejercicio, en español o inglés.",
+            "type" : "string"
+          },
+          "hasta" : {
+            "description" : "Último día, AAAA-MM-DD.",
+            "format" : "date",
+            "type" : "string"
+          },
+          "limite" : {
+            "description" : "Cuántas sesiones (por omisión 20).",
+            "maximum" : 200,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "rutina" : {
+            "description" : "Id o nombre de la rutina.",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "type" : "function"
+  },
+  {
+    "function" : {
+      "description" : "Lee tus marcas por ejercicio: peso máximo, más reps, mejor volumen y el 1RM estimado como banda. Salen del historial; sin `ejercicio`, todos los que tienen historial.",
+      "name" : "leer_records",
+      "parameters" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "ejercicio" : {
+            "description" : "Id o nombre del ejercicio, en español o inglés.",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "type" : "function"
+  },
+  {
+    "function" : {
+      "description" : "Lee las rutinas con sus días (1 = lunes … 7 = domingo), ejercicios y series planeadas.",
+      "name" : "leer_rutinas",
+      "parameters" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "rutina" : {
+            "description" : "Id o nombre de una rutina.",
+            "type" : "string"
+          },
+          "tipo" : {
+            "description" : "Tipo de entrenamiento.",
+            "enum" : [
+              "empuje",
+              "tiron",
+              "pierna",
+              "full",
+              "rapido"
+            ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "type" : "function"
+  },
+  {
+    "function" : {
+      "description" : "Lee el programa activo (semana actual, día que sigue, cumplimiento y días con su rutina). `activo` es false si no hay.",
+      "name" : "leer_programa",
+      "parameters" : {
+        "additionalProperties" : false,
+        "properties" : {
+
+        },
+        "type" : "object"
+      }
+    },
+    "type" : "function"
+  },
+  {
+    "function" : {
+      "description" : "Lee una semana de lunes a domingo: qué toca cada día (con programa, lo que dice el programa), qué se hizo, el resumen contra las metas y la sesión abierta.",
+      "name" : "leer_semana",
+      "parameters" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "fecha" : {
+            "description" : "Cualquier día de la semana, AAAA-MM-DD. Por omisión, hoy.",
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "type" : "function"
+  },
+  {
+    "function" : {
+      "description" : "Lee el registro de cambios hechos con estas herramientas, del más reciente al más viejo. Los `proposed` esperan que la persona los confirme en Curlift.",
+      "name" : "leer_cambios",
+      "parameters" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "estado" : {
+            "enum" : [
+              "proposed",
+              "applied",
+              "rejected",
+              "undone"
+            ],
+            "type" : "string"
+          },
+          "limite" : {
+            "maximum" : 200,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "type" : "function"
+  },
+  {
+    "function" : {
+      "description" : "Crea una rutina. Siempre es un cambio grande: queda propuesta (estado proposed) hasta que la persona la confirme en Curlift. Si toma días de otra rutina, la otra los pierde (un día es de una sola rutina).",
+      "name" : "crear_rutina",
+      "parameters" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "dias" : {
+            "description" : "Días de la semana: 1 = lunes … 7 = domingo.",
+            "items" : {
+              "maximum" : 7,
+              "minimum" : 1,
+              "type" : "integer"
+            },
+            "type" : "array"
+          },
+          "ejercicios" : {
+            "items" : {
+              "additionalProperties" : false,
+              "properties" : {
+                "ejercicio" : {
+                  "description" : "Id o nombre del ejercicio, en español o inglés.",
+                  "type" : "string"
+                },
+                "nota" : {
+                  "description" : "Nota fijada al ejercicio en esta rutina.",
+                  "type" : "string"
+                },
+                "reps_max" : {
+                  "maximum" : 100,
+                  "minimum" : 1,
+                  "type" : "integer"
+                },
+                "reps_min" : {
+                  "maximum" : 100,
+                  "minimum" : 1,
+                  "type" : "integer"
+                },
+                "series" : {
+                  "items" : {
+                    "additionalProperties" : false,
+                    "properties" : {
+                      "drops_kg" : {
+                        "description" : "Solo en drop: los tramos después del primero.",
+                        "items" : {
+                          "minimum" : 0,
+                          "type" : "number"
+                        },
+                        "type" : "array"
+                      },
+                      "lado" : {
+                        "description" : "Lado (por omisión both).",
+                        "enum" : [
+                          "both",
+                          "left",
+                          "right"
+                        ],
+                        "type" : "string"
+                      },
+                      "peso_kg" : {
+                        "description" : "Peso en kilos (lastre en peso corporal).",
+                        "maximum" : 1000,
+                        "minimum" : 0,
+                        "type" : "number"
+                      },
+                      "peso_lb" : {
+                        "description" : "O en libras; se guarda en kilos exactos.",
+                        "minimum" : 0,
+                        "type" : "number"
+                      },
+                      "reps" : {
+                        "description" : "Reps (no en series por tiempo).",
+                        "maximum" : 100,
+                        "minimum" : 0,
+                        "type" : "integer"
+                      },
+                      "rpe" : {
+                        "maximum" : 10,
+                        "minimum" : 1,
+                        "type" : "number"
+                      },
+                      "segundos" : {
+                        "description" : "Segundos (series por tiempo).",
+                        "maximum" : 3600,
+                        "minimum" : 1,
+                        "type" : "integer"
+                      },
+                      "tipo" : {
+                        "description" : "Tipo de serie (por omisión normal).",
+                        "enum" : [
+                          "warmup",
+                          "normal",
+                          "failure",
+                          "drop",
+                          "amrap",
+                          "restPause",
+                          "myoReps",
+                          "cluster",
+                          "emom",
+                          "unilateral",
+                          "timed"
+                        ],
+                        "type" : "string"
+                      },
+                      "veces" : {
+                        "description" : "Repite esta serie (por omisión 1).",
+                        "maximum" : 20,
+                        "minimum" : 1,
+                        "type" : "integer"
+                      }
+                    },
+                    "type" : "object"
+                  },
+                  "minItems" : 1,
+                  "type" : "array"
+                },
+                "superserie" : {
+                  "description" : "Los ejercicios seguidos con el mismo número forman una superserie.",
+                  "type" : "integer"
+                }
+              },
+              "required" : [
+                "ejercicio",
+                "series"
+              ],
+              "type" : "object"
+            },
+            "minItems" : 1,
+            "type" : "array"
+          },
+          "minutos" : {
+            "description" : "Minutos estimados. Por omisión se calculan de las series.",
+            "maximum" : 300,
+            "minimum" : 5,
+            "type" : "integer"
+          },
+          "nombre" : {
+            "description" : "Nombre en español (60 letras como mucho).",
+            "type" : "string"
+          },
+          "nombre_en" : {
+            "description" : "Nombre en inglés. Por omisión, el mismo.",
+            "type" : "string"
+          },
+          "nota" : {
+            "description" : "Una frase tuya para el registro de cambios.",
+            "type" : "string"
+          },
+          "tipo" : {
+            "description" : "Tipo de entrenamiento.",
+            "enum" : [
+              "empuje",
+              "tiron",
+              "pierna",
+              "full",
+              "rapido"
+            ],
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "nombre",
+          "tipo",
+          "ejercicios"
+        ],
+        "type" : "object"
+      }
+    },
+    "type" : "function"
+  },
+  {
+    "function" : {
+      "description" : "Cambia una rutina: nombre, tipo, días, minutos y ejercicios (agregar, quitar, cambiar series, mover, reemplazar o nota). Quitar un ejercicio o más de 3 cambios es grande y queda propuesto; lo demás se aplica y se puede deshacer.",
+      "name" : "modificar_rutina",
+      "parameters" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "cambios" : {
+            "items" : {
+              "additionalProperties" : false,
+              "properties" : {
+                "accion" : {
+                  "enum" : [
+                    "agregar",
+                    "quitar",
+                    "series",
+                    "mover",
+                    "reemplazar",
+                    "nota"
+                  ],
+                  "type" : "string"
+                },
+                "ejercicio" : {
+                  "description" : "Id o nombre del ejercicio (en agregar, el nuevo).",
+                  "type" : "string"
+                },
+                "nota" : {
+                  "description" : "En nota y agregar: la nota fijada.",
+                  "type" : "string"
+                },
+                "por" : {
+                  "description" : "En reemplazar: el ejercicio nuevo.",
+                  "type" : "string"
+                },
+                "posicion" : {
+                  "description" : "Desde 1, en agregar y mover.",
+                  "minimum" : 1,
+                  "type" : "integer"
+                },
+                "series" : {
+                  "description" : "En agregar, series y reemplazar: las series nuevas.",
+                  "items" : {
+                    "additionalProperties" : false,
+                    "properties" : {
+                      "drops_kg" : {
+                        "description" : "Solo en drop: los tramos después del primero.",
+                        "items" : {
+                          "minimum" : 0,
+                          "type" : "number"
+                        },
+                        "type" : "array"
+                      },
+                      "lado" : {
+                        "description" : "Lado (por omisión both).",
+                        "enum" : [
+                          "both",
+                          "left",
+                          "right"
+                        ],
+                        "type" : "string"
+                      },
+                      "peso_kg" : {
+                        "description" : "Peso en kilos (lastre en peso corporal).",
+                        "maximum" : 1000,
+                        "minimum" : 0,
+                        "type" : "number"
+                      },
+                      "peso_lb" : {
+                        "description" : "O en libras; se guarda en kilos exactos.",
+                        "minimum" : 0,
+                        "type" : "number"
+                      },
+                      "reps" : {
+                        "description" : "Reps (no en series por tiempo).",
+                        "maximum" : 100,
+                        "minimum" : 0,
+                        "type" : "integer"
+                      },
+                      "rpe" : {
+                        "maximum" : 10,
+                        "minimum" : 1,
+                        "type" : "number"
+                      },
+                      "segundos" : {
+                        "description" : "Segundos (series por tiempo).",
+                        "maximum" : 3600,
+                        "minimum" : 1,
+                        "type" : "integer"
+                      },
+                      "tipo" : {
+                        "description" : "Tipo de serie (por omisión normal).",
+                        "enum" : [
+                          "warmup",
+                          "normal",
+                          "failure",
+                          "drop",
+                          "amrap",
+                          "restPause",
+                          "myoReps",
+                          "cluster",
+                          "emom",
+                          "unilateral",
+                          "timed"
+                        ],
+                        "type" : "string"
+                      },
+                      "veces" : {
+                        "description" : "Repite esta serie (por omisión 1).",
+                        "maximum" : 20,
+                        "minimum" : 1,
+                        "type" : "integer"
+                      }
+                    },
+                    "type" : "object"
+                  },
+                  "type" : "array"
+                },
+                "superserie" : {
+                  "description" : "En agregar: el grupo de superserie.",
+                  "type" : "integer"
+                }
+              },
+              "required" : [
+                "accion",
+                "ejercicio"
+              ],
+              "type" : "object"
+            },
+            "type" : "array"
+          },
+          "dias" : {
+            "description" : "Días de la semana: 1 = lunes … 7 = domingo.",
+            "items" : {
+              "maximum" : 7,
+              "minimum" : 1,
+              "type" : "integer"
+            },
+            "type" : "array"
+          },
+          "minutos" : {
+            "maximum" : 300,
+            "minimum" : 5,
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "nombre_en" : {
+            "type" : "string"
+          },
+          "nota" : {
+            "description" : "Una frase tuya para el registro de cambios.",
+            "type" : "string"
+          },
+          "rutina" : {
+            "description" : "Id o nombre de la rutina.",
+            "type" : "string"
+          },
+          "tipo" : {
+            "description" : "Tipo de entrenamiento.",
+            "enum" : [
+              "empuje",
+              "tiron",
+              "pierna",
+              "full",
+              "rapido"
+            ],
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "rutina"
+        ],
+        "type" : "object"
+      }
+    },
+    "type" : "function"
+  },
+  {
+    "function" : {
+      "description" : "Mueve una rutina de un día de la semana a otro (1 = lunes … 7 = domingo). Si el día nuevo es de otra rutina, por omisión se intercambian. Con programa activo también cambia el día preferido del programa.",
+      "name" : "mover_plan",
+      "parameters" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "desde" : {
+            "description" : "El día que se mueve. Con `rutina` y sin `desde`: su único día o el de hoy.",
+            "maximum" : 7,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "hasta" : {
+            "description" : "El día nuevo.",
+            "maximum" : 7,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "nota" : {
+            "description" : "Una frase tuya para el registro de cambios.",
+            "type" : "string"
+          },
+          "rutina" : {
+            "description" : "Id o nombre de la rutina. Sin ella, la que toca `desde`.",
+            "type" : "string"
+          },
+          "si_ocupado" : {
+            "description" : "Si `hasta` ya es de otra rutina.",
+            "enum" : [
+              "intercambiar",
+              "quitar",
+              "error"
+            ],
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "hasta"
+        ],
+        "type" : "object"
+      }
+    },
+    "type" : "function"
+  },
+  {
+    "function" : {
+      "description" : "Registra una sesión que ya se hizo, con sus series (origen agent). Sin `ejercicios` y con `rutina`, se registra como estaba planeada. Se aplica sola y se puede deshacer.",
+      "name" : "registrar_sesion",
+      "parameters" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "ejercicios" : {
+            "items" : {
+              "additionalProperties" : false,
+              "properties" : {
+                "ejercicio" : {
+                  "description" : "Id o nombre del ejercicio.",
+                  "type" : "string"
+                },
+                "series" : {
+                  "items" : {
+                    "additionalProperties" : false,
+                    "properties" : {
+                      "drops_kg" : {
+                        "description" : "Solo en drop: los tramos después del primero.",
+                        "items" : {
+                          "minimum" : 0,
+                          "type" : "number"
+                        },
+                        "type" : "array"
+                      },
+                      "lado" : {
+                        "description" : "Lado (por omisión both).",
+                        "enum" : [
+                          "both",
+                          "left",
+                          "right"
+                        ],
+                        "type" : "string"
+                      },
+                      "peso_kg" : {
+                        "description" : "Peso en kilos (lastre en peso corporal).",
+                        "maximum" : 1000,
+                        "minimum" : 0,
+                        "type" : "number"
+                      },
+                      "peso_lb" : {
+                        "description" : "O en libras; se guarda en kilos exactos.",
+                        "minimum" : 0,
+                        "type" : "number"
+                      },
+                      "reps" : {
+                        "description" : "Reps (no en series por tiempo).",
+                        "maximum" : 100,
+                        "minimum" : 0,
+                        "type" : "integer"
+                      },
+                      "rpe" : {
+                        "maximum" : 10,
+                        "minimum" : 1,
+                        "type" : "number"
+                      },
+                      "segundos" : {
+                        "description" : "Segundos (series por tiempo).",
+                        "maximum" : 3600,
+                        "minimum" : 1,
+                        "type" : "integer"
+                      },
+                      "tipo" : {
+                        "description" : "Tipo de serie (por omisión normal).",
+                        "enum" : [
+                          "warmup",
+                          "normal",
+                          "failure",
+                          "drop",
+                          "amrap",
+                          "restPause",
+                          "myoReps",
+                          "cluster",
+                          "emom",
+                          "unilateral",
+                          "timed"
+                        ],
+                        "type" : "string"
+                      },
+                      "veces" : {
+                        "description" : "Repite esta serie (por omisión 1).",
+                        "maximum" : 20,
+                        "minimum" : 1,
+                        "type" : "integer"
+                      }
+                    },
+                    "type" : "object"
+                  },
+                  "minItems" : 1,
+                  "type" : "array"
+                }
+              },
+              "required" : [
+                "ejercicio",
+                "series"
+              ],
+              "type" : "object"
+            },
+            "type" : "array"
+          },
+          "esfuerzo" : {
+            "description" : "¿Qué tan dura fue?",
+            "enum" : [
+              "easy",
+              "good",
+              "hard",
+              "veryHard",
+              "maxEffort"
+            ],
+            "type" : "string"
+          },
+          "inicio" : {
+            "description" : "Cuándo empezó: ISO 8601 (2026-10-21T18:30:00-06:00) o AAAA-MM-DD (a las 9:00).",
+            "type" : "string"
+          },
+          "minutos" : {
+            "maximum" : 600,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "nombre" : {
+            "description" : "Nombre de la sesión cuando no es de una rutina.",
+            "type" : "string"
+          },
+          "nota" : {
+            "type" : "string"
+          },
+          "rutina" : {
+            "description" : "Id o nombre de la rutina que se hizo.",
+            "type" : "string"
+          },
+          "tipo" : {
+            "description" : "Tipo de entrenamiento.",
+            "enum" : [
+              "empuje",
+              "tiron",
+              "pierna",
+              "full",
+              "rapido"
+            ],
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "inicio"
+        ],
+        "type" : "object"
+      }
+    },
+    "type" : "function"
+  },
+  {
+    "function" : {
+      "description" : "Empieza la sesión de una rutina en el teléfono (como tocar Empezar). Sin `rutina`, la que toca hoy. Falla si ya hay una sesión abierta.",
+      "name" : "empezar_sesion",
+      "parameters" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "rutina" : {
+            "description" : "Id o nombre de la rutina.",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "type" : "function"
+  },
+  {
+    "function" : {
+      "description" : "Deshace un cambio aplicado (estado applied) aplicando su inverso. No pisa lo que la persona cambió después (error conflicto).",
+      "name" : "deshacer_cambio",
+      "parameters" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "cambio_id" : {
+            "description" : "El id del cambio (de su respuesta o de leer_cambios).",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "cambio_id"
+        ],
+        "type" : "object"
+      }
+    },
+    "type" : "function"
+  }
+]

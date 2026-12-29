@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "figura-jumping-jacks-inicio-cerrado.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

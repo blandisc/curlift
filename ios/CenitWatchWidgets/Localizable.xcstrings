@@ -1,0 +1,22 @@
+{
+  "sourceLanguage": "es",
+  "strings": {
+    "Lo que toca hoy y, entrenando, tu serie o tu descanso.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que toca hoy y, entrenando, tu serie o tu descanso."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What’s up today and, while you train, your set or your rest."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

@@ -1,0 +1,261 @@
+{
+  "sourceLanguage": "es",
+  "strings": {
+    "Anotar la serie en ${applicationName}": {
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Log my set in ${applicationName}",
+              "Log the set in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Cuánto entrené esta semana en ${applicationName}": {
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "How much did I train this week in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Empezar ${routine} en ${applicationName}": {
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Start ${routine} in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Empezar la rutina de hoy en ${applicationName}": {
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Start today's workout in ${applicationName}",
+              "Start today's routine in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Empezar la sesión de hoy en ${applicationName}": {
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Start today's session in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Empezar una rutina en ${applicationName}": {
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Start a routine in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Entrenar ${routine} con ${applicationName}": {
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Train ${routine} with ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Entrenar hoy con ${applicationName}": {
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Train today with ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Marcar la serie con peso y reps en ${applicationName}": {
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Mark the set with weight and reps in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Marcar la serie hecha en ${applicationName}": {
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Mark the set done in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Mi récord de ${exercise} en ${applicationName}": {
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "My ${exercise} record in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Mi récord en ${applicationName}": {
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "My record in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Mi semana en ${applicationName}": {
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "My week in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Mover hoy al ${day} en ${applicationName}": {
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Move today to ${day} in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Mover la rutina de hoy en ${applicationName}": {
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Move today's routine in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Qué entreno hoy en ${applicationName}": {
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "What should I train today in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Qué me toca hoy en ${applicationName}": {
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "What's my workout today in ${applicationName}",
+              "What do I train today in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Registrar ${routine} en ${applicationName}": {
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Log ${routine} in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Registrar una sesión en ${applicationName}": {
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Log a session in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Saltar el descanso en ${applicationName}": {
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Skip rest in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Serie hecha en ${applicationName}": {
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Set done in ${applicationName}"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

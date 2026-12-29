@@ -1,0 +1,46 @@
+{
+  "sourceLanguage" : "es",
+  "strings" : {
+    "CFBundleDisplayName" : {
+      "comment" : "Nombre de la app bajo el icono.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Curlift" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Curlift" } }
+      }
+    },
+    "NSFaceIDUsageDescription" : {
+      "comment" : "Por qué Curlift pide Face ID.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Curlift asks for it to connect an assistant to your workouts." } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Curlift te lo pide para conectar un asistente con tus entrenamientos." } }
+      }
+    },
+    "NSHealthShareUsageDescription" : {
+      "comment" : "Por qué Curlift lee de Apple Salud.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Curlift reads your heart rate for rest and your zone; your workouts, their active calories and effort, to count your week without duplicates; your weight, height, body fat, lean body mass and body mass index, for Body and to estimate calories; and your date of birth, for your profile, your heart rate zone and calories." } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Curlift lee tu pulso para el descanso y tu zona; tus entrenamientos, sus calorías activas y su esfuerzo, para sumar tu semana sin repetirlos; tu peso, estatura, grasa corporal, masa magra e índice de masa corporal, para Cuerpo y para estimar calorías; y tu fecha de nacimiento, para tu perfil, tu zona de pulso y las calorías." } }
+      }
+    },
+    "NSHealthUpdateUsageDescription" : {
+      "comment" : "Por qué Curlift guarda en Apple Salud.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Curlift saves each workout to Apple Health (including the ones you log by hand), with its duration, calories and how hard it was, and the weight you log in Curlift." } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Curlift guarda cada entrenamiento en Apple Salud (también los que registras a mano), con su duración, sus calorías y qué tan duro fue, y el peso que anotas en Curlift." } }
+      }
+    },
+    "Rutina de Curlift" : {
+      "comment" : "El tipo de archivo de una rutina compartida, como lo dice Archivos.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Curlift routine" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Rutina de Curlift" } }
+      }
+    }
+  },
+  "version" : "1.0"
+}

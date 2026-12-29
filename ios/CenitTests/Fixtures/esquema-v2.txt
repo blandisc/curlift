@@ -1,0 +1,180 @@
+AgentChangeRecord
+  actorData: Optional<Data>?
+  actorKind: String
+  changeData: Optional<Data>?
+  changeID: String
+  date: Date
+  magnitudeRaw: String
+  resolvedAt: Optional<Date>?
+  statusRaw: String
+  tool: String
+AppSettings
+  keepScreenOn: Bool
+  massUnitRaw: String
+  reminderEnabled: Bool
+  reminderMinutes: Int
+  restEndSound: Bool
+  restEndVibration: Bool
+BodyWeightEntry
+  date: Date
+  kilograms: Double
+DaySwap
+  createdAt: Date
+  fromWeekday: Int
+  routineKey: String
+  toWeekday: Int
+  weekStart: Date
+EnrolledProgram
+  closedCyclesData: Optional<Data>?
+  endedAt: Optional<Date>?
+  pausedAt: Optional<Date>?
+  programData: Optional<Data>?
+  programID: String
+  runID: String
+  startedAt: Date
+  trainingMaxLogData: Optional<Data>?
+  trainingMaxesData: Optional<Data>?
+  days → EnrolledProgramDay n cascade inversa: program
+  weeks → EnrolledProgramWeek n cascade inversa: program
+EnrolledProgramDay
+  dayID: String
+  order: Int
+  preferredWeekday: Optional<Int>?
+  routineKey: String
+  program → EnrolledProgram 1 nullify inversa: days
+EnrolledProgramWeek
+  acceptedDeload: Bool
+  index: Int
+  kindRaw: String
+  program → EnrolledProgram 1 nullify inversa: weeks
+Exercise
+  createdAt: Optional<Date>?
+  equipment: String
+  equipmentEN: String
+  imageName: Optional<String>?
+  isBodyweight: Bool
+  isCustom: Bool
+  isHidden: Bool
+  isUnilateral: Bool
+  key: String
+  loadKindRaw: String
+  measureRaw: String
+  muscleRaw: String
+  name: String
+  nameEN: String
+  nameLanguage: String
+  note: Optional<String>?
+  photoData: Optional<Data>? [externalStorage]
+  progressionData: Optional<Data>?
+  restSettingData: Optional<Data>?
+  secondaryMusclesRaw: String
+  routineItems → RoutineExercise n nullify inversa: exercise
+  sets → WorkoutSet n nullify inversa: exercise
+Gym
+  barsData: Optional<Data>?
+  createdAt: Date
+  dumbbellMaximum: Double
+  dumbbellMinimum: Double
+  dumbbellStep: Double
+  hasWeightBelt: Bool
+  id: String
+  isActive: Bool
+  machineStep: Double
+  name: String
+  platesData: Optional<Data>?
+  unitRaw: String
+OnboardingState
+  completedAt: Optional<Date>?
+  daysPerWeek: Int
+  healthRequestedAt: Optional<Date>?
+  plannedWeekdaysRaw: String
+  remindersEnabled: Bool
+Preferences
+  benchMode: Bool
+  restSettingData: Optional<Data>?
+  suggestedWarmup: Bool
+Routine
+  createdAt: Date
+  estimatedMinutes: Int
+  imageName: Optional<String>?
+  key: String
+  name: String
+  nameEN: String
+  sortOrder: Int
+  toneRaw: String
+  weekdaysRaw: String
+  items → RoutineExercise n cascade inversa: routine
+RoutineExercise
+  maxReps: Optional<Int>?
+  minReps: Optional<Int>?
+  order: Int
+  pinnedNote: Optional<String>?
+  pinnedNoteEN: Optional<String>?
+  progressionData: Optional<Data>?
+  supersetGroup: Optional<Int>?
+  trainingMax: Optional<Double>?
+  exercise → Exercise 1 nullify inversa: routineItems
+  routine → Routine 1 nullify inversa: items
+  sets → RoutineSet n cascade inversa: item
+RoutineSet
+  dropWeightsData: Optional<Data>?
+  kindRaw: String
+  order: Int
+  reps: Int
+  seconds: Optional<Int>?
+  sideRaw: String
+  targetRPE: Optional<Double>?
+  weight: Double
+  item → RoutineExercise 1 nullify inversa: sets
+UserProfile
+  birthDate: Optional<Date>?
+  bodyMassKilograms: Optional<Double>?
+  focusRaw: Optional<String>?
+  heightCentimeters: Optional<Double>?
+  name: String
+  photoData: Optional<Data>? [externalStorage]
+WeeklyGoals
+  bodyWeightGoal: Optional<Double>?
+  kilocalories: Int
+  metricRaw: String
+  minutes: Int
+  pausesJSON: String
+  setByYouAt: Optional<Date>?
+  setsPerMuscle: Int
+  workouts: Int
+Workout
+  activeKilocalories: Optional<Double>?
+  averageHeartRate: Optional<Double>?
+  effortRaw: Optional<String>?
+  endedAt: Optional<Date>?
+  endedEarly: Bool
+  estimatedEffortScore: Optional<Int>?
+  healthWorkoutID: Optional<String>?
+  notes: Optional<String>?
+  peakHeartRate: Optional<Double>?
+  programTagData: Optional<Data>?
+  routineKey: String
+  routineName: String
+  sessionData: Optional<Data>?
+  startedAt: Date
+  typeRaw: String
+  weightUnitRaw: Optional<String>?
+  sets → WorkoutSet n cascade inversa: workout
+WorkoutSet
+  completedAt: Date
+  dropSegmentsData: Optional<Data>?
+  kindRaw: String
+  note: Optional<String>?
+  order: Int
+  repSourceRaw: String
+  reps: Int
+  rpe: Optional<Double>?
+  seconds: Optional<Int>?
+  setIndex: Int
+  sideRaw: String
+  slot: String
+  targetReps: Int
+  targetWeight: Double
+  weight: Double
+  exercise → Exercise 1 nullify inversa: sets
+  workout → Workout 1 nullify inversa: sets

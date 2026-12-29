@@ -1,0 +1,31 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  design-rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 ios/scripts/design-lint.py
+
+  packages:
+    runs-on: macos-26
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # CenitInsights and CenitConnect need the Xcode 27 SDK; run them locally if the runner does not have it.
+        package: [CenitCore, CenitMotion, CenitImport, CenitTools]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select the latest Xcode
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
+      - run: swift test
+        working-directory: ios/Packages/${{ matrix.package }}

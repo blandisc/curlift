@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "figura-drag-curl-inicio-cerrado.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

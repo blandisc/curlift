@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "figura-shoulder-rolls-inicio-abierto.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

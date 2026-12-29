@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>es</string>
+	<key>CFBundleDisplayName</key>
+	<string>Curlift</string>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Rutina de Curlift</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.cenit.app.rutina</string>
+			</array>
+		</dict>
+	</array>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>es</string>
+		<string>en</string>
+	</array>
+	<key>CFBundleName</key>
+	<string>Curlift</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.cenit.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>cenit</string>
+			</array>
+		</dict>
+	</array>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>CenitGrupoDeHoy</key>
+	<string>$(AppIdentifierPrefix)com.cenit.app.hoy</string>
+	<key>CenitICloudSync</key>
+	<false/>
+	<key>CenitPrivacyURL</key>
+	<string></string>
+	<key>CenitSupportEmail</key>
+	<string>support@example.com</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<false/>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Curlift te lo pide para conectar un asistente con tus entrenamientos.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Curlift lee tu pulso para el descanso y tu zona; tus entrenamientos, sus calorías activas y su esfuerzo, para sumar tu semana sin repetirlos; tu peso, estatura, grasa corporal, masa magra e índice de masa corporal, para Cuerpo y para estimar calorías; y tu fecha de nacimiento, para tu perfil, tu zona de pulso y las calorías.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Curlift guarda cada entrenamiento en Apple Salud (también los que registras a mano), con su duración, sus calorías y qué tan duro fue, y el peso que anotas en Curlift.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>NSSupportsLiveActivitiesFrequentUpdates</key>
+	<true/>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+	</dict>
+	<key>UILaunchScreen</key>
+	<dict/>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+				<string>public.content</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>Rutina de Curlift</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.cenit.app.rutina</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>cenit</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
+</dict>
+</plist>

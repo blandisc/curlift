@@ -1,0 +1,2923 @@
+{
+  "herramientas" : [
+    {
+      "confirmacion" : "never",
+      "descripcion" : "Lee las sesiones terminadas, de la más reciente a la más vieja, con sus series. Filtra por fechas (inclusive), rutina o ejercicio. Los pesos van en kilos; `unidad` dice cómo los ve la persona.",
+      "description" : "Reads finished sessions, newest first, with their sets. Filters by dates (inclusive), routine or exercise. Weights are in kilograms; `unidad` says how the person sees them.",
+      "deshacer" : "",
+      "entrada" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "desde" : {
+            "description" : "Primer día, AAAA-MM-DD.",
+            "format" : "date",
+            "type" : "string"
+          },
+          "ejercicio" : {
+            "description" : "Id o nombre del ejercicio, en español o inglés.",
+            "type" : "string"
+          },
+          "hasta" : {
+            "description" : "Último día, AAAA-MM-DD.",
+            "format" : "date",
+            "type" : "string"
+          },
+          "limite" : {
+            "description" : "Cuántas sesiones (por omisión 20).",
+            "maximum" : 200,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "rutina" : {
+            "description" : "Id o nombre de la rutina.",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "escribe" : false,
+      "nombre" : "leer_historial",
+      "salida" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "sesiones" : {
+            "items" : {
+              "additionalProperties" : false,
+              "properties" : {
+                "ejercicios" : {
+                  "items" : {
+                    "additionalProperties" : false,
+                    "properties" : {
+                      "ejercicio_id" : {
+                        "type" : "string"
+                      },
+                      "nombre" : {
+                        "type" : "string"
+                      },
+                      "nombre_en" : {
+                        "type" : "string"
+                      },
+                      "series" : {
+                        "items" : {
+                          "additionalProperties" : false,
+                          "properties" : {
+                            "drops_kg" : {
+                              "items" : {
+                                "type" : "number"
+                              },
+                              "type" : [
+                                "array",
+                                "null"
+                              ]
+                            },
+                            "lado" : {
+                              "description" : "Lado (por omisión both).",
+                              "enum" : [
+                                "both",
+                                "left",
+                                "right"
+                              ],
+                              "type" : "string"
+                            },
+                            "origen" : {
+                              "description" : "De dónde salió la serie.",
+                              "enum" : [
+                                "manual",
+                                "watchAuto",
+                                "autoConfirmed",
+                                "autoCorrected",
+                                "imported",
+                                "agent"
+                              ],
+                              "type" : "string"
+                            },
+                            "peso_kg" : {
+                              "type" : "number"
+                            },
+                            "reps" : {
+                              "type" : "integer"
+                            },
+                            "rpe" : {
+                              "type" : [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "segundos" : {
+                              "type" : [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "tipo" : {
+                              "description" : "Tipo de serie (por omisión normal).",
+                              "enum" : [
+                                "warmup",
+                                "normal",
+                                "failure",
+                                "drop",
+                                "amrap",
+                                "restPause",
+                                "myoReps",
+                                "cluster",
+                                "emom",
+                                "unilateral",
+                                "timed"
+                              ],
+                              "type" : "string"
+                            },
+                            "volumen_kg" : {
+                              "type" : [
+                                "number",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required" : [
+                            "tipo",
+                            "lado",
+                            "peso_kg",
+                            "reps",
+                            "origen"
+                          ],
+                          "type" : "object"
+                        },
+                        "type" : "array"
+                      }
+                    },
+                    "required" : [
+                      "ejercicio_id",
+                      "nombre",
+                      "nombre_en",
+                      "series"
+                    ],
+                    "type" : "object"
+                  },
+                  "type" : "array"
+                },
+                "esfuerzo" : {
+                  "description" : "¿Qué tan dura fue?",
+                  "enum" : [
+                    "easy",
+                    "good",
+                    "hard",
+                    "veryHard",
+                    "maxEffort"
+                  ],
+                  "type" : [
+                    "string",
+                    "null"
+                  ]
+                },
+                "fin" : {
+                  "description" : "ISO 8601.",
+                  "format" : "date-time",
+                  "type" : [
+                    "string",
+                    "null"
+                  ]
+                },
+                "id" : {
+                  "description" : "Estable: sesion-<segundos desde 1970 del inicio>.",
+                  "type" : "string"
+                },
+                "inicio" : {
+                  "description" : "ISO 8601.",
+                  "format" : "date-time",
+                  "type" : "string"
+                },
+                "kcal" : {
+                  "type" : [
+                    "number",
+                    "null"
+                  ]
+                },
+                "minutos" : {
+                  "type" : "integer"
+                },
+                "nota" : {
+                  "type" : [
+                    "string",
+                    "null"
+                  ]
+                },
+                "origen" : {
+                  "enum" : [
+                    "app",
+                    "importado",
+                    "agente"
+                  ],
+                  "type" : "string"
+                },
+                "pulso_medio" : {
+                  "type" : [
+                    "number",
+                    "null"
+                  ]
+                },
+                "rutina" : {
+                  "type" : "string"
+                },
+                "rutina_id" : {
+                  "type" : [
+                    "string",
+                    "null"
+                  ]
+                },
+                "terminada_antes" : {
+                  "type" : "boolean"
+                },
+                "tipo" : {
+                  "description" : "Tipo de entrenamiento.",
+                  "enum" : [
+                    "empuje",
+                    "tiron",
+                    "pierna",
+                    "full",
+                    "rapido"
+                  ],
+                  "type" : "string"
+                }
+              },
+              "required" : [
+                "id",
+                "rutina",
+                "tipo",
+                "inicio",
+                "minutos",
+                "terminada_antes",
+                "origen",
+                "ejercicios"
+              ],
+              "type" : "object"
+            },
+            "type" : "array"
+          },
+          "total" : {
+            "description" : "Sesiones que cumplen el filtro, antes del límite.",
+            "type" : "integer"
+          },
+          "unidad" : {
+            "description" : "La unidad que eligió la persona. Los pesos siempre van en kilos.",
+            "enum" : [
+              "kg",
+              "lb"
+            ],
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "unidad",
+          "total",
+          "sesiones"
+        ],
+        "type" : "object"
+      }
+    },
+    {
+      "confirmacion" : "never",
+      "descripcion" : "Lee tus marcas por ejercicio: peso máximo, más reps, mejor volumen y el 1RM estimado como banda. Salen del historial; sin `ejercicio`, todos los que tienen historial.",
+      "description" : "Reads personal records per exercise: heaviest, most reps, best volume and the estimated 1RM as a band. Computed from history; without `ejercicio`, every exercise with history.",
+      "deshacer" : "",
+      "entrada" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "ejercicio" : {
+            "description" : "Id o nombre del ejercicio, en español o inglés.",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "escribe" : false,
+      "nombre" : "leer_records",
+      "salida" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "records" : {
+            "items" : {
+              "additionalProperties" : false,
+              "properties" : {
+                "ejercicio_id" : {
+                  "type" : "string"
+                },
+                "mas_reps" : {
+                  "additionalProperties" : false,
+                  "properties" : {
+                    "fecha" : {
+                      "description" : "ISO 8601.",
+                      "format" : "date-time",
+                      "type" : "string"
+                    },
+                    "peso_kg" : {
+                      "type" : "number"
+                    },
+                    "reps" : {
+                      "type" : "integer"
+                    }
+                  },
+                  "required" : [
+                    "peso_kg",
+                    "reps",
+                    "fecha"
+                  ],
+                  "type" : [
+                    "object",
+                    "null"
+                  ]
+                },
+                "mejor_volumen" : {
+                  "additionalProperties" : false,
+                  "properties" : {
+                    "fecha" : {
+                      "description" : "ISO 8601.",
+                      "format" : "date-time",
+                      "type" : "string"
+                    },
+                    "volumen_kg" : {
+                      "type" : "number"
+                    }
+                  },
+                  "required" : [
+                    "volumen_kg",
+                    "fecha"
+                  ],
+                  "type" : [
+                    "object",
+                    "null"
+                  ]
+                },
+                "nombre" : {
+                  "type" : "string"
+                },
+                "nombre_en" : {
+                  "type" : "string"
+                },
+                "peso_maximo" : {
+                  "additionalProperties" : false,
+                  "properties" : {
+                    "fecha" : {
+                      "description" : "ISO 8601.",
+                      "format" : "date-time",
+                      "type" : "string"
+                    },
+                    "peso_kg" : {
+                      "type" : "number"
+                    },
+                    "reps" : {
+                      "type" : "integer"
+                    }
+                  },
+                  "required" : [
+                    "peso_kg",
+                    "reps",
+                    "fecha"
+                  ],
+                  "type" : [
+                    "object",
+                    "null"
+                  ]
+                },
+                "sesiones" : {
+                  "type" : "integer"
+                },
+                "ultima_vez" : {
+                  "description" : "ISO 8601.",
+                  "format" : "date-time",
+                  "type" : [
+                    "string",
+                    "null"
+                  ]
+                },
+                "uno_rm" : {
+                  "additionalProperties" : false,
+                  "description" : "1RM estimado como banda.",
+                  "properties" : {
+                    "central_kg" : {
+                      "type" : "number"
+                    },
+                    "maximo_kg" : {
+                      "type" : "number"
+                    },
+                    "minimo_kg" : {
+                      "type" : "number"
+                    }
+                  },
+                  "required" : [
+                    "minimo_kg",
+                    "central_kg",
+                    "maximo_kg"
+                  ],
+                  "type" : [
+                    "object",
+                    "null"
+                  ]
+                }
+              },
+              "required" : [
+                "ejercicio_id",
+                "nombre",
+                "nombre_en",
+                "sesiones"
+              ],
+              "type" : "object"
+            },
+            "type" : "array"
+          },
+          "unidad" : {
+            "description" : "La unidad que eligió la persona. Los pesos siempre van en kilos.",
+            "enum" : [
+              "kg",
+              "lb"
+            ],
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "unidad",
+          "records"
+        ],
+        "type" : "object"
+      }
+    },
+    {
+      "confirmacion" : "never",
+      "descripcion" : "Lee las rutinas con sus días (1 = lunes … 7 = domingo), ejercicios y series planeadas.",
+      "description" : "Reads routines with their days (1 = Monday … 7 = Sunday), exercises and planned sets.",
+      "deshacer" : "",
+      "entrada" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "rutina" : {
+            "description" : "Id o nombre de una rutina.",
+            "type" : "string"
+          },
+          "tipo" : {
+            "description" : "Tipo de entrenamiento.",
+            "enum" : [
+              "empuje",
+              "tiron",
+              "pierna",
+              "full",
+              "rapido"
+            ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "escribe" : false,
+      "nombre" : "leer_rutinas",
+      "salida" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "rutinas" : {
+            "items" : {
+              "additionalProperties" : false,
+              "properties" : {
+                "dias" : {
+                  "description" : "Días de la semana: 1 = lunes … 7 = domingo.",
+                  "items" : {
+                    "maximum" : 7,
+                    "minimum" : 1,
+                    "type" : "integer"
+                  },
+                  "type" : "array"
+                },
+                "ejercicios" : {
+                  "items" : {
+                    "additionalProperties" : false,
+                    "properties" : {
+                      "ejercicio_id" : {
+                        "type" : "string"
+                      },
+                      "nombre" : {
+                        "type" : "string"
+                      },
+                      "nombre_en" : {
+                        "type" : "string"
+                      },
+                      "nota" : {
+                        "type" : [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "nota_en" : {
+                        "type" : [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "reps_max" : {
+                        "type" : [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "reps_min" : {
+                        "type" : [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "series" : {
+                        "items" : {
+                          "additionalProperties" : false,
+                          "properties" : {
+                            "drops_kg" : {
+                              "items" : {
+                                "type" : "number"
+                              },
+                              "type" : [
+                                "array",
+                                "null"
+                              ]
+                            },
+                            "lado" : {
+                              "description" : "Lado (por omisión both).",
+                              "enum" : [
+                                "both",
+                                "left",
+                                "right"
+                              ],
+                              "type" : "string"
+                            },
+                            "peso_kg" : {
+                              "type" : "number"
+                            },
+                            "reps" : {
+                              "type" : [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "rpe" : {
+                              "type" : [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "segundos" : {
+                              "type" : [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "tipo" : {
+                              "description" : "Tipo de serie (por omisión normal).",
+                              "enum" : [
+                                "warmup",
+                                "normal",
+                                "failure",
+                                "drop",
+                                "amrap",
+                                "restPause",
+                                "myoReps",
+                                "cluster",
+                                "emom",
+                                "unilateral",
+                                "timed"
+                              ],
+                              "type" : "string"
+                            }
+                          },
+                          "required" : [
+                            "tipo",
+                            "lado",
+                            "peso_kg"
+                          ],
+                          "type" : "object"
+                        },
+                        "type" : "array"
+                      },
+                      "superserie" : {
+                        "type" : [
+                          "integer",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required" : [
+                      "ejercicio_id",
+                      "nombre",
+                      "nombre_en",
+                      "series"
+                    ],
+                    "type" : "object"
+                  },
+                  "type" : "array"
+                },
+                "id" : {
+                  "type" : "string"
+                },
+                "minutos" : {
+                  "type" : "integer"
+                },
+                "nombre" : {
+                  "type" : "string"
+                },
+                "nombre_en" : {
+                  "type" : "string"
+                },
+                "series_de_trabajo" : {
+                  "type" : "integer"
+                },
+                "tipo" : {
+                  "description" : "Tipo de entrenamiento.",
+                  "enum" : [
+                    "empuje",
+                    "tiron",
+                    "pierna",
+                    "full",
+                    "rapido"
+                  ],
+                  "type" : "string"
+                }
+              },
+              "required" : [
+                "id",
+                "nombre",
+                "nombre_en",
+                "tipo",
+                "minutos",
+                "dias",
+                "series_de_trabajo",
+                "ejercicios"
+              ],
+              "type" : "object"
+            },
+            "type" : "array"
+          },
+          "unidad" : {
+            "description" : "La unidad que eligió la persona. Los pesos siempre van en kilos.",
+            "enum" : [
+              "kg",
+              "lb"
+            ],
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "unidad",
+          "rutinas"
+        ],
+        "type" : "object"
+      }
+    },
+    {
+      "confirmacion" : "never",
+      "descripcion" : "Lee el programa activo (semana actual, día que sigue, cumplimiento y días con su rutina). `activo` es false si no hay.",
+      "description" : "Reads the active program (current week, next day, compliance and days with their routine). `activo` is false when there is none.",
+      "deshacer" : "",
+      "entrada" : {
+        "additionalProperties" : false,
+        "properties" : {
+
+        },
+        "type" : "object"
+      },
+      "escribe" : false,
+      "nombre" : "leer_programa",
+      "salida" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "activo" : {
+            "type" : "boolean"
+          },
+          "programa" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "cumplimiento" : {
+                "maximum" : 1,
+                "minimum" : 0,
+                "type" : "number"
+              },
+              "dias" : {
+                "items" : {
+                  "additionalProperties" : false,
+                  "properties" : {
+                    "dia_preferido" : {
+                      "maximum" : 7,
+                      "minimum" : 1,
+                      "type" : [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "id" : {
+                      "type" : "string"
+                    },
+                    "nombre" : {
+                      "type" : "string"
+                    },
+                    "nombre_en" : {
+                      "type" : "string"
+                    },
+                    "rutina_id" : {
+                      "type" : [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "tipo" : {
+                      "description" : "Tipo de entrenamiento.",
+                      "enum" : [
+                        "empuje",
+                        "tiron",
+                        "pierna",
+                        "full",
+                        "rapido"
+                      ],
+                      "type" : "string"
+                    }
+                  },
+                  "required" : [
+                    "id",
+                    "nombre",
+                    "nombre_en",
+                    "tipo"
+                  ],
+                  "type" : "object"
+                },
+                "type" : "array"
+              },
+              "en_pausa" : {
+                "type" : "boolean"
+              },
+              "id" : {
+                "type" : "string"
+              },
+              "inicio" : {
+                "description" : "ISO 8601.",
+                "format" : "date-time",
+                "type" : "string"
+              },
+              "nombre" : {
+                "type" : "string"
+              },
+              "nombre_en" : {
+                "type" : "string"
+              },
+              "programa_id" : {
+                "type" : "string"
+              },
+              "semana_actual" : {
+                "type" : "integer"
+              },
+              "semanas" : {
+                "type" : "integer"
+              },
+              "sesiones_a_tiempo" : {
+                "type" : "integer"
+              },
+              "sesiones_completadas" : {
+                "type" : "integer"
+              },
+              "siguiente_dia_id" : {
+                "type" : [
+                  "string",
+                  "null"
+                ]
+              },
+              "terminado" : {
+                "type" : "boolean"
+              },
+              "tipo_semana" : {
+                "enum" : [
+                  "normal",
+                  "deload",
+                  "test"
+                ],
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "id",
+              "programa_id",
+              "nombre",
+              "nombre_en",
+              "inicio",
+              "en_pausa",
+              "terminado",
+              "semana_actual",
+              "semanas",
+              "tipo_semana",
+              "sesiones_completadas",
+              "sesiones_a_tiempo",
+              "cumplimiento",
+              "dias"
+            ],
+            "type" : [
+              "object",
+              "null"
+            ]
+          }
+        },
+        "required" : [
+          "activo"
+        ],
+        "type" : "object"
+      }
+    },
+    {
+      "confirmacion" : "never",
+      "descripcion" : "Lee una semana de lunes a domingo: qué toca cada día (con programa, lo que dice el programa), qué se hizo, el resumen contra las metas y la sesión abierta.",
+      "description" : "Reads a Monday-to-Sunday week: what's planned each day (with a program, what the program says), what was done, the summary against goals and the open session.",
+      "deshacer" : "",
+      "entrada" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "fecha" : {
+            "description" : "Cualquier día de la semana, AAAA-MM-DD. Por omisión, hoy.",
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "escribe" : false,
+      "nombre" : "leer_semana",
+      "salida" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "dias" : {
+            "items" : {
+              "additionalProperties" : false,
+              "properties" : {
+                "dia_semana" : {
+                  "maximum" : 7,
+                  "minimum" : 1,
+                  "type" : "integer"
+                },
+                "estado" : {
+                  "enum" : [
+                    "hecho",
+                    "hoy",
+                    "planeado",
+                    "descanso"
+                  ],
+                  "type" : "string"
+                },
+                "fecha" : {
+                  "description" : "AAAA-MM-DD.",
+                  "format" : "date",
+                  "type" : "string"
+                },
+                "hechas" : {
+                  "items" : {
+                    "additionalProperties" : false,
+                    "properties" : {
+                      "minutos" : {
+                        "type" : "integer"
+                      },
+                      "rutina" : {
+                        "type" : "string"
+                      },
+                      "rutina_id" : {
+                        "type" : [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "sesion_id" : {
+                        "type" : "string"
+                      },
+                      "tipo" : {
+                        "description" : "Tipo de entrenamiento.",
+                        "enum" : [
+                          "empuje",
+                          "tiron",
+                          "pierna",
+                          "full",
+                          "rapido"
+                        ],
+                        "type" : "string"
+                      }
+                    },
+                    "required" : [
+                      "sesion_id",
+                      "rutina",
+                      "tipo",
+                      "minutos"
+                    ],
+                    "type" : "object"
+                  },
+                  "type" : "array"
+                },
+                "toca" : {
+                  "additionalProperties" : false,
+                  "properties" : {
+                    "minutos" : {
+                      "type" : "integer"
+                    },
+                    "rutina" : {
+                      "type" : "string"
+                    },
+                    "rutina_id" : {
+                      "type" : "string"
+                    },
+                    "tipo" : {
+                      "description" : "Tipo de entrenamiento.",
+                      "enum" : [
+                        "empuje",
+                        "tiron",
+                        "pierna",
+                        "full",
+                        "rapido"
+                      ],
+                      "type" : "string"
+                    }
+                  },
+                  "required" : [
+                    "rutina_id",
+                    "rutina",
+                    "tipo",
+                    "minutos"
+                  ],
+                  "type" : [
+                    "object",
+                    "null"
+                  ]
+                }
+              },
+              "required" : [
+                "fecha",
+                "dia_semana",
+                "estado",
+                "hechas"
+              ],
+              "type" : "object"
+            },
+            "type" : "array"
+          },
+          "hoy" : {
+            "description" : "AAAA-MM-DD.",
+            "format" : "date",
+            "type" : "string"
+          },
+          "inicio" : {
+            "description" : "AAAA-MM-DD.",
+            "format" : "date",
+            "type" : "string"
+          },
+          "resumen" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "entrenamientos" : {
+                "type" : "integer"
+              },
+              "kcal" : {
+                "type" : "number"
+              },
+              "meta_entrenamientos" : {
+                "type" : "integer"
+              },
+              "meta_kcal" : {
+                "type" : "integer"
+              },
+              "meta_minutos" : {
+                "type" : "integer"
+              },
+              "minutos" : {
+                "type" : "integer"
+              },
+              "series_de_trabajo" : {
+                "type" : "integer"
+              }
+            },
+            "required" : [
+              "entrenamientos",
+              "minutos",
+              "series_de_trabajo",
+              "kcal",
+              "meta_entrenamientos",
+              "meta_minutos",
+              "meta_kcal"
+            ],
+            "type" : "object"
+          },
+          "sesion_abierta" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "descansando" : {
+                "type" : "boolean"
+              },
+              "ejercicio_actual" : {
+                "type" : [
+                  "string",
+                  "null"
+                ]
+              },
+              "en_pausa" : {
+                "type" : "boolean"
+              },
+              "id" : {
+                "type" : "string"
+              },
+              "inicio" : {
+                "description" : "ISO 8601.",
+                "format" : "date-time",
+                "type" : "string"
+              },
+              "rutina" : {
+                "type" : "string"
+              },
+              "rutina_id" : {
+                "type" : "string"
+              },
+              "serie_actual" : {
+                "type" : [
+                  "integer",
+                  "null"
+                ]
+              },
+              "series_hechas" : {
+                "type" : "integer"
+              },
+              "series_totales" : {
+                "type" : "integer"
+              },
+              "tipo" : {
+                "description" : "Tipo de entrenamiento.",
+                "enum" : [
+                  "empuje",
+                  "tiron",
+                  "pierna",
+                  "full",
+                  "rapido"
+                ],
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "id",
+              "rutina_id",
+              "rutina",
+              "tipo",
+              "inicio",
+              "en_pausa",
+              "series_hechas",
+              "series_totales",
+              "descansando"
+            ],
+            "type" : [
+              "object",
+              "null"
+            ]
+          },
+          "unidad" : {
+            "description" : "La unidad que eligió la persona. Los pesos siempre van en kilos.",
+            "enum" : [
+              "kg",
+              "lb"
+            ],
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "unidad",
+          "inicio",
+          "hoy",
+          "dias",
+          "resumen"
+        ],
+        "type" : "object"
+      }
+    },
+    {
+      "confirmacion" : "never",
+      "descripcion" : "Lee el registro de cambios hechos con estas herramientas, del más reciente al más viejo. Los `proposed` esperan que la persona los confirme en Curlift.",
+      "description" : "Reads the log of changes made with these tools, newest first. `proposed` ones wait for the person to confirm them in Curlift.",
+      "deshacer" : "",
+      "entrada" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "estado" : {
+            "enum" : [
+              "proposed",
+              "applied",
+              "rejected",
+              "undone"
+            ],
+            "type" : "string"
+          },
+          "limite" : {
+            "maximum" : 200,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "escribe" : false,
+      "nombre" : "leer_cambios",
+      "salida" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "cambios" : {
+            "items" : {
+              "additionalProperties" : false,
+              "properties" : {
+                "actor" : {
+                  "enum" : [
+                    "user",
+                    "localModel",
+                    "externalModel"
+                  ],
+                  "type" : "string"
+                },
+                "actor_nombre" : {
+                  "type" : [
+                    "string",
+                    "null"
+                  ]
+                },
+                "ediciones" : {
+                  "type" : "integer"
+                },
+                "estado" : {
+                  "description" : "proposed espera que la persona confirme en Curlift.",
+                  "enum" : [
+                    "proposed",
+                    "applied",
+                    "rejected",
+                    "undone"
+                  ],
+                  "type" : "string"
+                },
+                "fecha" : {
+                  "description" : "ISO 8601.",
+                  "format" : "date-time",
+                  "type" : "string"
+                },
+                "herramienta" : {
+                  "type" : "string"
+                },
+                "id" : {
+                  "type" : "string"
+                },
+                "magnitud" : {
+                  "enum" : [
+                    "small",
+                    "large"
+                  ],
+                  "type" : "string"
+                },
+                "nota" : {
+                  "type" : [
+                    "string",
+                    "null"
+                  ]
+                },
+                "requiere_confirmacion" : {
+                  "type" : "boolean"
+                }
+              },
+              "required" : [
+                "id",
+                "fecha",
+                "herramienta",
+                "actor",
+                "magnitud",
+                "estado",
+                "requiere_confirmacion",
+                "ediciones"
+              ],
+              "type" : "object"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "cambios"
+        ],
+        "type" : "object"
+      }
+    },
+    {
+      "confirmacion" : "always",
+      "descripcion" : "Crea una rutina. Siempre es un cambio grande: queda propuesta (estado proposed) hasta que la persona la confirme en Curlift. Si toma días de otra rutina, la otra los pierde (un día es de una sola rutina).",
+      "description" : "Creates a routine. Always a large change: it stays proposed until the person confirms it in Curlift. If it takes days from another routine, that one loses them (a day belongs to one routine).",
+      "deshacer" : "deshacer_cambio borra la rutina creada y devuelve sus días a las rutinas que los tenían.",
+      "entrada" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "dias" : {
+            "description" : "Días de la semana: 1 = lunes … 7 = domingo.",
+            "items" : {
+              "maximum" : 7,
+              "minimum" : 1,
+              "type" : "integer"
+            },
+            "type" : "array"
+          },
+          "ejercicios" : {
+            "items" : {
+              "additionalProperties" : false,
+              "properties" : {
+                "ejercicio" : {
+                  "description" : "Id o nombre del ejercicio, en español o inglés.",
+                  "type" : "string"
+                },
+                "nota" : {
+                  "description" : "Nota fijada al ejercicio en esta rutina.",
+                  "type" : "string"
+                },
+                "reps_max" : {
+                  "maximum" : 100,
+                  "minimum" : 1,
+                  "type" : "integer"
+                },
+                "reps_min" : {
+                  "maximum" : 100,
+                  "minimum" : 1,
+                  "type" : "integer"
+                },
+                "series" : {
+                  "items" : {
+                    "additionalProperties" : false,
+                    "properties" : {
+                      "drops_kg" : {
+                        "description" : "Solo en drop: los tramos después del primero.",
+                        "items" : {
+                          "minimum" : 0,
+                          "type" : "number"
+                        },
+                        "type" : "array"
+                      },
+                      "lado" : {
+                        "description" : "Lado (por omisión both).",
+                        "enum" : [
+                          "both",
+                          "left",
+                          "right"
+                        ],
+                        "type" : "string"
+                      },
+                      "peso_kg" : {
+                        "description" : "Peso en kilos (lastre en peso corporal).",
+                        "maximum" : 1000,
+                        "minimum" : 0,
+                        "type" : "number"
+                      },
+                      "peso_lb" : {
+                        "description" : "O en libras; se guarda en kilos exactos.",
+                        "minimum" : 0,
+                        "type" : "number"
+                      },
+                      "reps" : {
+                        "description" : "Reps (no en series por tiempo).",
+                        "maximum" : 100,
+                        "minimum" : 0,
+                        "type" : "integer"
+                      },
+                      "rpe" : {
+                        "maximum" : 10,
+                        "minimum" : 1,
+                        "type" : "number"
+                      },
+                      "segundos" : {
+                        "description" : "Segundos (series por tiempo).",
+                        "maximum" : 3600,
+                        "minimum" : 1,
+                        "type" : "integer"
+                      },
+                      "tipo" : {
+                        "description" : "Tipo de serie (por omisión normal).",
+                        "enum" : [
+                          "warmup",
+                          "normal",
+                          "failure",
+                          "drop",
+                          "amrap",
+                          "restPause",
+                          "myoReps",
+                          "cluster",
+                          "emom",
+                          "unilateral",
+                          "timed"
+                        ],
+                        "type" : "string"
+                      },
+                      "veces" : {
+                        "description" : "Repite esta serie (por omisión 1).",
+                        "maximum" : 20,
+                        "minimum" : 1,
+                        "type" : "integer"
+                      }
+                    },
+                    "type" : "object"
+                  },
+                  "minItems" : 1,
+                  "type" : "array"
+                },
+                "superserie" : {
+                  "description" : "Los ejercicios seguidos con el mismo número forman una superserie.",
+                  "type" : "integer"
+                }
+              },
+              "required" : [
+                "ejercicio",
+                "series"
+              ],
+              "type" : "object"
+            },
+            "minItems" : 1,
+            "type" : "array"
+          },
+          "minutos" : {
+            "description" : "Minutos estimados. Por omisión se calculan de las series.",
+            "maximum" : 300,
+            "minimum" : 5,
+            "type" : "integer"
+          },
+          "nombre" : {
+            "description" : "Nombre en español (60 letras como mucho).",
+            "type" : "string"
+          },
+          "nombre_en" : {
+            "description" : "Nombre en inglés. Por omisión, el mismo.",
+            "type" : "string"
+          },
+          "nota" : {
+            "description" : "Una frase tuya para el registro de cambios.",
+            "type" : "string"
+          },
+          "tipo" : {
+            "description" : "Tipo de entrenamiento.",
+            "enum" : [
+              "empuje",
+              "tiron",
+              "pierna",
+              "full",
+              "rapido"
+            ],
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "nombre",
+          "tipo",
+          "ejercicios"
+        ],
+        "type" : "object"
+      },
+      "escribe" : true,
+      "nombre" : "crear_rutina",
+      "salida" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "cambio" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "actor" : {
+                "enum" : [
+                  "user",
+                  "localModel",
+                  "externalModel"
+                ],
+                "type" : "string"
+              },
+              "actor_nombre" : {
+                "type" : [
+                  "string",
+                  "null"
+                ]
+              },
+              "ediciones" : {
+                "type" : "integer"
+              },
+              "estado" : {
+                "description" : "proposed espera que la persona confirme en Curlift.",
+                "enum" : [
+                  "proposed",
+                  "applied",
+                  "rejected",
+                  "undone"
+                ],
+                "type" : "string"
+              },
+              "fecha" : {
+                "description" : "ISO 8601.",
+                "format" : "date-time",
+                "type" : "string"
+              },
+              "herramienta" : {
+                "type" : "string"
+              },
+              "id" : {
+                "type" : "string"
+              },
+              "magnitud" : {
+                "enum" : [
+                  "small",
+                  "large"
+                ],
+                "type" : "string"
+              },
+              "nota" : {
+                "type" : [
+                  "string",
+                  "null"
+                ]
+              },
+              "requiere_confirmacion" : {
+                "type" : "boolean"
+              }
+            },
+            "required" : [
+              "id",
+              "fecha",
+              "herramienta",
+              "actor",
+              "magnitud",
+              "estado",
+              "requiere_confirmacion",
+              "ediciones"
+            ],
+            "type" : "object"
+          },
+          "rutina" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "dias" : {
+                "description" : "Días de la semana: 1 = lunes … 7 = domingo.",
+                "items" : {
+                  "maximum" : 7,
+                  "minimum" : 1,
+                  "type" : "integer"
+                },
+                "type" : "array"
+              },
+              "ejercicios" : {
+                "items" : {
+                  "additionalProperties" : false,
+                  "properties" : {
+                    "ejercicio_id" : {
+                      "type" : "string"
+                    },
+                    "nombre" : {
+                      "type" : "string"
+                    },
+                    "nombre_en" : {
+                      "type" : "string"
+                    },
+                    "nota" : {
+                      "type" : [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "nota_en" : {
+                      "type" : [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "reps_max" : {
+                      "type" : [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "reps_min" : {
+                      "type" : [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "series" : {
+                      "items" : {
+                        "additionalProperties" : false,
+                        "properties" : {
+                          "drops_kg" : {
+                            "items" : {
+                              "type" : "number"
+                            },
+                            "type" : [
+                              "array",
+                              "null"
+                            ]
+                          },
+                          "lado" : {
+                            "description" : "Lado (por omisión both).",
+                            "enum" : [
+                              "both",
+                              "left",
+                              "right"
+                            ],
+                            "type" : "string"
+                          },
+                          "peso_kg" : {
+                            "type" : "number"
+                          },
+                          "reps" : {
+                            "type" : [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "rpe" : {
+                            "type" : [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "segundos" : {
+                            "type" : [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "tipo" : {
+                            "description" : "Tipo de serie (por omisión normal).",
+                            "enum" : [
+                              "warmup",
+                              "normal",
+                              "failure",
+                              "drop",
+                              "amrap",
+                              "restPause",
+                              "myoReps",
+                              "cluster",
+                              "emom",
+                              "unilateral",
+                              "timed"
+                            ],
+                            "type" : "string"
+                          }
+                        },
+                        "required" : [
+                          "tipo",
+                          "lado",
+                          "peso_kg"
+                        ],
+                        "type" : "object"
+                      },
+                      "type" : "array"
+                    },
+                    "superserie" : {
+                      "type" : [
+                        "integer",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required" : [
+                    "ejercicio_id",
+                    "nombre",
+                    "nombre_en",
+                    "series"
+                  ],
+                  "type" : "object"
+                },
+                "type" : "array"
+              },
+              "id" : {
+                "type" : "string"
+              },
+              "minutos" : {
+                "type" : "integer"
+              },
+              "nombre" : {
+                "type" : "string"
+              },
+              "nombre_en" : {
+                "type" : "string"
+              },
+              "series_de_trabajo" : {
+                "type" : "integer"
+              },
+              "tipo" : {
+                "description" : "Tipo de entrenamiento.",
+                "enum" : [
+                  "empuje",
+                  "tiron",
+                  "pierna",
+                  "full",
+                  "rapido"
+                ],
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "id",
+              "nombre",
+              "nombre_en",
+              "tipo",
+              "minutos",
+              "dias",
+              "series_de_trabajo",
+              "ejercicios"
+            ],
+            "type" : "object"
+          }
+        },
+        "required" : [
+          "cambio",
+          "rutina"
+        ],
+        "type" : "object"
+      }
+    },
+    {
+      "confirmacion" : "whenLarge",
+      "descripcion" : "Cambia una rutina: nombre, tipo, días, minutos y ejercicios (agregar, quitar, cambiar series, mover, reemplazar o nota). Quitar un ejercicio o más de 3 cambios es grande y queda propuesto; lo demás se aplica y se puede deshacer.",
+      "description" : "Changes a routine: name, type, days, minutes and exercises (add, remove, change sets, move, replace or note). Removing an exercise or more than 3 changes is large and stays proposed; the rest is applied and can be undone.",
+      "deshacer" : "deshacer_cambio devuelve la rutina como estaba (si la persona no la cambió después).",
+      "entrada" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "cambios" : {
+            "items" : {
+              "additionalProperties" : false,
+              "properties" : {
+                "accion" : {
+                  "enum" : [
+                    "agregar",
+                    "quitar",
+                    "series",
+                    "mover",
+                    "reemplazar",
+                    "nota"
+                  ],
+                  "type" : "string"
+                },
+                "ejercicio" : {
+                  "description" : "Id o nombre del ejercicio (en agregar, el nuevo).",
+                  "type" : "string"
+                },
+                "nota" : {
+                  "description" : "En nota y agregar: la nota fijada.",
+                  "type" : "string"
+                },
+                "por" : {
+                  "description" : "En reemplazar: el ejercicio nuevo.",
+                  "type" : "string"
+                },
+                "posicion" : {
+                  "description" : "Desde 1, en agregar y mover.",
+                  "minimum" : 1,
+                  "type" : "integer"
+                },
+                "series" : {
+                  "description" : "En agregar, series y reemplazar: las series nuevas.",
+                  "items" : {
+                    "additionalProperties" : false,
+                    "properties" : {
+                      "drops_kg" : {
+                        "description" : "Solo en drop: los tramos después del primero.",
+                        "items" : {
+                          "minimum" : 0,
+                          "type" : "number"
+                        },
+                        "type" : "array"
+                      },
+                      "lado" : {
+                        "description" : "Lado (por omisión both).",
+                        "enum" : [
+                          "both",
+                          "left",
+                          "right"
+                        ],
+                        "type" : "string"
+                      },
+                      "peso_kg" : {
+                        "description" : "Peso en kilos (lastre en peso corporal).",
+                        "maximum" : 1000,
+                        "minimum" : 0,
+                        "type" : "number"
+                      },
+                      "peso_lb" : {
+                        "description" : "O en libras; se guarda en kilos exactos.",
+                        "minimum" : 0,
+                        "type" : "number"
+                      },
+                      "reps" : {
+                        "description" : "Reps (no en series por tiempo).",
+                        "maximum" : 100,
+                        "minimum" : 0,
+                        "type" : "integer"
+                      },
+                      "rpe" : {
+                        "maximum" : 10,
+                        "minimum" : 1,
+                        "type" : "number"
+                      },
+                      "segundos" : {
+                        "description" : "Segundos (series por tiempo).",
+                        "maximum" : 3600,
+                        "minimum" : 1,
+                        "type" : "integer"
+                      },
+                      "tipo" : {
+                        "description" : "Tipo de serie (por omisión normal).",
+                        "enum" : [
+                          "warmup",
+                          "normal",
+                          "failure",
+                          "drop",
+                          "amrap",
+                          "restPause",
+                          "myoReps",
+                          "cluster",
+                          "emom",
+                          "unilateral",
+                          "timed"
+                        ],
+                        "type" : "string"
+                      },
+                      "veces" : {
+                        "description" : "Repite esta serie (por omisión 1).",
+                        "maximum" : 20,
+                        "minimum" : 1,
+                        "type" : "integer"
+                      }
+                    },
+                    "type" : "object"
+                  },
+                  "type" : "array"
+                },
+                "superserie" : {
+                  "description" : "En agregar: el grupo de superserie.",
+                  "type" : "integer"
+                }
+              },
+              "required" : [
+                "accion",
+                "ejercicio"
+              ],
+              "type" : "object"
+            },
+            "type" : "array"
+          },
+          "dias" : {
+            "description" : "Días de la semana: 1 = lunes … 7 = domingo.",
+            "items" : {
+              "maximum" : 7,
+              "minimum" : 1,
+              "type" : "integer"
+            },
+            "type" : "array"
+          },
+          "minutos" : {
+            "maximum" : 300,
+            "minimum" : 5,
+            "type" : "integer"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "nombre_en" : {
+            "type" : "string"
+          },
+          "nota" : {
+            "description" : "Una frase tuya para el registro de cambios.",
+            "type" : "string"
+          },
+          "rutina" : {
+            "description" : "Id o nombre de la rutina.",
+            "type" : "string"
+          },
+          "tipo" : {
+            "description" : "Tipo de entrenamiento.",
+            "enum" : [
+              "empuje",
+              "tiron",
+              "pierna",
+              "full",
+              "rapido"
+            ],
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "rutina"
+        ],
+        "type" : "object"
+      },
+      "escribe" : true,
+      "nombre" : "modificar_rutina",
+      "salida" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "cambio" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "actor" : {
+                "enum" : [
+                  "user",
+                  "localModel",
+                  "externalModel"
+                ],
+                "type" : "string"
+              },
+              "actor_nombre" : {
+                "type" : [
+                  "string",
+                  "null"
+                ]
+              },
+              "ediciones" : {
+                "type" : "integer"
+              },
+              "estado" : {
+                "description" : "proposed espera que la persona confirme en Curlift.",
+                "enum" : [
+                  "proposed",
+                  "applied",
+                  "rejected",
+                  "undone"
+                ],
+                "type" : "string"
+              },
+              "fecha" : {
+                "description" : "ISO 8601.",
+                "format" : "date-time",
+                "type" : "string"
+              },
+              "herramienta" : {
+                "type" : "string"
+              },
+              "id" : {
+                "type" : "string"
+              },
+              "magnitud" : {
+                "enum" : [
+                  "small",
+                  "large"
+                ],
+                "type" : "string"
+              },
+              "nota" : {
+                "type" : [
+                  "string",
+                  "null"
+                ]
+              },
+              "requiere_confirmacion" : {
+                "type" : "boolean"
+              }
+            },
+            "required" : [
+              "id",
+              "fecha",
+              "herramienta",
+              "actor",
+              "magnitud",
+              "estado",
+              "requiere_confirmacion",
+              "ediciones"
+            ],
+            "type" : "object"
+          },
+          "rutina" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "dias" : {
+                "description" : "Días de la semana: 1 = lunes … 7 = domingo.",
+                "items" : {
+                  "maximum" : 7,
+                  "minimum" : 1,
+                  "type" : "integer"
+                },
+                "type" : "array"
+              },
+              "ejercicios" : {
+                "items" : {
+                  "additionalProperties" : false,
+                  "properties" : {
+                    "ejercicio_id" : {
+                      "type" : "string"
+                    },
+                    "nombre" : {
+                      "type" : "string"
+                    },
+                    "nombre_en" : {
+                      "type" : "string"
+                    },
+                    "nota" : {
+                      "type" : [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "nota_en" : {
+                      "type" : [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "reps_max" : {
+                      "type" : [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "reps_min" : {
+                      "type" : [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "series" : {
+                      "items" : {
+                        "additionalProperties" : false,
+                        "properties" : {
+                          "drops_kg" : {
+                            "items" : {
+                              "type" : "number"
+                            },
+                            "type" : [
+                              "array",
+                              "null"
+                            ]
+                          },
+                          "lado" : {
+                            "description" : "Lado (por omisión both).",
+                            "enum" : [
+                              "both",
+                              "left",
+                              "right"
+                            ],
+                            "type" : "string"
+                          },
+                          "peso_kg" : {
+                            "type" : "number"
+                          },
+                          "reps" : {
+                            "type" : [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "rpe" : {
+                            "type" : [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "segundos" : {
+                            "type" : [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "tipo" : {
+                            "description" : "Tipo de serie (por omisión normal).",
+                            "enum" : [
+                              "warmup",
+                              "normal",
+                              "failure",
+                              "drop",
+                              "amrap",
+                              "restPause",
+                              "myoReps",
+                              "cluster",
+                              "emom",
+                              "unilateral",
+                              "timed"
+                            ],
+                            "type" : "string"
+                          }
+                        },
+                        "required" : [
+                          "tipo",
+                          "lado",
+                          "peso_kg"
+                        ],
+                        "type" : "object"
+                      },
+                      "type" : "array"
+                    },
+                    "superserie" : {
+                      "type" : [
+                        "integer",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required" : [
+                    "ejercicio_id",
+                    "nombre",
+                    "nombre_en",
+                    "series"
+                  ],
+                  "type" : "object"
+                },
+                "type" : "array"
+              },
+              "id" : {
+                "type" : "string"
+              },
+              "minutos" : {
+                "type" : "integer"
+              },
+              "nombre" : {
+                "type" : "string"
+              },
+              "nombre_en" : {
+                "type" : "string"
+              },
+              "series_de_trabajo" : {
+                "type" : "integer"
+              },
+              "tipo" : {
+                "description" : "Tipo de entrenamiento.",
+                "enum" : [
+                  "empuje",
+                  "tiron",
+                  "pierna",
+                  "full",
+                  "rapido"
+                ],
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "id",
+              "nombre",
+              "nombre_en",
+              "tipo",
+              "minutos",
+              "dias",
+              "series_de_trabajo",
+              "ejercicios"
+            ],
+            "type" : "object"
+          }
+        },
+        "required" : [
+          "cambio",
+          "rutina"
+        ],
+        "type" : "object"
+      }
+    },
+    {
+      "confirmacion" : "whenLarge",
+      "descripcion" : "Mueve una rutina de un día de la semana a otro (1 = lunes … 7 = domingo). Si el día nuevo es de otra rutina, por omisión se intercambian. Con programa activo también cambia el día preferido del programa.",
+      "description" : "Moves a routine from one weekday to another (1 = Monday … 7 = Sunday). If the new day belongs to another routine, by default they swap. With an active program it also changes the program's preferred day.",
+      "deshacer" : "deshacer_cambio devuelve los días de cada rutina (y del programa) como estaban.",
+      "entrada" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "desde" : {
+            "description" : "El día que se mueve. Con `rutina` y sin `desde`: su único día o el de hoy.",
+            "maximum" : 7,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "hasta" : {
+            "description" : "El día nuevo.",
+            "maximum" : 7,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "nota" : {
+            "description" : "Una frase tuya para el registro de cambios.",
+            "type" : "string"
+          },
+          "rutina" : {
+            "description" : "Id o nombre de la rutina. Sin ella, la que toca `desde`.",
+            "type" : "string"
+          },
+          "si_ocupado" : {
+            "description" : "Si `hasta` ya es de otra rutina.",
+            "enum" : [
+              "intercambiar",
+              "quitar",
+              "error"
+            ],
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "hasta"
+        ],
+        "type" : "object"
+      },
+      "escribe" : true,
+      "nombre" : "mover_plan",
+      "salida" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "cambio" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "actor" : {
+                "enum" : [
+                  "user",
+                  "localModel",
+                  "externalModel"
+                ],
+                "type" : "string"
+              },
+              "actor_nombre" : {
+                "type" : [
+                  "string",
+                  "null"
+                ]
+              },
+              "ediciones" : {
+                "type" : "integer"
+              },
+              "estado" : {
+                "description" : "proposed espera que la persona confirme en Curlift.",
+                "enum" : [
+                  "proposed",
+                  "applied",
+                  "rejected",
+                  "undone"
+                ],
+                "type" : "string"
+              },
+              "fecha" : {
+                "description" : "ISO 8601.",
+                "format" : "date-time",
+                "type" : "string"
+              },
+              "herramienta" : {
+                "type" : "string"
+              },
+              "id" : {
+                "type" : "string"
+              },
+              "magnitud" : {
+                "enum" : [
+                  "small",
+                  "large"
+                ],
+                "type" : "string"
+              },
+              "nota" : {
+                "type" : [
+                  "string",
+                  "null"
+                ]
+              },
+              "requiere_confirmacion" : {
+                "type" : "boolean"
+              }
+            },
+            "required" : [
+              "id",
+              "fecha",
+              "herramienta",
+              "actor",
+              "magnitud",
+              "estado",
+              "requiere_confirmacion",
+              "ediciones"
+            ],
+            "type" : "object"
+          },
+          "rutinas" : {
+            "items" : {
+              "additionalProperties" : false,
+              "properties" : {
+                "dias" : {
+                  "description" : "Días de la semana: 1 = lunes … 7 = domingo.",
+                  "items" : {
+                    "maximum" : 7,
+                    "minimum" : 1,
+                    "type" : "integer"
+                  },
+                  "type" : "array"
+                },
+                "id" : {
+                  "type" : "string"
+                },
+                "nombre" : {
+                  "type" : "string"
+                }
+              },
+              "required" : [
+                "id",
+                "nombre",
+                "dias"
+              ],
+              "type" : "object"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [
+          "cambio",
+          "rutinas"
+        ],
+        "type" : "object"
+      }
+    },
+    {
+      "confirmacion" : "small",
+      "descripcion" : "Registra una sesión que ya se hizo, con sus series (origen agent). Sin `ejercicios` y con `rutina`, se registra como estaba planeada. Se aplica sola y se puede deshacer.",
+      "description" : "Logs a session that already happened, with its sets (source agent). Without `ejercicios` and with `rutina`, it's logged as planned. Applied right away and can be undone.",
+      "deshacer" : "deshacer_cambio borra la sesión registrada.",
+      "entrada" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "ejercicios" : {
+            "items" : {
+              "additionalProperties" : false,
+              "properties" : {
+                "ejercicio" : {
+                  "description" : "Id o nombre del ejercicio.",
+                  "type" : "string"
+                },
+                "series" : {
+                  "items" : {
+                    "additionalProperties" : false,
+                    "properties" : {
+                      "drops_kg" : {
+                        "description" : "Solo en drop: los tramos después del primero.",
+                        "items" : {
+                          "minimum" : 0,
+                          "type" : "number"
+                        },
+                        "type" : "array"
+                      },
+                      "lado" : {
+                        "description" : "Lado (por omisión both).",
+                        "enum" : [
+                          "both",
+                          "left",
+                          "right"
+                        ],
+                        "type" : "string"
+                      },
+                      "peso_kg" : {
+                        "description" : "Peso en kilos (lastre en peso corporal).",
+                        "maximum" : 1000,
+                        "minimum" : 0,
+                        "type" : "number"
+                      },
+                      "peso_lb" : {
+                        "description" : "O en libras; se guarda en kilos exactos.",
+                        "minimum" : 0,
+                        "type" : "number"
+                      },
+                      "reps" : {
+                        "description" : "Reps (no en series por tiempo).",
+                        "maximum" : 100,
+                        "minimum" : 0,
+                        "type" : "integer"
+                      },
+                      "rpe" : {
+                        "maximum" : 10,
+                        "minimum" : 1,
+                        "type" : "number"
+                      },
+                      "segundos" : {
+                        "description" : "Segundos (series por tiempo).",
+                        "maximum" : 3600,
+                        "minimum" : 1,
+                        "type" : "integer"
+                      },
+                      "tipo" : {
+                        "description" : "Tipo de serie (por omisión normal).",
+                        "enum" : [
+                          "warmup",
+                          "normal",
+                          "failure",
+                          "drop",
+                          "amrap",
+                          "restPause",
+                          "myoReps",
+                          "cluster",
+                          "emom",
+                          "unilateral",
+                          "timed"
+                        ],
+                        "type" : "string"
+                      },
+                      "veces" : {
+                        "description" : "Repite esta serie (por omisión 1).",
+                        "maximum" : 20,
+                        "minimum" : 1,
+                        "type" : "integer"
+                      }
+                    },
+                    "type" : "object"
+                  },
+                  "minItems" : 1,
+                  "type" : "array"
+                }
+              },
+              "required" : [
+                "ejercicio",
+                "series"
+              ],
+              "type" : "object"
+            },
+            "type" : "array"
+          },
+          "esfuerzo" : {
+            "description" : "¿Qué tan dura fue?",
+            "enum" : [
+              "easy",
+              "good",
+              "hard",
+              "veryHard",
+              "maxEffort"
+            ],
+            "type" : "string"
+          },
+          "inicio" : {
+            "description" : "Cuándo empezó: ISO 8601 (2026-10-21T18:30:00-06:00) o AAAA-MM-DD (a las 9:00).",
+            "type" : "string"
+          },
+          "minutos" : {
+            "maximum" : 600,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "nombre" : {
+            "description" : "Nombre de la sesión cuando no es de una rutina.",
+            "type" : "string"
+          },
+          "nota" : {
+            "type" : "string"
+          },
+          "rutina" : {
+            "description" : "Id o nombre de la rutina que se hizo.",
+            "type" : "string"
+          },
+          "tipo" : {
+            "description" : "Tipo de entrenamiento.",
+            "enum" : [
+              "empuje",
+              "tiron",
+              "pierna",
+              "full",
+              "rapido"
+            ],
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "inicio"
+        ],
+        "type" : "object"
+      },
+      "escribe" : true,
+      "nombre" : "registrar_sesion",
+      "salida" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "cambio" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "actor" : {
+                "enum" : [
+                  "user",
+                  "localModel",
+                  "externalModel"
+                ],
+                "type" : "string"
+              },
+              "actor_nombre" : {
+                "type" : [
+                  "string",
+                  "null"
+                ]
+              },
+              "ediciones" : {
+                "type" : "integer"
+              },
+              "estado" : {
+                "description" : "proposed espera que la persona confirme en Curlift.",
+                "enum" : [
+                  "proposed",
+                  "applied",
+                  "rejected",
+                  "undone"
+                ],
+                "type" : "string"
+              },
+              "fecha" : {
+                "description" : "ISO 8601.",
+                "format" : "date-time",
+                "type" : "string"
+              },
+              "herramienta" : {
+                "type" : "string"
+              },
+              "id" : {
+                "type" : "string"
+              },
+              "magnitud" : {
+                "enum" : [
+                  "small",
+                  "large"
+                ],
+                "type" : "string"
+              },
+              "nota" : {
+                "type" : [
+                  "string",
+                  "null"
+                ]
+              },
+              "requiere_confirmacion" : {
+                "type" : "boolean"
+              }
+            },
+            "required" : [
+              "id",
+              "fecha",
+              "herramienta",
+              "actor",
+              "magnitud",
+              "estado",
+              "requiere_confirmacion",
+              "ediciones"
+            ],
+            "type" : "object"
+          },
+          "sesion" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "ejercicios" : {
+                "items" : {
+                  "additionalProperties" : false,
+                  "properties" : {
+                    "ejercicio_id" : {
+                      "type" : "string"
+                    },
+                    "nombre" : {
+                      "type" : "string"
+                    },
+                    "nombre_en" : {
+                      "type" : "string"
+                    },
+                    "series" : {
+                      "items" : {
+                        "additionalProperties" : false,
+                        "properties" : {
+                          "drops_kg" : {
+                            "items" : {
+                              "type" : "number"
+                            },
+                            "type" : [
+                              "array",
+                              "null"
+                            ]
+                          },
+                          "lado" : {
+                            "description" : "Lado (por omisión both).",
+                            "enum" : [
+                              "both",
+                              "left",
+                              "right"
+                            ],
+                            "type" : "string"
+                          },
+                          "origen" : {
+                            "description" : "De dónde salió la serie.",
+                            "enum" : [
+                              "manual",
+                              "watchAuto",
+                              "autoConfirmed",
+                              "autoCorrected",
+                              "imported",
+                              "agent"
+                            ],
+                            "type" : "string"
+                          },
+                          "peso_kg" : {
+                            "type" : "number"
+                          },
+                          "reps" : {
+                            "type" : "integer"
+                          },
+                          "rpe" : {
+                            "type" : [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "segundos" : {
+                            "type" : [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "tipo" : {
+                            "description" : "Tipo de serie (por omisión normal).",
+                            "enum" : [
+                              "warmup",
+                              "normal",
+                              "failure",
+                              "drop",
+                              "amrap",
+                              "restPause",
+                              "myoReps",
+                              "cluster",
+                              "emom",
+                              "unilateral",
+                              "timed"
+                            ],
+                            "type" : "string"
+                          },
+                          "volumen_kg" : {
+                            "type" : [
+                              "number",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required" : [
+                          "tipo",
+                          "lado",
+                          "peso_kg",
+                          "reps",
+                          "origen"
+                        ],
+                        "type" : "object"
+                      },
+                      "type" : "array"
+                    }
+                  },
+                  "required" : [
+                    "ejercicio_id",
+                    "nombre",
+                    "nombre_en",
+                    "series"
+                  ],
+                  "type" : "object"
+                },
+                "type" : "array"
+              },
+              "esfuerzo" : {
+                "description" : "¿Qué tan dura fue?",
+                "enum" : [
+                  "easy",
+                  "good",
+                  "hard",
+                  "veryHard",
+                  "maxEffort"
+                ],
+                "type" : [
+                  "string",
+                  "null"
+                ]
+              },
+              "fin" : {
+                "description" : "ISO 8601.",
+                "format" : "date-time",
+                "type" : [
+                  "string",
+                  "null"
+                ]
+              },
+              "id" : {
+                "description" : "Estable: sesion-<segundos desde 1970 del inicio>.",
+                "type" : "string"
+              },
+              "inicio" : {
+                "description" : "ISO 8601.",
+                "format" : "date-time",
+                "type" : "string"
+              },
+              "kcal" : {
+                "type" : [
+                  "number",
+                  "null"
+                ]
+              },
+              "minutos" : {
+                "type" : "integer"
+              },
+              "nota" : {
+                "type" : [
+                  "string",
+                  "null"
+                ]
+              },
+              "origen" : {
+                "enum" : [
+                  "app",
+                  "importado",
+                  "agente"
+                ],
+                "type" : "string"
+              },
+              "pulso_medio" : {
+                "type" : [
+                  "number",
+                  "null"
+                ]
+              },
+              "rutina" : {
+                "type" : "string"
+              },
+              "rutina_id" : {
+                "type" : [
+                  "string",
+                  "null"
+                ]
+              },
+              "terminada_antes" : {
+                "type" : "boolean"
+              },
+              "tipo" : {
+                "description" : "Tipo de entrenamiento.",
+                "enum" : [
+                  "empuje",
+                  "tiron",
+                  "pierna",
+                  "full",
+                  "rapido"
+                ],
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "id",
+              "rutina",
+              "tipo",
+              "inicio",
+              "minutos",
+              "terminada_antes",
+              "origen",
+              "ejercicios"
+            ],
+            "type" : "object"
+          }
+        },
+        "required" : [
+          "cambio",
+          "sesion"
+        ],
+        "type" : "object"
+      }
+    },
+    {
+      "confirmacion" : "small",
+      "descripcion" : "Empieza la sesión de una rutina en el teléfono (como tocar Empezar). Sin `rutina`, la que toca hoy. Falla si ya hay una sesión abierta.",
+      "description" : "Starts a routine's session on the phone (like tapping Start). Without `rutina`, today's. Fails if a session is already open.",
+      "deshacer" : "deshacer_cambio descarta la sesión si todavía no tiene series hechas.",
+      "entrada" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "rutina" : {
+            "description" : "Id o nombre de la rutina.",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "escribe" : true,
+      "nombre" : "empezar_sesion",
+      "salida" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "cambio" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "actor" : {
+                "enum" : [
+                  "user",
+                  "localModel",
+                  "externalModel"
+                ],
+                "type" : "string"
+              },
+              "actor_nombre" : {
+                "type" : [
+                  "string",
+                  "null"
+                ]
+              },
+              "ediciones" : {
+                "type" : "integer"
+              },
+              "estado" : {
+                "description" : "proposed espera que la persona confirme en Curlift.",
+                "enum" : [
+                  "proposed",
+                  "applied",
+                  "rejected",
+                  "undone"
+                ],
+                "type" : "string"
+              },
+              "fecha" : {
+                "description" : "ISO 8601.",
+                "format" : "date-time",
+                "type" : "string"
+              },
+              "herramienta" : {
+                "type" : "string"
+              },
+              "id" : {
+                "type" : "string"
+              },
+              "magnitud" : {
+                "enum" : [
+                  "small",
+                  "large"
+                ],
+                "type" : "string"
+              },
+              "nota" : {
+                "type" : [
+                  "string",
+                  "null"
+                ]
+              },
+              "requiere_confirmacion" : {
+                "type" : "boolean"
+              }
+            },
+            "required" : [
+              "id",
+              "fecha",
+              "herramienta",
+              "actor",
+              "magnitud",
+              "estado",
+              "requiere_confirmacion",
+              "ediciones"
+            ],
+            "type" : "object"
+          },
+          "sesion" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "descansando" : {
+                "type" : "boolean"
+              },
+              "ejercicio_actual" : {
+                "type" : [
+                  "string",
+                  "null"
+                ]
+              },
+              "en_pausa" : {
+                "type" : "boolean"
+              },
+              "id" : {
+                "type" : "string"
+              },
+              "inicio" : {
+                "description" : "ISO 8601.",
+                "format" : "date-time",
+                "type" : "string"
+              },
+              "rutina" : {
+                "type" : "string"
+              },
+              "rutina_id" : {
+                "type" : "string"
+              },
+              "serie_actual" : {
+                "type" : [
+                  "integer",
+                  "null"
+                ]
+              },
+              "series_hechas" : {
+                "type" : "integer"
+              },
+              "series_totales" : {
+                "type" : "integer"
+              },
+              "tipo" : {
+                "description" : "Tipo de entrenamiento.",
+                "enum" : [
+                  "empuje",
+                  "tiron",
+                  "pierna",
+                  "full",
+                  "rapido"
+                ],
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "id",
+              "rutina_id",
+              "rutina",
+              "tipo",
+              "inicio",
+              "en_pausa",
+              "series_hechas",
+              "series_totales",
+              "descansando"
+            ],
+            "type" : "object"
+          }
+        },
+        "required" : [
+          "cambio",
+          "sesion"
+        ],
+        "type" : "object"
+      }
+    },
+    {
+      "confirmacion" : "small",
+      "descripcion" : "Deshace un cambio aplicado (estado applied) aplicando su inverso. No pisa lo que la persona cambió después (error conflicto).",
+      "description" : "Undoes an applied change by applying its inverse. It never overwrites what the person changed afterwards (error conflicto).",
+      "deshacer" : "",
+      "entrada" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "cambio_id" : {
+            "description" : "El id del cambio (de su respuesta o de leer_cambios).",
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "cambio_id"
+        ],
+        "type" : "object"
+      },
+      "escribe" : true,
+      "nombre" : "deshacer_cambio",
+      "salida" : {
+        "additionalProperties" : false,
+        "properties" : {
+          "cambio" : {
+            "additionalProperties" : false,
+            "properties" : {
+              "actor" : {
+                "enum" : [
+                  "user",
+                  "localModel",
+                  "externalModel"
+                ],
+                "type" : "string"
+              },
+              "actor_nombre" : {
+                "type" : [
+                  "string",
+                  "null"
+                ]
+              },
+              "ediciones" : {
+                "type" : "integer"
+              },
+              "estado" : {
+                "description" : "proposed espera que la persona confirme en Curlift.",
+                "enum" : [
+                  "proposed",
+                  "applied",
+                  "rejected",
+                  "undone"
+                ],
+                "type" : "string"
+              },
+              "fecha" : {
+                "description" : "ISO 8601.",
+                "format" : "date-time",
+                "type" : "string"
+              },
+              "herramienta" : {
+                "type" : "string"
+              },
+              "id" : {
+                "type" : "string"
+              },
+              "magnitud" : {
+                "enum" : [
+                  "small",
+                  "large"
+                ],
+                "type" : "string"
+              },
+              "nota" : {
+                "type" : [
+                  "string",
+                  "null"
+                ]
+              },
+              "requiere_confirmacion" : {
+                "type" : "boolean"
+              }
+            },
+            "required" : [
+              "id",
+              "fecha",
+              "herramienta",
+              "actor",
+              "magnitud",
+              "estado",
+              "requiere_confirmacion",
+              "ediciones"
+            ],
+            "type" : "object"
+          }
+        },
+        "required" : [
+          "cambio"
+        ],
+        "type" : "object"
+      }
+    }
+  ],
+  "version" : "cenit-tools-1.1"
+}

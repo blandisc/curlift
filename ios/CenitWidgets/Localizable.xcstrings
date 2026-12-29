@@ -1,0 +1,81 @@
+{
+  "sourceLanguage" : "es",
+  "strings" : {
+    "Abre Curlift en la sesión de lo que toca hoy." : {
+      "comment" : "Descripción del control Empezar la de hoy (G10)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens Curlift on the workout planned for today."
+          }
+        }
+      }
+    },
+    "Empezar la de hoy" : {
+      "comment" : "El control del Centro de control que abre la sesión de hoy (G10)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start today's"
+          }
+        }
+      }
+    },
+    "Marca la serie que toca de tu sesión abierta." : {
+      "comment" : "Descripción del control Marcar serie (Centro de control y botón de Acción)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marks the set that's up in your open workout."
+          }
+        }
+      }
+    },
+    "Marcar serie" : {
+      "comment" : "El control del Centro de control y del botón de Acción",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mark set"
+          }
+        }
+      }
+    },
+    "Sesión en curso" : {
+      "comment" : "VoiceOver: la Live Activity de la sesión en la pantalla bloqueada",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workout in progress"
+          }
+        }
+      }
+    },
+    "Hoy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today"
+          }
+        }
+      }
+    },
+    "Lo que toca hoy y cómo va tu semana." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What’s up today and how your week is going."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

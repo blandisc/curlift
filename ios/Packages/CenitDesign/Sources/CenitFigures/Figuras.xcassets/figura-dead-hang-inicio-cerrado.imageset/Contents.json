@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "figura-dead-hang-inicio-cerrado.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

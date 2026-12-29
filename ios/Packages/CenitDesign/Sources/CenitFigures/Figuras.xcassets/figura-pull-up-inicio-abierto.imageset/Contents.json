@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "figura-pull-up-inicio-abierto.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

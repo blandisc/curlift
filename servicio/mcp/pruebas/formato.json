@@ -1,0 +1,61 @@
+{
+  "llaves": {
+    "firma": "vBMZhUDBYJjSnAFVQe6eHAF7HrQ7yVUEBVhb78u6_bk",
+    "copia": "iQqJYPYQBUkLDnh6RL3WjD8PIKXcmZb_qlp4qJnz0uUfyx4amo89HiU2Qte1bT29GlppJuo1_rbJUFXmc8xc3w"
+  },
+  "publica": "BIENqy4cx0jKJQInk1ivIRl-0ImFVNbeX1pNilApouxRZ0VsFKivMOnkaLuyd0l0KCmjFg5Zy-S32hN5X36sRr0",
+  "aparato": "hEZjJdJBnE1Y16WoAduwxg",
+  "peticion": {
+    "metodo": "POST",
+    "host": "localhost:8787",
+    "ruta": "/telefono/copia",
+    "momento": "1798480000000",
+    "cuerpo": "{\"al_dia\":1798480000000,\"poner\":[],\"quitar\":[]}",
+    "mensaje": "cenit1\nPOST\nlocalhost:8787\n/telefono/copia\n1798480000000\n1ReLthz3J_qHu5brHSRME0gzV3NWJOyvAsVJyUXXMsY",
+    "firma": "TeOnGKowynyO_5TTnVt2z_pLSnJ8Tc4sBf0ElP3wttz7TXwrP584_EdxRyZ8Q1p5ZsXh7Ne16hL079uxBH0eBA"
+  },
+  "trozo": {
+    "nombre": "ejercicio:bench-press",
+    "id": "3DLRCH2hgSePyPMMn2CcWA",
+    "contenido": "[{\"f\":\"2026-12-28\",\"s\":[{\"k\":102.5,\"r\":8}]}]",
+    "version": "MfJ__Et9eroS56ztxrFAjQ",
+    "datos": "ZW4OBZmRD1-8Y5pxvbHnOSFZfVq6zWqCiT0D-U1io42JBIHTvums4BSqTdTbO1twCudOsBBpVGRV05nBO36iHgWB1nxTipu3"
+  },
+  "propuesta": {
+    "id": "aMbq27PZ0TmFtS3UyQp4Og",
+    "cambio": {
+      "tipo": "series",
+      "rutina": "empuje-b",
+      "rutina_nombre": "Empuje B",
+      "ejercicio": "bench-press",
+      "ejercicio_nombre": "Press banca",
+      "posicion": 1,
+      "antes": [
+        {
+          "k": 100,
+          "r": 8
+        }
+      ],
+      "despues": [
+        {
+          "k": 102.5,
+          "r": 8
+        }
+      ]
+    },
+    "datos": "kRdGVnRCxaaCUuB__lb3Go9c-D2MTcnPKgqcL92qjWud2P5M8qN6jnXHF94J_f6sxA5-5pO8MM_RYu6W69K4MOuoh3t16aKfL_h33TsSLPutTSSOgpSj1io9qy9BlzDypLYLzPgsVSSvaaytsmLjOlUJddwUkfzJMM9PPiQi8UxLJN9DlGfzEOXNfD-Bq2kbHsBCfZ9L8JrX9QY7hV4fyvPiz6NsDMfWrVOnNQTardIfpDZ9oP61bCOiohwYxx6JjQAAR1HkakWIuE2ctBN_ALc8p-BBkwGjMgRIiw"
+  },
+  "solicitud": {
+    "id": "KH-idE7DXrfTFvC_pBGdxQ",
+    "publica": "BKKmdYxNIF3eqTujpV1dqysipzWqfVOMX8uibj3A4G0NAbbcso5mYsYWJJFAWyx_lJ2Dq1lUyvb3R9rL8g6Aqes",
+    "codigo": "1739"
+  },
+  "sobre": {
+    "efimera": "UaL_hCFVIMxPFJ9Kt2uHJjKrpCqVphID5550oSJ_r3U",
+    "nonce": "ZI-OGToGwwdn5x-z",
+    "texto": "BBsye_0ag9Hr8Wu67uWifbvAfP_VM14ADw77fxcQlljaK5UrcnLlBPlG7X387U1dYmqQZMdKR515Tn4bWJETtLBkj44ZOgbDB2fnH7NTtXDE58CNCrMtaUTQ5A6LjkG2DZsAJq3-JLGNhacMvB89ebzJzfCnPyX3ztHE1luyi5QQB_bgGw-28xRiwkbmEJffEmWu6gCsyVrgnUOExBWeQNSgw81L56Y_cMdkc8-c0lWCi1jFYd1qqM6rOA"
+  },
+  "pagina": {
+    "privada": "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgkvItZcakurVuQPc3DXpUJjuqiRGxyywF1iYgb4pW8cChRANCAASipnWMTSBd3qk7o6VdXasrIqc1qn1TjF_Lom49wOBtDQG23LKOZmLGFiSRQFssf5Sdg6tZVMr290fay_IOgKnr"
+  }
+}

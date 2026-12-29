@@ -1,0 +1,38 @@
+{
+  "sourceLanguage" : "es",
+  "strings" : {
+    "CFBundleDisplayName" : {
+      "comment" : "Nombre de la app en el reloj.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Curlift" } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Curlift" } }
+      }
+    },
+    "NSHealthShareUsageDescription" : {
+      "comment" : "Por qué el reloj lee de Apple Salud.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Curlift reads your heart rate and calories during your workout, and the workouts it saved, to correct or delete them when you ask." } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Curlift lee tu pulso y tus calorías durante el entrenamiento, y los entrenamientos que guardó, para corregirlos o borrarlos si tú lo pides." } }
+      }
+    },
+    "NSHealthUpdateUsageDescription" : {
+      "comment" : "Por qué el reloj guarda en Apple Salud.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Curlift saves your strength workout to Apple Health, with its heart rate and calories." } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Curlift guarda tu entrenamiento de fuerza en Apple Salud, con su pulso y sus calorías." } }
+      }
+    },
+    "NSMotionUsageDescription" : {
+      "comment" : "Por qué el reloj usa el movimiento.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Curlift uses your wrist's motion to know when you finish a set and to count your reps." } },
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "Curlift usa el movimiento de tu muñeca para saber cuándo terminas una serie y contar tus reps." } }
+      }
+    }
+  },
+  "version" : "1.0"
+}

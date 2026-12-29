@@ -1,0 +1,398 @@
+name: Cenit
+options:
+  bundleIdPrefix: com.cenit
+  developmentLanguage: es
+  deploymentTarget:
+    iOS: "26.0"
+    watchOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: ""
+    # El número de cada versión: se cambia aquí antes de cada subida. Las cuatro partes llevan el mismo.
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: 2612.29.1
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
+    STRING_CATALOG_GENERATE_SYMBOLS: NO
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+packages:
+  CenitDesign:
+    path: Packages/CenitDesign
+  CenitCore:
+    path: Packages/CenitCore
+  CenitActivity:
+    path: Packages/CenitActivity
+  CenitImport:
+    path: Packages/CenitImport
+  CenitTools:
+    path: Packages/CenitTools
+  CenitInsights:
+    path: Packages/CenitInsights
+  CenitMotion:
+    path: Packages/CenitMotion
+  CenitConnect:
+    path: Packages/CenitConnect
+targets:
+  Cenit:
+    type: application
+    platform: iOS
+    sources:
+      - path: Cenit
+    dependencies:
+      - package: CenitDesign
+      # Las figuras de los ejercicios (assets del maniquí): solo la app, no el reloj ni los widgets.
+      - package: CenitDesign
+        product: CenitFigures
+      - package: CenitCore
+      - package: CenitImport
+      - package: CenitTools
+      - package: CenitInsights
+      - package: CenitActivity
+        product: CenitActivity
+      - package: CenitMotion
+      # El conector a modelos externos.
+      - package: CenitConnect
+        product: CenitConnect
+      - target: CenitWidgets
+        embed: true
+        codeSign: false
+      # La app del reloj va dentro de la del iPhone.
+      - target: CenitWatch
+        embed: true
+      - sdk: SwiftData.framework
+      - sdk: Charts.framework
+    info:
+      path: Cenit/Info.plist
+      properties:
+        CFBundleDisplayName: Curlift
+        CFBundleName: Curlift
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: es
+        CFBundleLocalizations: [es, en]
+        UILaunchScreen: {}
+        # Sin esto el iPhone no pasa de 60 cuadros por segundo al mover las tarjetas del Inicio con el dedo.
+        CADisableMinimumFrameDurationOnPhone: true
+        # Sin cifrado propio (solo HTTPS del sistema): TestFlight no pregunta en cada subida.
+        ITSAppUsesNonExemptEncryption: false
+        UIApplicationSceneManifest:
+          # Una sola ventana: la app guarda una única sesión en curso.
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # Live Activity de la sesión; actualizaciones frecuentes para el descanso por pulso.
+        NSSupportsLiveActivities: true
+        NSSupportsLiveActivitiesFrequentUpdates: true
+        # cenit://sesion: la Live Activity abre la sesión al tocarla.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.cenit.app
+            CFBundleURLSchemes: [cenit]
+        # CR: una rutina que se pasa como archivo «.cenit» (WhatsApp, Mensajes, AirDrop) se abre en Curlift.
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.cenit.app.rutina
+            UTTypeDescription: Rutina de Curlift
+            UTTypeConformsTo: [public.data, public.content]
+            UTTypeTagSpecification:
+              public.filename-extension: [cenit]
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Rutina de Curlift
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes: [com.cenit.app.rutina]
+        LSSupportsOpeningDocumentsInPlace: false
+        # A dónde escribe «Ayuda y comentarios» (`SupportMail`).
+        CenitSupportEmail: support@example.com
+        # La página de privacidad (`PrivacyPage`), con https. Vacía, el enlace de Ajustes no sale.
+        CenitPrivacyURL: ""
+        # Apple Salud ("Antes de empezar" → Conecta Apple Salud). El inglés está en Resources/InfoPlist.xcstrings.
+        NSHealthShareUsageDescription: Curlift lee tu pulso para el descanso y tu zona; tus entrenamientos, sus calorías activas y su esfuerzo, para sumar tu semana sin repetirlos; tu peso, estatura, grasa corporal, masa magra e índice de masa corporal, para Cuerpo y para estimar calorías; y tu fecha de nacimiento, para tu perfil, tu zona de pulso y las calorías.
+        NSHealthUpdateUsageDescription: Curlift guarda cada entrenamiento en Apple Salud (también los que registras a mano), con su duración, sus calorías y qué tan duro fue, y el peso que anotas en Curlift.
+        # Conectar Claude o ChatGPT pide Face ID.
+        NSFaceIDUsageDescription: Curlift te lo pide para conectar un asistente con tus entrenamientos.
+        # WG: el grupo del llavero donde la app deja lo de hoy para el widget (`TodayGlanceStore`), con el prefijo del equipo.
+        CenitGrupoDeHoy: $(AppIdentifierPrefix)com.cenit.app.hoy
+        # iCloud: el ajuste que enciende SwiftData con CloudKit (`CloudSync`, contenedor iCloud.com.cenit.app).
+        # Se queda en false hasta tener el equipo de firma y el capability de abajo; encenderlo sin ellos no abre el almacén.
+        CenitICloudSync: false
+        # iCloud está apagado en esta versión. Para encenderlo hace falta un equipo de firma (DEVELOPMENT_TEAM) y descomentar:
+        # UIBackgroundModes: [remote-notification]
+    entitlements:
+      path: Cenit/Cenit.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+        # El primero es el de la app: ahí siguen guardándose sus claves. El segundo lo comparte con el widget (WG).
+        keychain-access-groups: ["$(AppIdentifierPrefix)com.cenit.app", "$(AppIdentifierPrefix)com.cenit.app.hoy"]
+        # iCloud está apagado en esta versión. Con un equipo de firma, descomentar esto y poner CenitICloudSync en true:
+        # com.apple.developer.icloud-container-identifiers: [iCloud.com.cenit.app]
+        # com.apple.developer.icloud-services: [CloudKit]
+        # aps-environment: development
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.cenit.app
+        PRODUCT_NAME: Cenit
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        GENERATE_INFOPLIST_FILE: NO
+        # Dónde está escrita la dirección del servicio de Claude y ChatGPT, fuera de git. Aquí va la ruta,
+        # nunca la dirección. Para probar con una inventada: `xcodebuild … CURLIFT_DIRECCION=/ruta/a/otra.txt`.
+        CURLIFT_DIRECCION: $(SRCROOT)/assistant-service-address.txt
+    postBuildScripts:
+      # Sin ese archivo queda vacío: la función no se enseña y la app es la misma. No escribe la dirección en la bitácora.
+      - name: Dirección de Claude y ChatGPT
+        inputFiles: [$(CURLIFT_DIRECCION)]
+        outputFiles: [$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/asistentes.txt]
+        basedOnDependencyAnalysis: false
+        script: |
+          set -eu
+          direccion=""
+          if [ -r "$SCRIPT_INPUT_FILE_0" ]; then direccion=$(tr -d '[:space:]' < "$SCRIPT_INPUT_FILE_0"); fi
+          if [ -n "$direccion" ] && ! printf '%s' "$direccion" | grep -Eq '^https://[A-Za-z0-9.-]+$'; then
+            echo "error: la dirección de Claude y ChatGPT debe ser un solo renglón, con https:// y sin diagonal al final"
+            exit 1
+          fi
+          printf '%s' "$direccion" > "$SCRIPT_OUTPUT_FILE_0"
+  CenitWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: CenitWidgets
+    dependencies:
+      - package: CenitActivity
+        product: CenitActivity
+      - package: CenitActivity
+        product: CenitActivityUI
+      - package: CenitDesign
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+      - sdk: ActivityKit.framework
+    info:
+      path: CenitWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Curlift
+        CFBundleName: Curlift
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: es
+        CFBundleLocalizations: [es, en]
+        CenitGrupoDeHoy: $(AppIdentifierPrefix)com.cenit.app.hoy
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: CenitWidgets/CenitWidgets.entitlements
+      properties:
+        keychain-access-groups: ["$(AppIdentifierPrefix)com.cenit.app.hoy"]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.cenit.app.widgets
+        PRODUCT_NAME: CenitWidgets
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+  # Apple Watch: el entrenamiento de fuerza reflejado en el iPhone, el motor de series
+  # (CenitMotion) y las pantallas del Apple Watch v1 (CenitDesign: WatchScreen, WatchMetrics, Watch.xcstrings). Sin
+  # iPhone, con la rutina que bajó y una cola que se manda al volver. En Debug, un ajuste abre la vista de depuración.
+  CenitWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: CenitWatch
+    dependencies:
+      - package: CenitCore
+      - package: CenitMotion
+      - package: CenitDesign
+      # La carátula del reloj (Smart Stack y complicaciones).
+      - target: CenitWatchWidgets
+        embed: true
+    info:
+      path: CenitWatch/Info.plist
+      properties:
+        CFBundleDisplayName: Curlift
+        CFBundleName: Curlift
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: es
+        CFBundleLocalizations: [es, en]
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: com.cenit.app
+        # Con el iPhone, el reloj sigue lo que dice el iPhone; sin él, la rutina que bajó (la app sigue necesitando la del
+        # iPhone instalada: de ahí sale la rutina).
+        WKRunsIndependentlyOfCompanionApp: false
+        # La sesión de entrenamiento mantiene la app viva y deja leer el movimiento a alta frecuencia en segundo plano.
+        WKBackgroundModes: [workout-processing]
+        NSHealthShareUsageDescription: Curlift lee tu pulso y tus calorías durante el entrenamiento, y los entrenamientos que guardó, para corregirlos o borrarlos si tú lo pides.
+        NSHealthUpdateUsageDescription: Curlift guarda tu entrenamiento de fuerza en Apple Salud, con su pulso y sus calorías.
+        # El grupo del llavero donde la app deja lo que lee la carátula (`WatchGlanceStore`), con el prefijo del equipo.
+        CenitGrupoDeCaratula: $(AppIdentifierPrefix)com.cenit.app.watch.hoy
+        NSMotionUsageDescription: Curlift usa el movimiento de tu muñeca para saber cuándo terminas una serie y contar tus reps.
+    entitlements:
+      path: CenitWatch/CenitWatch.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
+        # La carátula lee lo que la app deja en el segundo grupo. Por el llavero y no por un App Group (como el widget del
+        # iPhone): no hay nada que dar de alta en la cuenta de Apple y TestFlight lo firma solo.
+        keychain-access-groups: ["$(AppIdentifierPrefix)com.cenit.app.watchkitapp", "$(AppIdentifierPrefix)com.cenit.app.watch.hoy"]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.cenit.app.watchkitapp
+        PRODUCT_NAME: CenitWatch
+        TARGETED_DEVICE_FAMILY: "4"
+        SKIP_INSTALL: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+  # Cénit en la carátula del reloj. La tarjeta del Smart Stack y las complicaciones (redonda, rectangular, de una línea y de
+  # esquina). Lee lo que deja la app en el llavero; sin red. Las piezas viven en CenitDesign (`WatchGlance`) y la línea de
+  # tiempo en CenitMotion (`WatchGlance.moments`), con sus pruebas.
+  CenitWatchWidgets:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - path: CenitWatchWidgets
+    dependencies:
+      - package: CenitCore
+      - package: CenitMotion
+      - package: CenitDesign
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    info:
+      path: CenitWatchWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Curlift
+        CFBundleName: Curlift
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: es
+        CFBundleLocalizations: [es, en]
+        CenitGrupoDeCaratula: $(AppIdentifierPrefix)com.cenit.app.watch.hoy
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: CenitWatchWidgets/CenitWatchWidgets.entitlements
+      properties:
+        keychain-access-groups: ["$(AppIdentifierPrefix)com.cenit.app.watch.hoy"]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.cenit.app.watchkitapp.widgets
+        PRODUCT_NAME: CenitWatchWidgets
+        TARGETED_DEVICE_FAMILY: "4"
+        SKIP_INSTALL: YES
+        GENERATE_INFOPLIST_FILE: NO
+  CenitTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: CenitTests
+    # Solo la app (las pruebas corren dentro de ella, `TEST_HOST`): los paquetes llegan con la app y no se enlazan otra vez.
+    # Enlazarlos aquí también armaba el sistema de diseño dos veces (estático en la app, dinámico en las pruebas) y, cuando
+    # las dos copias no coincidían, las pruebas se caían.
+    dependencies:
+      - target: Cenit
+      # El proveedor falso (URLProtocol): ninguna prueba sale a la red. Solo existe para las pruebas.
+      - package: CenitConnect
+        product: CenitConnectTesting
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.cenit.app.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Cenit.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Cenit
+        BUNDLE_LOADER: $(TEST_HOST)
+  # Las pantallas del reloj: el mapeo a textos y los flujos de WorkoutManager (confirmar, corregir, la cola sin iPhone).
+  CenitWatchTests:
+    type: bundle.unit-test
+    platform: watchOS
+    sources:
+      - path: CenitWatchTests
+    dependencies:
+      - target: CenitWatch
+      - package: CenitCore
+      - package: CenitMotion
+      - package: CenitDesign
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.cenit.app.watchkitapp.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/CenitWatch.app/CenitWatch
+        BUNDLE_LOADER: $(TEST_HOST)
+  # De punta a punta en el simulador (instalación nueva → Antes de empezar → Primer día). Esquema propio: CenitUI.
+  CenitUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: CenitUITests
+    dependencies:
+      - target: Cenit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.cenit.app.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Cenit
+  # El recorrido con toques del reloj, sin iPhone: de elegir rutina a guardar. Esquema propio: CenitWatchUI.
+  CenitWatchUITests:
+    type: bundle.ui-testing
+    platform: watchOS
+    sources:
+      - path: CenitWatchUITests
+    dependencies:
+      - target: CenitWatch
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.cenit.app.watchkitapp.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: CenitWatch
+schemes:
+  Cenit:
+    build:
+      targets:
+        Cenit: all
+        CenitTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: false
+      # Las pruebas corren en español de México aunque el simulador amanezca en inglés (snapshots y textos).
+      language: es
+      region: MX
+      targets:
+        - CenitTests
+  CenitUI:
+    build:
+      targets:
+        Cenit: all
+        CenitUITests: [test]
+    test:
+      config: Debug
+      language: es
+      region: MX
+      targets:
+        - CenitUITests
+  CenitWatchUI:
+    build:
+      targets:
+        CenitWatch: all
+        CenitWatchUITests: [test]
+    test:
+      config: Debug
+      language: es
+      region: MX
+      targets:
+        - CenitWatchUITests
+  # La app del reloj sola (para correrla en el simulador del reloj emparejado).
+  CenitWatch:
+    build:
+      targets:
+        CenitWatch: all
+        CenitWatchTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      language: es
+      region: MX
+      targets:
+        - CenitWatchTests

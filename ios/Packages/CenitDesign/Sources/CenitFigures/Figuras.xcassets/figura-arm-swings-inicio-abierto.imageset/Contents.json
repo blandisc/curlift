@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "figura-arm-swings-inicio-abierto.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

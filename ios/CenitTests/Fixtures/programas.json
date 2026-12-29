@@ -1,0 +1,6102 @@
+{
+ "afirmaciones": {
+  "brazos": {
+   "en": "In men who were just starting, biceps grew more with curls than with rows.",
+   "es": "En hombres que empezaban, el bíceps creció más con curl que con remo.",
+   "fuentes": [
+    "MAN21"
+   ],
+   "quienes": [
+    "10 hombres que empezaban",
+    "10 men who were just starting"
+   ]
+  },
+  "cancha": {
+   "en": "With Copenhagen planks there were fewer groin problems. With Nordic curls, fewer hamstring injuries, though another analysis finds it unclear.",
+   "es": "Con Copenhague hubo menos problemas de ingle. Con curl nórdico, menos lesiones atrás del muslo, aunque otro análisis no lo ve claro.",
+   "fuentes": [
+    "HAR19",
+    "VAN19",
+    "IMP21"
+   ],
+   "quienes": [
+    "8,459 deportistas, y 35 equipos de futbolistas hombres",
+    "8,459 athletes, and 35 men's soccer teams"
+   ]
+  },
+  "casa": {
+   "en": "In studies of older adults, training at home also built strength.",
+   "es": "En estudios con adultos mayores, entrenar en casa también mejoró la fuerza.",
+   "fuentes": [
+    "ACSM26"
+   ],
+   "quienes": [
+    "Adultos mayores",
+    "Older adults"
+   ]
+  },
+  "cerca": {
+   "en": "For muscle, finishing close to your limit seems to help a little. For strength it barely matters.",
+   "es": "Para músculo, terminar cerca de tu límite parece ayudar un poco. Para fuerza casi no cambia.",
+   "fuentes": [
+    "ROB24",
+    "REF23"
+   ],
+   "quienes": [
+    "Adultos sanos, con y sin experiencia",
+    "Healthy adults, with and without experience"
+   ]
+  },
+  "circuito": {
+   "en": "Circuit strength training improves strength, muscle and fitness at once.",
+   "es": "Entrenar fuerza en circuito sube a la vez la fuerza, el músculo y la condición.",
+   "fuentes": [
+    "RAM21"
+   ],
+   "quienes": [
+    "Adultos, en 45 estudios",
+    "Adults, in 45 studies"
+   ]
+  },
+  "correr": {
+   "en": "Heavy strength training may improve running economy (less energy at the same pace) and performance in trained runners.",
+   "es": "Entrenar fuerza con peso alto puede mejorar la economía (gastar menos energía al mismo paso) y el rendimiento de quien ya corre.",
+   "fuentes": [
+    "LLA24E",
+    "LLA24R"
+   ],
+   "quienes": [
+    "Corredores que ya entrenaban",
+    "Trained runners"
+   ]
+  },
+  "deficit": {
+   "en": "Eating less slows muscle gain, but strength goes up almost the same.",
+   "es": "Comiendo menos se gana menos músculo, pero la fuerza sube casi igual.",
+   "fuentes": [
+    "MUR22"
+   ],
+   "quienes": [
+    "Adultos comiendo menos y comiendo normal",
+    "Adults eating less and eating as usual"
+   ]
+  },
+  "descanso": {
+   "en": "Resting over a minute helps muscle a little. For strength, if you already train, more than two minutes seems better.",
+   "es": "Descansar más de un minuto ayuda un poco al músculo. Para la fuerza, si ya entrenas, parece convenir más de dos minutos.",
+   "fuentes": [
+    "SIN24",
+    "GRG18"
+   ],
+   "quienes": [
+    "Adultos sanos, con y sin experiencia",
+    "Healthy adults, with and without experience"
+   ]
+  },
+  "dias": {
+   "en": "The WHO and the ACSM both recommend training the major muscles two or more days a week.",
+   "es": "Trabajar los músculos grandes dos o más días por semana es lo que recomiendan la OMS y el ACSM.",
+   "fuentes": [
+    "OMS20",
+    "ACSM26"
+   ],
+   "quienes": [
+    "Adultos sanos (guías)",
+    "Healthy adults (guidelines)"
+   ]
+  },
+  "fallo": {
+   "en": "You do not need to push every set until you cannot move: the ACSM suggests stopping with 2 or 3 reps left.",
+   "es": "No hace falta acabar cada serie sin poder más: el ACSM sugiere parar cuando aún te salían 2 o 3 reps.",
+   "fuentes": [
+    "ACSM26",
+    "REF23",
+    "ROB24"
+   ],
+   "quienes": [
+    "Adultos sanos",
+    "Healthy adults"
+   ]
+  },
+  "fuerza": {
+   "en": "For strength: heavy weight (80% or more of your max), 2 or 3 sets, two or more days, early in the session.",
+   "es": "Para ganar fuerza: peso alto (80 % o más de tu máximo), 2 o 3 series, dos o más días y al principio de la sesión.",
+   "fuentes": [
+    "ACSM26",
+    "CUR23"
+   ],
+   "quienes": [
+    "Adultos sanos, muchos sin experiencia",
+    "Healthy adults, many with no experience"
+   ]
+  },
+  "gluteo": {
+   "en": "In one study of beginners, squats and hip thrusts grew the glutes about equally. Squats also built more thigh.",
+   "es": "En un estudio con principiantes, el glúteo creció parecido con sentadilla y con hip thrust. La sentadilla dio además más muslo.",
+   "fuentes": [
+    "PLO23",
+    "KRA25"
+   ],
+   "quienes": [
+    "Principiantes jóvenes, mujeres y hombres",
+    "Young beginners, women and men"
+   ]
+  },
+  "grasa": {
+   "en": "Lifting lowers body fat a little, even without a diet.",
+   "es": "Las pesas bajan un poco la grasa del cuerpo, aun sin dieta.",
+   "fuentes": [
+    "WEW22"
+   ],
+   "quienes": [
+    "Adultos sanos, en 54 estudios",
+    "Healthy adults, in 54 studies"
+   ]
+  },
+  "juntos": {
+   "en": "Doing cardio does not cost you muscle or maximum strength.",
+   "es": "Hacer cardio no te quita músculo ni fuerza máxima.",
+   "fuentes": [
+    "SCHU22"
+   ],
+   "quienes": [
+    "1,090 adultos sanos, en 43 estudios",
+    "1,090 healthy adults, in 43 studies"
+   ]
+  },
+  "lagartija": {
+   "en": "In young men, push-ups to failure built chest and strength like a light bench press.",
+   "es": "En hombres jóvenes, las lagartijas hasta no poder más dieron pecho y fuerza parecidos a un press de banca ligero.",
+   "fuentes": [
+    "KIK17"
+   ],
+   "quienes": [
+    "18 hombres jóvenes sin experiencia",
+    "18 young men with no experience"
+   ]
+  },
+  "ligas": {
+   "en": "Bands build strength about as well as weights or machines.",
+   "es": "Con ligas la fuerza sube parecido que con pesas o máquinas.",
+   "fuentes": [
+    "LOPE19",
+    "ACSM26"
+   ],
+   "quienes": [
+    "224 personas de 15 a 88 años, algunas enfermas",
+    "224 people aged 15 to 88, some of them ill"
+   ]
+  },
+  "ligero": {
+   "en": "Muscle grows about the same with light or heavy weight if every set goes to failure. Strength goes up more with heavy weight.",
+   "es": "El músculo crece parecido con peso ligero o pesado si haces cada serie hasta no poder más. La fuerza sube más con peso alto.",
+   "fuentes": [
+    "LOP21"
+   ],
+   "quienes": [
+    "747 adultos sanos, en 28 estudios",
+    "747 healthy adults, in 28 studies"
+   ]
+  },
+  "mantener": {
+   "en": "In younger people, one session a week can hold strength and muscle for months if you keep the weight up.",
+   "es": "En gente joven, una sesión por semana puede conservar fuerza y músculo por meses si no bajas el peso.",
+   "fuentes": [
+    "SPI21"
+   ],
+   "quienes": [
+    "Sobre todo gente joven",
+    "Mostly younger people"
+   ]
+  },
+  "maquinas": {
+   "en": "Machines and free weights give similar gains. Strength improves most on what you practice.",
+   "es": "Con máquinas o con peso libre se gana parecido. La fuerza mejora más en lo que practicas.",
+   "fuentes": [
+    "HAU23",
+    "ACSM26"
+   ],
+   "quienes": [
+    "Personas de 18 a 60 años",
+    "People aged 18 to 60"
+   ]
+  },
+  "minimo": {
+   "en": "A little counts: one short weekly session already builds strength if you were not training.",
+   "es": "Poco también sirve: una sesión corta por semana ya sube la fuerza de quien no entrenaba.",
+   "fuentes": [
+    "STE23",
+    "NUZ24B"
+   ],
+   "quienes": [
+    "14,690 clientes de una cadena de gimnasios, de unos 48 años",
+    "14,690 members of a gym chain, about 48 years old"
+   ]
+  },
+  "musculo": {
+   "en": "For muscle: 10 or more sets per muscle a week. More sets add more, but less each time.",
+   "es": "Para ganar músculo: 10 series o más por músculo a la semana. Más series dan más, pero cada vez menos.",
+   "fuentes": [
+    "ACSM26",
+    "PEL26"
+   ],
+   "quienes": [
+    "Adultos sanos, sobre todo hombres jóvenes",
+    "Healthy adults, mostly young men"
+   ]
+  },
+  "olas": {
+   "en": "If you already train, alternating heavy and moderate days may build a bit more strength than going up in a straight line. Not more muscle.",
+   "es": "En quien ya entrena, alternar días pesados y moderados podría dar algo más de fuerza que subir en línea recta. No más músculo.",
+   "fuentes": [
+    "MOE22",
+    "ACSM26"
+   ],
+   "quienes": [
+    "Adultos con y sin experiencia",
+    "Adults with and without experience"
+   ]
+  },
+  "pareja": {
+   "en": "Alternating two exercises saves time. In the few long-term studies, strength and muscle came out similar.",
+   "es": "Alternar dos ejercicios ahorra tiempo. En los pocos estudios largos, fuerza y músculo salieron parecidos.",
+   "fuentes": [
+    "ZHA25"
+   ],
+   "quienes": [
+    "Adultos sanos, en 19 estudios",
+    "Healthy adults, in 19 studies"
+   ]
+  },
+  "pesa": {
+   "en": "Six weeks of swings, twice a week, improved the half squat and the jump.",
+   "es": "Seis semanas de swings, dos veces por semana, subieron la media sentadilla y el salto.",
+   "fuentes": [
+    "LAK12"
+   ],
+   "quienes": [
+    "21 hombres jóvenes que ya sabían hacer sentadilla",
+    "21 young men who could already squat"
+   ]
+  },
+  "practica": {
+   "en": "Strength goes up most in the exercise you practice.",
+   "es": "La fuerza sube más en el ejercicio que practicas.",
+   "fuentes": [
+    "HAU23",
+    "ACSM26"
+   ],
+   "quienes": [
+    "Personas de 18 a 60 años",
+    "People aged 18 to 60"
+   ]
+  },
+  "primero": {
+   "en": "You gain more strength in what you do first in the session.",
+   "es": "Ganas más fuerza en lo que haces al principio de la sesión.",
+   "fuentes": [
+    "NUN21",
+    "ACSM26"
+   ],
+   "quienes": [
+    "Adultos, en 11 estudios",
+    "Adults, in 11 studies"
+   ]
+  },
+  "reparto": {
+   "en": "With the same weekly sets, full-body and split routines give similar results.",
+   "es": "Con las mismas series por semana, cuerpo completo y rutina dividida dan resultados parecidos.",
+   "fuentes": [
+    "RAM24",
+    "SCH19"
+   ],
+   "quienes": [
+    "Adultos sanos, en 14 y 25 estudios",
+    "Healthy adults, in 14 and 25 studies"
+   ]
+  },
+  "salud": {
+   "en": "The WHO asks for strength on two or more days, plus 150 or more minutes of moderate activity a week.",
+   "es": "La OMS pide fuerza dos días o más, y además 150 minutos o más de actividad moderada por semana.",
+   "fuentes": [
+    "OMS20"
+   ],
+   "quienes": [
+    "Adultos de 18 a 64 años",
+    "Adults aged 18 to 64"
+   ]
+  },
+  "sexo": {
+   "en": "On the same program, women and men gain muscle at a similar rate.",
+   "es": "Con el mismo programa, mujeres y hombres ganan músculo en proporción parecida.",
+   "fuentes": [
+    "REF25",
+    "ROBE20"
+   ],
+   "quienes": [
+    "Mujeres y hombres sanos de 18 a 45 años",
+    "Healthy women and men aged 18 to 45"
+   ]
+  },
+  "subir": {
+   "en": "In 2009 the ACSM suggested going up 2 to 10% once you can do one or two reps more than planned.",
+   "es": "En 2009 el ACSM sugería subir entre 2 y 10 % cuando te salen una o dos reps más de las que tocaban.",
+   "fuentes": [
+    "ACSM09"
+   ],
+   "quienes": [
+    "Adultos sanos (guía)",
+    "Healthy adults (guideline)"
+   ]
+  },
+  "subirreps": {
+   "en": "In one 8-week study of trained people, adding reps or weight gave similar leg results.",
+   "es": "En un estudio de 8 semanas con gente que ya entrenaba, subir reps o peso dio resultados parecidos en pierna.",
+   "fuentes": [
+    "PLO22"
+   ],
+   "quienes": [
+    "43 personas con un año o más entrenando",
+    "43 people with a year or more of training"
+   ]
+  },
+  "tiempo": {
+   "en": "Short on time, one leg exercise, one push and one pull are enough, with at least 4 weekly sets per muscle.",
+   "es": "Con poco tiempo alcanza con un ejercicio de pierna, uno de empuje y uno de jalón, y al menos 4 series por músculo a la semana.",
+   "fuentes": [
+    "IVE21"
+   ],
+   "quienes": [
+    "Sobre todo gente sin experiencia o que entrena por gusto",
+    "Mostly people with no experience or who train for fun"
+   ]
+  },
+  "triceps": {
+   "en": "Triceps grew more with overhead extensions than with arms down.",
+   "es": "El tríceps creció más con extensiones sobre la cabeza que con los brazos abajo.",
+   "fuentes": [
+    "MAE23"
+   ],
+   "quienes": [
+    "21 adultos",
+    "21 adults"
+   ]
+  },
+  "variantes": {
+   "en": "Moving through push-up versions, from easy to hard, also builds strength.",
+   "es": "Avanzar por variantes de lagartija, de fácil a difícil, también sube la fuerza.",
+   "fuentes": [
+    "KOT18"
+   ],
+   "quienes": [
+    "23 hombres jóvenes que ya entrenaban",
+    "23 young men who already trained"
+   ]
+  },
+  "volver": {
+   "en": "In beginners who stopped for 10 weeks, what they lost came back in about 5.",
+   "es": "En principiantes que pararon 10 semanas, lo perdido volvió en unas 5.",
+   "fuentes": [
+    "HAL24"
+   ],
+   "quienes": [
+    "42 principiantes de unos 32 años",
+    "42 beginners, about 32 years old"
+   ]
+  }
+ },
+ "fuentes": {
+  "ACSM09": "19204579",
+  "ACSM26": "41843416",
+  "CUR23": "37414459",
+  "GRG18": "28933024",
+  "HAL24": "39364857",
+  "HAR19": "29891614",
+  "HAU23": "37582807",
+  "IMP21": "34520846",
+  "IVE21": "34125411",
+  "KIK17": "29541130",
+  "KOT18": "29466268",
+  "KRA25": "40276368",
+  "LAK12": "22580981",
+  "LLA24E": "38165636",
+  "LLA24R": "38627351",
+  "LOP21": "33433148",
+  "LOPE19": "30815258",
+  "MAE23": "35819335",
+  "MAN21": "31268995",
+  "MOE22": "35044672",
+  "MUR22": "34623696",
+  "NUN21": "32077380",
+  "NUZ24B": "38509414",
+  "OMS20": "33239350",
+  "PEL26": "41343037",
+  "PLO22": "36199287",
+  "PLO23": "37877099",
+  "RAM21": "33924785",
+  "RAM24": "38595233",
+  "REF23": "36334240",
+  "REF25": "40028215",
+  "ROB24": "38970765",
+  "ROBE20": "32218059",
+  "SCH19": "30558493",
+  "SCHU22": "34757594",
+  "SIN24": "39205815",
+  "SPI21": "33629972",
+  "STE23": "35591809",
+  "VAN19": "30808663",
+  "WEW22": "34536199",
+  "ZHA25": "39903375"
+ },
+ "programas": [
+  {
+   "base": [
+    "dias",
+    "fallo",
+    "maquinas"
+   ],
+   "codigo": "PR-1",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 90,
+       "ejercicio": "goblet-squat",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "db-bench-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "db-row",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "db-romanian-deadlift",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "plank",
+       "pareja": null,
+       "reps": "30 s",
+       "series": 3,
+       "tiempo": true
+      }
+     ],
+     "en": "Full body A",
+     "es": "Cuerpo completo A",
+     "minutos": 50,
+     "tipo": "full",
+     "veces": 1.5
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 90,
+       "ejercicio": "leg-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "lat-pulldown",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "incline-db-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "seated-leg-curl",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "dead-bug",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Full body B",
+     "es": "Cuerpo completo B",
+     "minutos": 45,
+     "tipo": "full",
+     "veces": 1.5
+    }
+   ],
+   "en": "Start from scratch",
+   "es": "Empezar de cero",
+   "id": "empezar",
+   "para": "Nunca has hecho pesas y quieres que te digan qué hacer",
+   "paraEn": "You have never lifted and want to be told what to do",
+   "pierdes": "Con dos días haces menos series de las que se recomiendan para ganar músculo",
+   "semana": [
+    1,
+    3,
+    5
+   ],
+   "semanas": 12,
+   "seriesPorMusculo": {
+    "bíceps": 4.5,
+    "core": 9.0,
+    "espalda": 11.25,
+    "glúteo": 6.75,
+    "hombro": 4.5,
+    "pecho": 9.0,
+    "pierna": 18.0,
+    "tríceps": 4.5
+   }
+  },
+  {
+   "base": [
+    "maquinas",
+    "tiempo",
+    "fallo"
+   ],
+   "codigo": "PR-10",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 75,
+       "ejercicio": "leg-press",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 75,
+       "ejercicio": "machine-chest-press",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 75,
+       "ejercicio": "lat-pulldown",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 75,
+       "ejercicio": "seated-leg-curl",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 75,
+       "ejercicio": "machine-shoulder-press",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Machines A",
+     "es": "Máquinas A",
+     "minutos": 35,
+     "tipo": "full",
+     "veces": 1.5
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 75,
+       "ejercicio": "leg-press",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 75,
+       "ejercicio": "machine-row",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 75,
+       "ejercicio": "incline-machine-press",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 75,
+       "ejercicio": "leg-extension",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 75,
+       "ejercicio": "hip-abduction",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Machines B",
+     "es": "Máquinas B",
+     "minutos": 35,
+     "tipo": "full",
+     "veces": 1.5
+    }
+   ],
+   "en": "Machines only",
+   "es": "Solo máquinas",
+   "id": "solo-maquinas",
+   "para": "El área de pesas te da pena o flojera y prefieres sentarte y empujar",
+   "paraEn": "The free weight area puts you off and you would rather sit and push",
+   "pierdes": "No practicas equilibrio ni peso libre",
+   "semana": [
+    1,
+    3,
+    5
+   ],
+   "semanas": 12,
+   "seriesPorMusculo": {
+    "bíceps": 3.0,
+    "espalda": 6.0,
+    "glúteo": 6.0,
+    "hombro": 6.0,
+    "pecho": 6.0,
+    "pierna": 12.0,
+    "tríceps": 4.5
+   }
+  },
+  {
+   "base": [
+    "practica",
+    "primero",
+    "fallo"
+   ],
+   "codigo": "PR-11",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "squat",
+       "pareja": null,
+       "reps": "6 a 8",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "bench-press",
+       "pareja": null,
+       "reps": "6 a 8",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "barbell-row",
+       "pareja": null,
+       "reps": "6 a 8",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "dead-bug",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Barbell A",
+     "es": "Barra A",
+     "minutos": 40,
+     "tipo": "full",
+     "veces": 1.5
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "squat",
+       "pareja": null,
+       "reps": "6 a 8",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "overhead-press",
+       "pareja": null,
+       "reps": "6 a 8",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 150,
+       "ejercicio": "deadlift",
+       "pareja": null,
+       "reps": "6 a 8",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "lat-pulldown",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Barbell B",
+     "es": "Barra B",
+     "minutos": 45,
+     "tipo": "full",
+     "veces": 1.5
+    }
+   ],
+   "en": "Learn the barbell",
+   "es": "Aprender la barra",
+   "id": "aprender-barra",
+   "para": "Nunca has usado la barra y quieres empezar con ella",
+   "paraEn": "You have never used a barbell and want to start with one",
+   "pierdes": "Avanzas más despacio en brazos, y necesitas el rack",
+   "semana": [
+    1,
+    3,
+    5
+   ],
+   "semanas": 12,
+   "seriesPorMusculo": {
+    "bíceps": 4.5,
+    "core": 3.0,
+    "espalda": 12.0,
+    "glúteo": 6.0,
+    "hombro": 6.75,
+    "pecho": 4.5,
+    "pierna": 10.5,
+    "tríceps": 4.5
+   }
+  },
+  {
+   "base": [
+    "volver",
+    "tiempo",
+    "fallo"
+   ],
+   "codigo": "PR-12",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "leg-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "machine-chest-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "machine-row",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "lateral-raise",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Return A",
+     "es": "Regreso A",
+     "minutos": 35,
+     "tipo": "full",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "db-romanian-deadlift",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "db-shoulder-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "lat-pulldown",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "leg-extension",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "db-curl",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Return B",
+     "es": "Regreso B",
+     "minutos": 40,
+     "tipo": "full",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "hack-squat",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "incline-db-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "seated-cable-row",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "seated-leg-curl",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "triceps-pushdown",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Return C",
+     "es": "Regreso C",
+     "minutos": 40,
+     "tipo": "full",
+     "veces": 1
+    }
+   ],
+   "en": "Coming back",
+   "es": "De regreso",
+   "id": "de-regreso",
+   "para": "Entrenabas y llevas un mes o más sin hacerlo",
+   "paraEn": "You used to train and have been off for a month or more",
+   "pierdes": "Son pocas series. A las seis semanas conviene pasar a otro programa",
+   "semana": [
+    1,
+    3,
+    5
+   ],
+   "semanas": 6,
+   "seriesPorMusculo": {
+    "bíceps": 5.0,
+    "espalda": 7.0,
+    "glúteo": 3.0,
+    "hombro": 6.0,
+    "pecho": 4,
+    "pierna": 10,
+    "tríceps": 5.0
+   }
+  },
+  {
+   "base": [
+    "tiempo",
+    "pareja",
+    "dias"
+   ],
+   "codigo": "PR-2",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 90,
+       "ejercicio": "leg-press",
+       "pareja": 1,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "lat-pulldown",
+       "pareja": 1,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "machine-chest-press",
+       "pareja": 2,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "seated-leg-curl",
+       "pareja": 2,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Quick A",
+     "es": "Rápido A",
+     "minutos": 35,
+     "tipo": "rapido",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 90,
+       "ejercicio": "goblet-squat",
+       "pareja": 1,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "machine-row",
+       "pareja": 1,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "db-bench-press",
+       "pareja": 2,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "db-romanian-deadlift",
+       "pareja": 2,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Quick B",
+     "es": "Rápido B",
+     "minutos": 35,
+     "tipo": "rapido",
+     "veces": 1
+    }
+   ],
+   "en": "Short on time",
+   "es": "Poco tiempo",
+   "id": "poco-tiempo",
+   "para": "Solo tienes dos ratos por semana",
+   "paraEn": "You only have two slots a week",
+   "pierdes": "Es lo mínimo para avanzar. Trae menos series de las recomendadas para músculo",
+   "semana": [
+    1,
+    4
+   ],
+   "semanas": 12,
+   "seriesPorMusculo": {
+    "bíceps": 3.0,
+    "espalda": 7.5,
+    "glúteo": 4.5,
+    "hombro": 3.0,
+    "pecho": 6,
+    "pierna": 12,
+    "tríceps": 3.0
+   }
+  },
+  {
+   "base": [
+    "tiempo",
+    "pareja",
+    "dias"
+   ],
+   "codigo": "PR-13",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 60,
+       "ejercicio": "goblet-squat",
+       "pareja": 1,
+       "reps": "8 a 12",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "db-bench-press",
+       "pareja": 1,
+       "reps": "8 a 12",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "bent-over-db-row",
+       "pareja": 1,
+       "reps": "8 a 12",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Twenty A",
+     "es": "Veinte A",
+     "minutos": 20,
+     "tipo": "rapido",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 60,
+       "ejercicio": "db-romanian-deadlift",
+       "pareja": 1,
+       "reps": "8 a 12",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "db-shoulder-press",
+       "pareja": 1,
+       "reps": "8 a 12",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "chest-supported-row",
+       "pareja": 1,
+       "reps": "8 a 12",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Twenty B",
+     "es": "Veinte B",
+     "minutos": 20,
+     "tipo": "rapido",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 60,
+       "ejercicio": "lunge",
+       "pareja": 1,
+       "reps": "8 a 12",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "incline-db-press",
+       "pareja": 1,
+       "reps": "8 a 12",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "bent-over-db-row",
+       "pareja": 1,
+       "reps": "8 a 12",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Twenty C",
+     "es": "Veinte C",
+     "minutos": 20,
+     "tipo": "rapido",
+     "veces": 1
+    }
+   ],
+   "en": "Twenty minutes",
+   "es": "Veinte minutos",
+   "id": "veinte-minutos",
+   "para": "Prefieres entrar y salir, tres veces por semana",
+   "paraEn": "You would rather be in and out, three times a week",
+   "pierdes": "Descansas poco, así que levantas menos peso en cada serie",
+   "semana": [
+    1,
+    3,
+    5
+   ],
+   "semanas": 12,
+   "seriesPorMusculo": {
+    "bíceps": 3.0,
+    "espalda": 7.0,
+    "glúteo": 3.0,
+    "hombro": 4.0,
+    "pecho": 4,
+    "pierna": 6,
+    "tríceps": 3.0
+   }
+  },
+  {
+   "base": [
+    "mantener",
+    "dias",
+    "primero"
+   ],
+   "codigo": "PR-14",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 90,
+       "ejercicio": "leg-press",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "db-bench-press",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "lat-pulldown",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "db-romanian-deadlift",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "db-shoulder-press",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "seated-cable-row",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "All in one",
+     "es": "Todo en uno",
+     "minutos": 45,
+     "tipo": "full",
+     "veces": 1
+    }
+   ],
+   "en": "Keep what you built",
+   "es": "Mantener lo ganado",
+   "id": "mantener",
+   "para": "Ya entrenas y viene un mes de mucho trabajo, exámenes o una mudanza",
+   "paraEn": "You already train and a busy month of work, exams or a move is coming",
+   "pierdes": "No es para crecer, y no cumple los dos días que pide la OMS",
+   "semana": [
+    1,
+    4
+   ],
+   "semanas": 12,
+   "seriesPorMusculo": {
+    "bíceps": 2.0,
+    "espalda": 5.0,
+    "glúteo": 2.0,
+    "hombro": 3.0,
+    "pecho": 2,
+    "pierna": 4,
+    "tríceps": 2.0
+   }
+  },
+  {
+   "base": [
+    "fuerza",
+    "practica",
+    "primero"
+   ],
+   "codigo": "PR-15",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 180,
+       "ejercicio": "squat",
+       "pareja": null,
+       "reps": "4 a 6",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 180,
+       "ejercicio": "bench-press",
+       "pareja": null,
+       "reps": "4 a 6",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "barbell-row",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "plank",
+       "pareja": null,
+       "reps": "40 s",
+       "series": 2,
+       "tiempo": true
+      }
+     ],
+     "en": "Squat first",
+     "es": "Sentadilla primero",
+     "minutos": 45,
+     "tipo": "full",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 180,
+       "ejercicio": "bench-press",
+       "pareja": null,
+       "reps": "4 a 6",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 180,
+       "ejercicio": "squat",
+       "pareja": null,
+       "reps": "4 a 6",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 180,
+       "ejercicio": "deadlift",
+       "pareja": null,
+       "reps": "4 a 6",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "lat-pulldown",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Bench first",
+     "es": "Banca primero",
+     "minutos": 50,
+     "tipo": "full",
+     "veces": 1
+    }
+   ],
+   "en": "Strength, 2 days",
+   "es": "Fuerza, 2 días",
+   "id": "fuerza-2",
+   "para": "Ya haces los básicos con barra y solo puedes dos días",
+   "paraEn": "You already do the barbell basics and only have two days",
+   "pierdes": "Casi nada de brazos ni hombro",
+   "semana": [
+    1,
+    4
+   ],
+   "semanas": 12,
+   "seriesPorMusculo": {
+    "bíceps": 3.0,
+    "core": 2,
+    "espalda": 8,
+    "glúteo": 4.0,
+    "hombro": 3.0,
+    "pecho": 6,
+    "pierna": 7.0,
+    "tríceps": 3.0
+   }
+  },
+  {
+   "base": [
+    "fuerza",
+    "practica",
+    "descanso"
+   ],
+   "codigo": "PR-4",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 180,
+       "ejercicio": "squat",
+       "pareja": null,
+       "reps": "4 a 6",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 180,
+       "ejercicio": "bench-press",
+       "pareja": null,
+       "reps": "4 a 6",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "barbell-row",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "plank",
+       "pareja": null,
+       "reps": "40 s",
+       "series": 2,
+       "tiempo": true
+      }
+     ],
+     "en": "Squat",
+     "es": "Sentadilla",
+     "minutos": 45,
+     "tipo": "pierna",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 180,
+       "ejercicio": "deadlift",
+       "pareja": null,
+       "reps": "4 a 6",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 180,
+       "ejercicio": "overhead-press",
+       "pareja": null,
+       "reps": "4 a 6",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "lat-pulldown",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Deadlift",
+     "es": "Peso muerto",
+     "minutos": 40,
+     "tipo": "full",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 180,
+       "ejercicio": "bench-press",
+       "pareja": null,
+       "reps": "4 a 6",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 180,
+       "ejercicio": "squat",
+       "pareja": null,
+       "reps": "4 a 6",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "seated-cable-row",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Bench press",
+     "es": "Press banca",
+     "minutos": 40,
+     "tipo": "empuje",
+     "veces": 1
+    }
+   ],
+   "en": "Strength, 3 days",
+   "es": "Fuerza, 3 días",
+   "id": "fuerza-3",
+   "para": "Ya haces sentadilla y press con barra y quieres levantar más",
+   "paraEn": "You already squat and press with a barbell and want to lift more",
+   "pierdes": "Pocas series para brazos, y hay que esperar el rack",
+   "semana": [
+    1,
+    3,
+    5
+   ],
+   "semanas": 12,
+   "seriesPorMusculo": {
+    "bíceps": 4.5,
+    "core": 2,
+    "espalda": 12,
+    "glúteo": 4.5,
+    "hombro": 6.0,
+    "pecho": 6,
+    "pierna": 7.5,
+    "tríceps": 4.5
+   }
+  },
+  {
+   "base": [
+    "fuerza",
+    "olas",
+    "descanso"
+   ],
+   "codigo": "PR-6",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 180,
+       "ejercicio": "bench-press",
+       "pareja": null,
+       "reps": "4",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 180,
+       "ejercicio": "overhead-press",
+       "pareja": null,
+       "reps": "7",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "barbell-row",
+       "pareja": null,
+       "reps": "8",
+       "series": 4,
+       "tiempo": false
+      }
+     ],
+     "en": "Heavy bench",
+     "es": "Banca pesada",
+     "minutos": 50,
+     "tipo": "empuje",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 180,
+       "ejercicio": "squat",
+       "pareja": null,
+       "reps": "4",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "romanian-deadlift",
+       "pareja": null,
+       "reps": "8",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "leg-curl",
+       "pareja": null,
+       "reps": "10",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Heavy squat",
+     "es": "Sentadilla pesada",
+     "minutos": 40,
+     "tipo": "pierna",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 180,
+       "ejercicio": "overhead-press",
+       "pareja": null,
+       "reps": "4",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 180,
+       "ejercicio": "bench-press",
+       "pareja": null,
+       "reps": "7",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "lat-pulldown",
+       "pareja": null,
+       "reps": "8",
+       "series": 4,
+       "tiempo": false
+      }
+     ],
+     "en": "Heavy overhead press",
+     "es": "Press militar pesado",
+     "minutos": 50,
+     "tipo": "empuje",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 210,
+       "ejercicio": "deadlift",
+       "pareja": null,
+       "reps": "4",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 180,
+       "ejercicio": "squat",
+       "pareja": null,
+       "reps": "7",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "back-extension",
+       "pareja": null,
+       "reps": "10",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Heavy deadlift",
+     "es": "Peso muerto pesado",
+     "minutos": 40,
+     "tipo": "pierna",
+     "veces": 1
+    }
+   ],
+   "en": "Strength, 4 days",
+   "es": "Fuerza, 4 días",
+   "id": "fuerza-4",
+   "para": "Llevas tiempo con los básicos y quieres levantar más",
+   "paraEn": "You have done the main lifts for a while and want to lift more",
+   "pierdes": "Poco trabajo directo de brazos",
+   "semana": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "semanas": 12,
+   "seriesPorMusculo": {
+    "bíceps": 4.0,
+    "espalda": 15.5,
+    "glúteo": 8.0,
+    "hombro": 10.5,
+    "pecho": 7,
+    "pierna": 16.0,
+    "tríceps": 7.0
+   }
+  },
+  {
+   "base": [
+    "fuerza",
+    "musculo",
+    "primero"
+   ],
+   "codigo": "PR-16",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 180,
+       "ejercicio": "squat",
+       "pareja": null,
+       "reps": "4 a 6",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 180,
+       "ejercicio": "bench-press",
+       "pareja": null,
+       "reps": "4 a 6",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "machine-row",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "lateral-raise",
+       "pareja": null,
+       "reps": "12 a 20",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Squat and bench",
+     "es": "Sentadilla y banca",
+     "minutos": 55,
+     "tipo": "full",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 180,
+       "ejercicio": "overhead-press",
+       "pareja": null,
+       "reps": "4 a 6",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "romanian-deadlift",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "incline-db-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "lat-pulldown",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 75,
+       "ejercicio": "leg-extension",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Overhead press and back",
+     "es": "Press militar y espalda",
+     "minutos": 55,
+     "tipo": "full",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 180,
+       "ejercicio": "bench-press",
+       "pareja": null,
+       "reps": "4 a 6",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 180,
+       "ejercicio": "squat",
+       "pareja": null,
+       "reps": "4 a 6",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "seated-cable-row",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "db-curl",
+       "pareja": 1,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "triceps-pushdown",
+       "pareja": 1,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Bench and squat",
+     "es": "Banca y sentadilla",
+     "minutos": 50,
+     "tipo": "full",
+     "veces": 1
+    }
+   ],
+   "en": "Strength and muscle, 3 days",
+   "es": "Fuerza y músculo, 3 días",
+   "id": "fuerza-musculo-3",
+   "para": "Quieres levantar más y verte más fuerte, con tres días",
+   "paraEn": "You want to lift more and look stronger, in three days",
+   "pierdes": "Sesiones de una hora, y brazos casi sin trabajo directo",
+   "semana": [
+    1,
+    3,
+    5
+   ],
+   "semanas": 12,
+   "seriesPorMusculo": {
+    "bíceps": 7.0,
+    "espalda": 11.5,
+    "glúteo": 5.0,
+    "hombro": 11.0,
+    "pecho": 10,
+    "pierna": 13,
+    "tríceps": 8.5
+   }
+  },
+  {
+   "base": [
+    "fuerza",
+    "musculo",
+    "reparto"
+   ],
+   "codigo": "PR-17",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 180,
+       "ejercicio": "bench-press",
+       "pareja": null,
+       "reps": "4 a 6",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 180,
+       "ejercicio": "overhead-press",
+       "pareja": null,
+       "reps": "4 a 6",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "barbell-row",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "db-curl",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Heavy upper",
+     "es": "Torso pesado",
+     "minutos": 55,
+     "tipo": "empuje",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 180,
+       "ejercicio": "squat",
+       "pareja": null,
+       "reps": "4 a 6",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "romanian-deadlift",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 75,
+       "ejercicio": "leg-curl",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "calf-raise",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Heavy lower",
+     "es": "Pierna pesada",
+     "minutos": 45,
+     "tipo": "pierna",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 180,
+       "ejercicio": "bench-press",
+       "pareja": null,
+       "reps": "4 a 6",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "incline-db-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "lat-pulldown",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "lateral-raise",
+       "pareja": null,
+       "reps": "12 a 20",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "triceps-pushdown",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Upper, more reps",
+     "es": "Torso con más reps",
+     "minutos": 55,
+     "tipo": "tiron",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 180,
+       "ejercicio": "deadlift",
+       "pareja": null,
+       "reps": "4 a 6",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 180,
+       "ejercicio": "squat",
+       "pareja": null,
+       "reps": "4 a 6",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "leg-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "calf-raise",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Deadlift and legs",
+     "es": "Peso muerto y pierna",
+     "minutos": 50,
+     "tipo": "pierna",
+     "veces": 1
+    }
+   ],
+   "en": "Strength and muscle, 4 days",
+   "es": "Fuerza y músculo, 4 días",
+   "id": "fuerza-musculo-4",
+   "para": "Quieres las dos cosas y puedes cuatro días",
+   "paraEn": "You want both and can train four days",
+   "pierdes": "Cuatro visitas, y hay que esperar el rack",
+   "semana": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "semanas": 12,
+   "seriesPorMusculo": {
+    "bíceps": 6.0,
+    "espalda": 12.5,
+    "glúteo": 8.0,
+    "hombro": 11.5,
+    "pecho": 11,
+    "pierna": 23.5,
+    "tríceps": 10.0
+   }
+  },
+  {
+   "base": [
+    "musculo",
+    "reparto",
+    "fallo"
+   ],
+   "codigo": "PR-9",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "leg-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "machine-chest-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "lat-pulldown",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "lateral-raise",
+       "pareja": null,
+       "reps": "12 a 20",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "triceps-pushdown",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Muscle A",
+     "es": "Músculo A",
+     "minutos": 55,
+     "tipo": "full",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "db-romanian-deadlift",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "incline-db-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "machine-row",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "leg-extension",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "db-curl",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Muscle B",
+     "es": "Músculo B",
+     "minutos": 55,
+     "tipo": "full",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "hack-squat",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "db-shoulder-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "pec-deck",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "seated-cable-row",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "triceps-pushdown",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Muscle C",
+     "es": "Músculo C",
+     "minutos": 50,
+     "tipo": "full",
+     "veces": 1
+    }
+   ],
+   "en": "Muscle, 3 days",
+   "es": "Músculo, 3 días",
+   "id": "musculo-3",
+   "para": "Quieres músculo y puedes tres días",
+   "paraEn": "You want muscle and can train three days",
+   "pierdes": "No practicas sentadilla ni press con barra",
+   "semana": [
+    1,
+    3,
+    5
+   ],
+   "semanas": 12,
+   "seriesPorMusculo": {
+    "bíceps": 8.5,
+    "espalda": 13.0,
+    "glúteo": 5.5,
+    "hombro": 11.0,
+    "pecho": 10,
+    "pierna": 14,
+    "tríceps": 10.0
+   }
+  },
+  {
+   "base": [
+    "musculo",
+    "maquinas",
+    "fallo"
+   ],
+   "codigo": "PR-5",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 150,
+       "ejercicio": "machine-chest-press",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "machine-row",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "db-shoulder-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 75,
+       "ejercicio": "triceps-pushdown",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 75,
+       "ejercicio": "db-curl",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Upper A",
+     "es": "Torso A",
+     "minutos": 55,
+     "tipo": "empuje",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 150,
+       "ejercicio": "hack-squat",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "seated-leg-curl",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "leg-extension",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "calf-raise",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Lower A",
+     "es": "Pierna A",
+     "minutos": 45,
+     "tipo": "pierna",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "lat-pulldown",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "incline-db-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "seated-cable-row",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 75,
+       "ejercicio": "cable-fly",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "lateral-raise",
+       "pareja": null,
+       "reps": "12 a 20",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "hammer-curl",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Upper B",
+     "es": "Torso B",
+     "minutos": 60,
+     "tipo": "tiron",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "db-romanian-deadlift",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "leg-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "bulgarian-split-squat",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "calf-raise",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Lower B",
+     "es": "Pierna B",
+     "minutos": 45,
+     "tipo": "pierna",
+     "veces": 1
+    }
+   ],
+   "en": "Upper and lower",
+   "es": "Torso y pierna",
+   "id": "torso-pierna-4",
+   "para": "Ya entrenas, puedes cuatro días y casi una hora",
+   "paraEn": "You already train, with four days and almost an hour each",
+   "pierdes": "No practicas sentadilla ni press con barra",
+   "semana": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "semanas": 12,
+   "seriesPorMusculo": {
+    "bíceps": 9.5,
+    "espalda": 13.0,
+    "glúteo": 7.5,
+    "hombro": 11.0,
+    "pecho": 10,
+    "pierna": 26,
+    "tríceps": 8.5
+   }
+  },
+  {
+   "base": [
+    "pareja",
+    "musculo",
+    "tiempo"
+   ],
+   "codigo": "PR-18",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 90,
+       "ejercicio": "machine-chest-press",
+       "pareja": 1,
+       "reps": "8 a 12",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "machine-row",
+       "pareja": 1,
+       "reps": "8 a 12",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "db-shoulder-press",
+       "pareja": 2,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "lat-pulldown",
+       "pareja": 2,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Upper A",
+     "es": "Torso A",
+     "minutos": 35,
+     "tipo": "empuje",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 90,
+       "ejercicio": "leg-press",
+       "pareja": 1,
+       "reps": "8 a 12",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "seated-leg-curl",
+       "pareja": 1,
+       "reps": "8 a 12",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "leg-extension",
+       "pareja": 2,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "calf-raise",
+       "pareja": 2,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Lower A",
+     "es": "Pierna A",
+     "minutos": 35,
+     "tipo": "pierna",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 90,
+       "ejercicio": "incline-db-press",
+       "pareja": 1,
+       "reps": "8 a 12",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "chest-supported-row",
+       "pareja": 1,
+       "reps": "8 a 12",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "cable-fly",
+       "pareja": 2,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "cable-lateral-raise",
+       "pareja": 2,
+       "reps": "12 a 20",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Upper B",
+     "es": "Torso B",
+     "minutos": 35,
+     "tipo": "tiron",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 90,
+       "ejercicio": "goblet-squat",
+       "pareja": 1,
+       "reps": "10 a 15",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "db-romanian-deadlift",
+       "pareja": 1,
+       "reps": "8 a 12",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "leg-extension",
+       "pareja": 2,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "calf-raise",
+       "pareja": 2,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Lower B",
+     "es": "Pierna B",
+     "minutos": 30,
+     "tipo": "pierna",
+     "veces": 1
+    }
+   ],
+   "en": "Muscle in 40 minutes",
+   "es": "Músculo en 40 minutos",
+   "id": "musculo-40",
+   "para": "Entrenas en la hora de comida, cuatro veces por semana",
+   "paraEn": "You train on your lunch break, four times a week",
+   "pierdes": "Se siente más pesado, y brazos casi no tienen trabajo directo",
+   "semana": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "semanas": 12,
+   "seriesPorMusculo": {
+    "bíceps": 5.5,
+    "espalda": 13.0,
+    "glúteo": 6.0,
+    "hombro": 11.5,
+    "pecho": 11,
+    "pierna": 26,
+    "tríceps": 5.5
+   }
+  },
+  {
+   "base": [
+    "musculo",
+    "reparto",
+    "fallo"
+   ],
+   "codigo": "PR-19",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "machine-chest-press",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "lat-pulldown",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "db-shoulder-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "machine-row",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Upper",
+     "es": "Torso",
+     "minutos": 45,
+     "tipo": "empuje",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 150,
+       "ejercicio": "hack-squat",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "seated-leg-curl",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 75,
+       "ejercicio": "leg-extension",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "calf-raise",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Legs",
+     "es": "Pierna",
+     "minutos": 45,
+     "tipo": "pierna",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "incline-db-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 75,
+       "ejercicio": "pec-deck",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "lateral-raise",
+       "pareja": null,
+       "reps": "12 a 20",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 75,
+       "ejercicio": "overhead-triceps-extension",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Push",
+     "es": "Empuje",
+     "minutos": 45,
+     "tipo": "empuje",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "chest-supported-row",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "neutral-grip-lat-pulldown",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "reverse-pec-deck",
+       "pareja": null,
+       "reps": "12 a 20",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 75,
+       "ejercicio": "db-curl",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Pull",
+     "es": "Tirón",
+     "minutos": 40,
+     "tipo": "tiron",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "leg-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "db-romanian-deadlift",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "machine-hip-thrust",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Legs and glutes",
+     "es": "Pierna y glúteo",
+     "minutos": 35,
+     "tipo": "pierna",
+     "veces": 1
+    }
+   ],
+   "en": "Muscle, 5 days",
+   "es": "Músculo, 5 días",
+   "id": "musculo-5",
+   "para": "Vas de lunes a viernes y quieres los fines libres",
+   "paraEn": "You go Monday to Friday and want your weekends free",
+   "pierdes": "No practicas sentadilla ni press con barra",
+   "semana": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "semanas": 12,
+   "seriesPorMusculo": {
+    "bíceps": 9.5,
+    "espalda": 16.0,
+    "glúteo": 8.5,
+    "hombro": 15.0,
+    "pecho": 10,
+    "pierna": 21.5,
+    "tríceps": 8.0
+   }
+  },
+  {
+   "base": [
+    "musculo",
+    "maquinas",
+    "fallo"
+   ],
+   "codigo": "PR-7",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 150,
+       "ejercicio": "db-bench-press",
+       "pareja": null,
+       "reps": "8",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "incline-db-press",
+       "pareja": null,
+       "reps": "10",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "lateral-raise",
+       "pareja": null,
+       "reps": "15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 75,
+       "ejercicio": "triceps-pushdown",
+       "pareja": null,
+       "reps": "12",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Push 1",
+     "es": "Empuje 1",
+     "minutos": 45,
+     "tipo": "empuje",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "lat-pulldown",
+       "pareja": null,
+       "reps": "10",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "db-row",
+       "pareja": null,
+       "reps": "8",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "face-pull",
+       "pareja": null,
+       "reps": "15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 75,
+       "ejercicio": "db-curl",
+       "pareja": null,
+       "reps": "10",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Pull 1",
+     "es": "Tirón 1",
+     "minutos": 45,
+     "tipo": "tiron",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 150,
+       "ejercicio": "hack-squat",
+       "pareja": null,
+       "reps": "8",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "seated-leg-curl",
+       "pareja": null,
+       "reps": "10",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "leg-extension",
+       "pareja": null,
+       "reps": "12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "calf-raise",
+       "pareja": null,
+       "reps": "12",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Legs 1",
+     "es": "Pierna 1",
+     "minutos": 45,
+     "tipo": "pierna",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "machine-chest-press",
+       "pareja": null,
+       "reps": "10",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "db-shoulder-press",
+       "pareja": null,
+       "reps": "10",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "cable-fly",
+       "pareja": null,
+       "reps": "12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 75,
+       "ejercicio": "triceps-pushdown",
+       "pareja": null,
+       "reps": "12",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Push 2",
+     "es": "Empuje 2",
+     "minutos": 45,
+     "tipo": "empuje",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "machine-row",
+       "pareja": null,
+       "reps": "10",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "lat-pulldown",
+       "pareja": null,
+       "reps": "12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "rear-delt-fly",
+       "pareja": null,
+       "reps": "15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 75,
+       "ejercicio": "hammer-curl",
+       "pareja": null,
+       "reps": "12",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Pull 2",
+     "es": "Tirón 2",
+     "minutos": 45,
+     "tipo": "tiron",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 150,
+       "ejercicio": "leg-press",
+       "pareja": null,
+       "reps": "10",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "db-romanian-deadlift",
+       "pareja": null,
+       "reps": "8",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "bulgarian-split-squat",
+       "pareja": null,
+       "reps": "10",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "calf-raise",
+       "pareja": null,
+       "reps": "12",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Legs 2",
+     "es": "Pierna 2",
+     "minutos": 50,
+     "tipo": "pierna",
+     "veces": 1
+    }
+   ],
+   "en": "Push, pull and legs",
+   "es": "Empuje, tirón y pierna",
+   "id": "musculo-6",
+   "para": "Entrenas casi diario y quieres más músculo",
+   "paraEn": "You train almost daily and want more muscle",
+   "pierdes": "Seis días, y si faltas uno la semana se recorre. No practicas sentadilla ni press con barra",
+   "semana": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "semanas": 12,
+   "seriesPorMusculo": {
+    "bíceps": 13.0,
+    "espalda": 19.0,
+    "glúteo": 7.5,
+    "hombro": 19.0,
+    "pecho": 14,
+    "pierna": 26,
+    "tríceps": 13.0
+   }
+  },
+  {
+   "base": [
+    "circuito",
+    "salud",
+    "dias"
+   ],
+   "codigo": "PR-20",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 60,
+       "ejercicio": "goblet-squat",
+       "pareja": 1,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "db-bench-press",
+       "pareja": 1,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "bent-over-db-row",
+       "pareja": 1,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "mountain-climber",
+       "pareja": 1,
+       "reps": "30 s",
+       "series": 3,
+       "tiempo": true
+      }
+     ],
+     "en": "Circuit A",
+     "es": "Circuito A",
+     "minutos": 30,
+     "tipo": "full",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 60,
+       "ejercicio": "db-thruster",
+       "pareja": 1,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "chest-supported-row",
+       "pareja": 1,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "db-romanian-deadlift",
+       "pareja": 1,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "jumping-jacks",
+       "pareja": 1,
+       "reps": "30 s",
+       "series": 3,
+       "tiempo": true
+      }
+     ],
+     "en": "Circuit B",
+     "es": "Circuito B",
+     "minutos": 30,
+     "tipo": "full",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 60,
+       "ejercicio": "sumo-squat",
+       "pareja": 1,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "incline-db-press",
+       "pareja": 1,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "db-row",
+       "pareja": 1,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "high-knees",
+       "pareja": 1,
+       "reps": "30 s",
+       "series": 3,
+       "tiempo": true
+      }
+     ],
+     "en": "Circuit C",
+     "es": "Circuito C",
+     "minutos": 30,
+     "tipo": "full",
+     "veces": 1
+    }
+   ],
+   "en": "Weights and conditioning",
+   "es": "Pesas y condición",
+   "id": "condicion",
+   "para": "Quieres fuerza y condición en la misma visita, sin aburrirte",
+   "paraEn": "You want strength and fitness in one visit without getting bored",
+   "pierdes": "Usas menos peso que descansando completo, y no reemplaza caminar o correr",
+   "semana": [
+    1,
+    3,
+    5
+   ],
+   "semanas": 12,
+   "seriesPorMusculo": {
+    "bíceps": 4.5,
+    "cardio": 9,
+    "core": 3.0,
+    "espalda": 10.5,
+    "glúteo": 6.0,
+    "hombro": 4.5,
+    "pecho": 6,
+    "pierna": 13.5,
+    "tríceps": 3.0
+   }
+  },
+  {
+   "base": [
+    "deficit",
+    "grasa",
+    "juntos"
+   ],
+   "codigo": "PR-21",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "leg-press",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "db-bench-press",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "lat-pulldown",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "lateral-raise",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Full A",
+     "es": "Completo A",
+     "minutos": 40,
+     "tipo": "full",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "db-romanian-deadlift",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "db-shoulder-press",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "machine-row",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "leg-extension",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Full B",
+     "es": "Completo B",
+     "minutos": 40,
+     "tipo": "full",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "hack-squat",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "incline-db-press",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "seated-cable-row",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "seated-leg-curl",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Full C",
+     "es": "Completo C",
+     "minutos": 40,
+     "tipo": "full",
+     "veces": 1
+    }
+   ],
+   "en": "While you lose weight",
+   "es": "Mientras bajas de peso",
+   "id": "bajar-de-peso",
+   "para": "Estás comiendo menos y no quieres perder fuerza ni músculo",
+   "paraEn": "You are eating less and do not want to lose strength or muscle",
+   "pierdes": "El programa solo no te baja de peso; eso depende sobre todo de lo que comes",
+   "semana": [
+    1,
+    3,
+    5
+   ],
+   "semanas": 12,
+   "seriesPorMusculo": {
+    "bíceps": 4.5,
+    "espalda": 10.5,
+    "glúteo": 4.5,
+    "hombro": 8.0,
+    "pecho": 6,
+    "pierna": 13,
+    "tríceps": 4.5
+   }
+  },
+  {
+   "base": [
+    "casa",
+    "cerca",
+    "subirreps"
+   ],
+   "codigo": "PR-3",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 90,
+       "ejercicio": "goblet-squat",
+       "pareja": null,
+       "reps": "10 a 20",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "db-floor-press",
+       "pareja": null,
+       "reps": "8 a 20",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "db-row",
+       "pareja": null,
+       "reps": "8 a 20",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "glute-bridge",
+       "pareja": null,
+       "reps": "12 a 25",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Home A",
+     "es": "Casa A",
+     "minutos": 40,
+     "tipo": "full",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 90,
+       "ejercicio": "lunge",
+       "pareja": null,
+       "reps": "8 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "db-shoulder-press",
+       "pareja": null,
+       "reps": "8 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "bent-over-db-row",
+       "pareja": null,
+       "reps": "8 a 20",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "plank",
+       "pareja": null,
+       "reps": "30 a 60 s",
+       "series": 3,
+       "tiempo": true
+      }
+     ],
+     "en": "Home B",
+     "es": "Casa B",
+     "minutos": 40,
+     "tipo": "full",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 90,
+       "ejercicio": "db-romanian-deadlift",
+       "pareja": null,
+       "reps": "10 a 20",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "push-up",
+       "pareja": null,
+       "reps": "5 a 25",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "db-row",
+       "pareja": null,
+       "reps": "8 a 20",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "bulgarian-split-squat",
+       "pareja": null,
+       "reps": "8 a 15",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Home C",
+     "es": "Casa C",
+     "minutos": 45,
+     "tipo": "full",
+     "veces": 1
+    }
+   ],
+   "en": "At home",
+   "es": "En casa",
+   "id": "en-casa",
+   "para": "Tienes un par de mancuernas y nada más",
+   "paraEn": "You have a pair of dumbbells and nothing else",
+   "pierdes": "Si tus mancuernas pesan poco, la fuerza avanza más despacio",
+   "semana": [
+    1,
+    3,
+    5
+   ],
+   "semanas": 12,
+   "seriesPorMusculo": {
+    "bíceps": 4.5,
+    "core": 3,
+    "espalda": 10.5,
+    "glúteo": 9.0,
+    "hombro": 6.0,
+    "pecho": 6,
+    "pierna": 13.5,
+    "tríceps": 4.5
+   }
+  },
+  {
+   "base": [
+    "musculo",
+    "cerca",
+    "reparto"
+   ],
+   "codigo": "PR-22",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 90,
+       "ejercicio": "db-bench-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "db-row",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "db-shoulder-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "db-curl",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "db-overhead-extension",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Upper A",
+     "es": "Torso A",
+     "minutos": 50,
+     "tipo": "empuje",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 90,
+       "ejercicio": "goblet-squat",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "db-romanian-deadlift",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "lunge",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "db-calf-raise",
+       "pareja": null,
+       "reps": "12 a 20",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Lower A",
+     "es": "Pierna A",
+     "minutos": 45,
+     "tipo": "pierna",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 90,
+       "ejercicio": "incline-db-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "chest-supported-row",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 75,
+       "ejercicio": "db-fly",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "lateral-raise",
+       "pareja": null,
+       "reps": "12 a 20",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "hammer-curl",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Upper B",
+     "es": "Torso B",
+     "minutos": 45,
+     "tipo": "tiron",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 90,
+       "ejercicio": "bulgarian-split-squat",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "db-hip-thrust",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "db-romanian-deadlift",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "db-calf-raise",
+       "pareja": null,
+       "reps": "12 a 20",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Lower B",
+     "es": "Pierna B",
+     "minutos": 45,
+     "tipo": "pierna",
+     "veces": 1
+    }
+   ],
+   "en": "Dumbbells and bench",
+   "es": "Mancuernas y banco",
+   "id": "mancuernas-banco",
+   "para": "Tienes mancuernas ajustables y una banca que se inclina",
+   "paraEn": "You have adjustable dumbbells and a bench that inclines",
+   "pierdes": "Sin poleas, la espalda se trabaja solo con remos",
+   "semana": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "semanas": 12,
+   "seriesPorMusculo": {
+    "bíceps": 8.0,
+    "espalda": 11.5,
+    "glúteo": 12.5,
+    "hombro": 12.0,
+    "pecho": 10,
+    "pierna": 25.0,
+    "tríceps": 7.5
+   }
+  },
+  {
+   "base": [
+    "practica",
+    "fallo",
+    "descanso"
+   ],
+   "codigo": "PR-23",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 150,
+       "ejercicio": "squat",
+       "pareja": null,
+       "reps": "5 a 8",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 150,
+       "ejercicio": "bench-press",
+       "pareja": null,
+       "reps": "5 a 8",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "barbell-row",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "barbell-curl",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Barbell A",
+     "es": "Barra A",
+     "minutos": 45,
+     "tipo": "full",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "romanian-deadlift",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 150,
+       "ejercicio": "overhead-press",
+       "pareja": null,
+       "reps": "5 a 8",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "barbell-row",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "barbell-calf-raise",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Barbell B",
+     "es": "Barra B",
+     "minutos": 45,
+     "tipo": "full",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 150,
+       "ejercicio": "bench-press",
+       "pareja": null,
+       "reps": "5 a 8",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 150,
+       "ejercicio": "squat",
+       "pareja": null,
+       "reps": "5 a 8",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "hip-thrust",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "skull-crusher",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Barbell C",
+     "es": "Barra C",
+     "minutos": 45,
+     "tipo": "full",
+     "veces": 1
+    }
+   ],
+   "en": "Barbell at home",
+   "es": "Barra en casa",
+   "id": "barra-en-casa",
+   "para": "Tienes barra, rack y banca en casa, sin poleas ni máquinas",
+   "paraEn": "You have a barbell, rack and bench at home, with no cables or machines",
+   "pierdes": "La espalda solo tiene remo, y entrenas sin quien te cuide la barra",
+   "semana": [
+    1,
+    3,
+    5
+   ],
+   "semanas": 12,
+   "seriesPorMusculo": {
+    "bíceps": 5.0,
+    "espalda": 7.5,
+    "glúteo": 7.5,
+    "hombro": 6.0,
+    "pecho": 6,
+    "pierna": 13.5,
+    "tríceps": 6.5
+   }
+  },
+  {
+   "base": [
+    "pesa",
+    "cerca",
+    "pareja"
+   ],
+   "codigo": "PR-24",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 60,
+       "ejercicio": "kb-goblet-squat",
+       "pareja": 1,
+       "reps": "8 a 20",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "push-up",
+       "pareja": 1,
+       "reps": "5 a 25",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "kettlebell-row",
+       "pareja": 2,
+       "reps": "8 a 20",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "kettlebell-swing",
+       "pareja": 2,
+       "reps": "10 a 20",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Bell A",
+     "es": "Pesa A",
+     "minutos": 30,
+     "tipo": "full",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 60,
+       "ejercicio": "kb-rdl",
+       "pareja": 1,
+       "reps": "8 a 20",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "kettlebell-press",
+       "pareja": 1,
+       "reps": "5 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "kb-sumo-squat",
+       "pareja": 2,
+       "reps": "8 a 20",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "dead-bug",
+       "pareja": 2,
+       "reps": "8 a 15",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Bell B",
+     "es": "Pesa B",
+     "minutos": 30,
+     "tipo": "full",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 60,
+       "ejercicio": "kb-sumo-squat",
+       "pareja": 1,
+       "reps": "8 a 20",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "push-up",
+       "pareja": 1,
+       "reps": "5 a 25",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "kettlebell-row",
+       "pareja": 2,
+       "reps": "8 a 20",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "kettlebell-swing",
+       "pareja": 2,
+       "reps": "10 a 20",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Bell C",
+     "es": "Pesa C",
+     "minutos": 30,
+     "tipo": "full",
+     "veces": 1
+    }
+   ],
+   "en": "One kettlebell",
+   "es": "Una pesa rusa",
+   "id": "pesa-rusa",
+   "para": "Tienes una sola pesa rusa y poco espacio",
+   "paraEn": "You have one kettlebell and little space",
+   "pierdes": "El pecho solo trabaja con lagartijas",
+   "semana": [
+    1,
+    3,
+    5
+   ],
+   "semanas": 12,
+   "seriesPorMusculo": {
+    "bíceps": 3.0,
+    "core": 4.5,
+    "espalda": 10.5,
+    "glúteo": 12.0,
+    "hombro": 6.0,
+    "pecho": 6,
+    "pierna": 15.0,
+    "tríceps": 4.5
+   }
+  },
+  {
+   "base": [
+    "ligas",
+    "ligero",
+    "dias"
+   ],
+   "codigo": "PR-25",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 60,
+       "ejercicio": "band-chest-press",
+       "pareja": null,
+       "reps": "10 a 25",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "band-row",
+       "pareja": null,
+       "reps": "10 a 25",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "single-leg-box-squat",
+       "pareja": null,
+       "reps": "5 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "band-lateral-raise",
+       "pareja": null,
+       "reps": "10 a 25",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Bands A",
+     "es": "Ligas A",
+     "minutos": 35,
+     "tipo": "full",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 60,
+       "ejercicio": "band-lat-pulldown",
+       "pareja": null,
+       "reps": "10 a 25",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "push-up",
+       "pareja": null,
+       "reps": "5 a 25",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "single-leg-hip-thrust",
+       "pareja": null,
+       "reps": "8 a 20",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "band-curl",
+       "pareja": null,
+       "reps": "10 a 25",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Bands B",
+     "es": "Ligas B",
+     "minutos": 35,
+     "tipo": "full",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 60,
+       "ejercicio": "band-shoulder-press",
+       "pareja": null,
+       "reps": "10 a 25",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "band-row",
+       "pareja": null,
+       "reps": "10 a 25",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "cossack-squat",
+       "pareja": null,
+       "reps": "6 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "band-lateral-walk",
+       "pareja": null,
+       "reps": "10 a 25",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Bands C",
+     "es": "Ligas C",
+     "minutos": 30,
+     "tipo": "full",
+     "veces": 1
+    }
+   ],
+   "en": "With bands",
+   "es": "Con ligas",
+   "id": "ligas",
+   "para": "Tienes ligas y no quieres o no puedes tener pesas",
+   "paraEn": "You have bands and do not want or cannot have weights",
+   "pierdes": "Curlift cuenta tus reps, pero no sabe qué tan dura es tu liga",
+   "semana": [
+    1,
+    3,
+    5
+   ],
+   "semanas": 12,
+   "seriesPorMusculo": {
+    "bíceps": 6.5,
+    "espalda": 9,
+    "glúteo": 8.0,
+    "hombro": 8.0,
+    "pecho": 6,
+    "pierna": 7.5,
+    "tríceps": 4.5
+   }
+  },
+  {
+   "base": [
+    "cerca",
+    "variantes",
+    "dias"
+   ],
+   "codigo": "PR-26",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "pull-up",
+       "pareja": null,
+       "reps": "3 a 10",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "push-up",
+       "pareja": null,
+       "reps": "5 a 25",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "single-leg-box-squat",
+       "pareja": null,
+       "reps": "5 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "hanging-knee-raise",
+       "pareja": null,
+       "reps": "5 a 15",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Body A",
+     "es": "Cuerpo A",
+     "minutos": 40,
+     "tipo": "full",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 90,
+       "ejercicio": "inverted-row",
+       "pareja": null,
+       "reps": "5 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "pike-push-up",
+       "pareja": null,
+       "reps": "5 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "single-leg-hip-thrust",
+       "pareja": null,
+       "reps": "8 a 20",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "cossack-squat",
+       "pareja": null,
+       "reps": "6 a 15",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Body B",
+     "es": "Cuerpo B",
+     "minutos": 40,
+     "tipo": "full",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "pull-up",
+       "pareja": null,
+       "reps": "3 a 10",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "push-up",
+       "pareja": null,
+       "reps": "5 a 25",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "jump-squat",
+       "pareja": null,
+       "reps": "6 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "plank",
+       "pareja": null,
+       "reps": "30 a 60 s",
+       "series": 3,
+       "tiempo": true
+      }
+     ],
+     "en": "Body C",
+     "es": "Cuerpo C",
+     "minutos": 40,
+     "tipo": "full",
+     "veces": 1
+    }
+   ],
+   "en": "Just your body",
+   "es": "Solo tu cuerpo",
+   "id": "solo-tu-cuerpo",
+   "para": "Tienes un parque o una barra en la puerta, y ya te salen cinco dominadas",
+   "paraEn": "You have a park or a doorway bar, and you can do five pull-ups",
+   "pierdes": "La pierna se queda corta de peso",
+   "semana": [
+    1,
+    3,
+    5
+   ],
+   "semanas": 12,
+   "seriesPorMusculo": {
+    "bíceps": 4.5,
+    "core": 5,
+    "espalda": 9,
+    "glúteo": 7.5,
+    "hombro": 6.0,
+    "pecho": 6,
+    "pierna": 10.5,
+    "tríceps": 4.5
+   }
+  },
+  {
+   "base": [
+    "volver",
+    "lagartija",
+    "minimo"
+   ],
+   "codigo": "PR-27",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 45,
+       "ejercicio": "push-up",
+       "pareja": 1,
+       "reps": "5 a 25",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 45,
+       "ejercicio": "single-leg-box-squat",
+       "pareja": 1,
+       "reps": "5 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 45,
+       "ejercicio": "superman",
+       "pareja": 1,
+       "reps": "8 a 20",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Room A",
+     "es": "Cuarto A",
+     "minutos": 25,
+     "tipo": "rapido",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 45,
+       "ejercicio": "pike-push-up",
+       "pareja": 1,
+       "reps": "5 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 45,
+       "ejercicio": "single-leg-hip-thrust",
+       "pareja": 1,
+       "reps": "8 a 20",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 45,
+       "ejercicio": "dead-bug",
+       "pareja": 1,
+       "reps": "8 a 15",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Room B",
+     "es": "Cuarto B",
+     "minutos": 25,
+     "tipo": "rapido",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 45,
+       "ejercicio": "push-up",
+       "pareja": 1,
+       "reps": "5 a 25",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 45,
+       "ejercicio": "cossack-squat",
+       "pareja": 1,
+       "reps": "6 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 45,
+       "ejercicio": "superman",
+       "pareja": 1,
+       "reps": "8 a 20",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Room C",
+     "es": "Cuarto C",
+     "minutos": 25,
+     "tipo": "rapido",
+     "veces": 1
+    }
+   ],
+   "en": "On the road",
+   "es": "De viaje",
+   "id": "de-viaje",
+   "para": "Estás en un cuarto de hotel, sin equipo y con poco tiempo",
+   "paraEn": "You are in a hotel room with no equipment and little time",
+   "pierdes": "Sin equipo no hay jalón: la espalda casi no trabaja",
+   "semana": [
+    1,
+    3,
+    5
+   ],
+   "semanas": 3,
+   "seriesPorMusculo": {
+    "core": 3,
+    "espalda": 6,
+    "glúteo": 9.0,
+    "hombro": 6.0,
+    "pecho": 6,
+    "pierna": 7.5,
+    "tríceps": 4.5
+   }
+  },
+  {
+   "base": [
+    "gluteo",
+    "musculo",
+    "sexo"
+   ],
+   "codigo": "PR-28",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "hip-thrust",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "leg-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "cable-kickback",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "hip-abduction",
+       "pareja": null,
+       "reps": "12 a 20",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Glutes",
+     "es": "Glúteo",
+     "minutos": 40,
+     "tipo": "pierna",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 90,
+       "ejercicio": "machine-chest-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "lat-pulldown",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "seated-cable-row",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "db-shoulder-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Upper",
+     "es": "Torso",
+     "minutos": 40,
+     "tipo": "full",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "db-romanian-deadlift",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "bulgarian-split-squat",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "seated-leg-curl",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Back of the legs",
+     "es": "Atrás de la pierna",
+     "minutos": 40,
+     "tipo": "pierna",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "hack-squat",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "hip-thrust",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 75,
+       "ejercicio": "leg-extension",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Squat and glutes",
+     "es": "Sentadilla y glúteo",
+     "minutos": 35,
+     "tipo": "pierna",
+     "veces": 1
+    }
+   ],
+   "en": "Glutes and legs",
+   "es": "Glúteo y pierna",
+   "id": "gluteo-pierna",
+   "para": "Lo que más te importa es glúteo y pierna",
+   "paraEn": "Glutes and legs are what you care about most",
+   "pierdes": "Pecho, espalda y brazos avanzan más despacio",
+   "semana": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "semanas": 12,
+   "seriesPorMusculo": {
+    "bíceps": 3.0,
+    "espalda": 8.0,
+    "glúteo": 19.0,
+    "hombro": 5.0,
+    "pecho": 4,
+    "pierna": 24.5,
+    "tríceps": 3.5
+   }
+  },
+  {
+   "base": [
+    "musculo",
+    "maquinas",
+    "dias"
+   ],
+   "codigo": "PR-29",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "lat-pulldown",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "chest-supported-row",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "reverse-pec-deck",
+       "pareja": null,
+       "reps": "12 a 20",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "db-curl",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Wide back",
+     "es": "Espalda ancha",
+     "minutos": 45,
+     "tipo": "tiron",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "leg-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "db-romanian-deadlift",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "machine-chest-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Legs and chest",
+     "es": "Pierna y pecho",
+     "minutos": 35,
+     "tipo": "full",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "machine-row",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "neutral-grip-lat-pulldown",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 75,
+       "ejercicio": "straight-arm-pulldown",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "hammer-curl",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Thick back",
+     "es": "Espalda gruesa",
+     "minutos": 40,
+     "tipo": "tiron",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "incline-db-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "hack-squat",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "lateral-raise",
+       "pareja": null,
+       "reps": "12 a 20",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "seated-leg-curl",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Chest, shoulders and legs",
+     "es": "Pecho, hombro y pierna",
+     "minutos": 40,
+     "tipo": "full",
+     "veces": 1
+    }
+   ],
+   "en": "Back",
+   "es": "Espalda",
+   "id": "espalda",
+   "para": "Quieres darle a la espalda más que a lo demás",
+   "paraEn": "You want to give your back more than everything else",
+   "pierdes": "Pecho y pierna solo se mantienen o avanzan despacio",
+   "semana": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "semanas": 12,
+   "seriesPorMusculo": {
+    "bíceps": 13.0,
+    "espalda": 20.0,
+    "glúteo": 4.5,
+    "hombro": 9.0,
+    "pecho": 6,
+    "pierna": 11,
+    "tríceps": 3.0
+   }
+  },
+  {
+   "base": [
+    "musculo",
+    "primero",
+    "maquinas"
+   ],
+   "codigo": "PR-30",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "db-bench-press",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "incline-db-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "lateral-raise",
+       "pareja": null,
+       "reps": "12 a 20",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "triceps-pushdown",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Chest first",
+     "es": "Pecho primero",
+     "minutos": 45,
+     "tipo": "empuje",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "leg-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "seated-leg-curl",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "lat-pulldown",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "machine-row",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Legs and back A",
+     "es": "Pierna y espalda A",
+     "minutos": 40,
+     "tipo": "full",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "machine-shoulder-press",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "machine-chest-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 75,
+       "ejercicio": "cable-fly",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "reverse-pec-deck",
+       "pareja": null,
+       "reps": "12 a 20",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Shoulders first",
+     "es": "Hombro primero",
+     "minutos": 45,
+     "tipo": "empuje",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "hack-squat",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "db-romanian-deadlift",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "seated-cable-row",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Legs and back B",
+     "es": "Pierna y espalda B",
+     "minutos": 35,
+     "tipo": "full",
+     "veces": 1
+    }
+   ],
+   "en": "Chest and shoulders",
+   "es": "Pecho y hombro",
+   "id": "pecho-hombro",
+   "para": "Quieres darle a pecho y hombro más que a lo demás",
+   "paraEn": "You want to give chest and shoulders more than the rest",
+   "pierdes": "Pierna y espalda avanzan más despacio, y casi no hay bíceps",
+   "semana": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "semanas": 12,
+   "seriesPorMusculo": {
+    "bíceps": 4.5,
+    "espalda": 12.0,
+    "glúteo": 4.5,
+    "hombro": 17.5,
+    "pecho": 13,
+    "pierna": 12,
+    "tríceps": 9.0
+   }
+  },
+  {
+   "base": [
+    "brazos",
+    "triceps",
+    "pareja"
+   ],
+   "codigo": "PR-31",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 90,
+       "ejercicio": "machine-chest-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "lat-pulldown",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "incline-db-curl",
+       "pareja": 1,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "overhead-triceps-extension",
+       "pareja": 1,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Upper and arms A",
+     "es": "Torso y brazos A",
+     "minutos": 35,
+     "tipo": "full",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "leg-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "db-romanian-deadlift",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "lateral-raise",
+       "pareja": null,
+       "reps": "12 a 20",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Legs and shoulders",
+     "es": "Pierna y hombro",
+     "minutos": 35,
+     "tipo": "pierna",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 90,
+       "ejercicio": "incline-db-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "seated-cable-row",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "cable-curl",
+       "pareja": 1,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "triceps-pushdown",
+       "pareja": 1,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Upper and arms B",
+     "es": "Torso y brazos B",
+     "minutos": 35,
+     "tipo": "full",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "hack-squat",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "seated-leg-curl",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "hammer-curl",
+       "pareja": 1,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "overhead-triceps-extension",
+       "pareja": 1,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Legs and arms",
+     "es": "Pierna y brazos",
+     "minutos": 40,
+     "tipo": "pierna",
+     "veces": 1
+    }
+   ],
+   "en": "Arms",
+   "es": "Brazos",
+   "id": "brazos",
+   "para": "Quieres bíceps y tríceps, sin abandonar lo demás",
+   "paraEn": "You want biceps and triceps without dropping the rest",
+   "pierdes": "Pecho, espalda y pierna avanzan más despacio",
+   "semana": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "semanas": 12,
+   "seriesPorMusculo": {
+    "bíceps": 12.0,
+    "espalda": 7.5,
+    "glúteo": 4.5,
+    "hombro": 6.0,
+    "pecho": 6,
+    "pierna": 12,
+    "tríceps": 12.0
+   }
+  },
+  {
+   "base": [
+    "practica",
+    "primero",
+    "fallo"
+   ],
+   "codigo": "PR-32",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "assisted-pull-up",
+       "pareja": null,
+       "reps": "4 a 8",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "machine-chest-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "leg-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "dead-hang",
+       "pareja": null,
+       "reps": "20 a 40 s",
+       "series": 2,
+       "tiempo": true
+      }
+     ],
+     "en": "Assisted pull-up",
+     "es": "Dominada asistida",
+     "minutos": 40,
+     "tipo": "tiron",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "negative-pull-up",
+       "pareja": null,
+       "reps": "3 a 5",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "seated-cable-row",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "db-romanian-deadlift",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "dead-bug",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Slow lowering",
+     "es": "Bajar lento",
+     "minutos": 40,
+     "tipo": "tiron",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "assisted-pull-up",
+       "pareja": null,
+       "reps": "4 a 8",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "lat-pulldown",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "incline-db-press",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "hammer-curl",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Assisted and pulldown",
+     "es": "Asistida y jalón",
+     "minutos": 40,
+     "tipo": "tiron",
+     "veces": 1
+    }
+   ],
+   "en": "Your first pull-up",
+   "es": "Tu primera dominada",
+   "id": "primera-dominada",
+   "para": "No te sale ninguna, o menos de cinco",
+   "paraEn": "You cannot do any, or fewer than five",
+   "pierdes": "Pecho y pierna van en segundo plano",
+   "semana": [
+    1,
+    3,
+    5
+   ],
+   "semanas": 12,
+   "seriesPorMusculo": {
+    "bíceps": 12.5,
+    "core": 2,
+    "espalda": 19.5,
+    "glúteo": 3.0,
+    "hombro": 3.0,
+    "pecho": 6,
+    "pierna": 6,
+    "tríceps": 3.0
+   }
+  },
+  {
+   "base": [
+    "variantes",
+    "fallo",
+    "practica"
+   ],
+   "codigo": "PR-33",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 90,
+       "ejercicio": "incline-push-up",
+       "pareja": null,
+       "reps": "5 a 12",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "db-row",
+       "pareja": null,
+       "reps": "8 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "goblet-squat",
+       "pareja": null,
+       "reps": "10 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "high-plank",
+       "pareja": null,
+       "reps": "20 a 40 s",
+       "series": 2,
+       "tiempo": true
+      }
+     ],
+     "en": "Hands up A",
+     "es": "Manos arriba A",
+     "minutos": 40,
+     "tipo": "full",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 90,
+       "ejercicio": "knee-push-up",
+       "pareja": null,
+       "reps": "5 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "db-floor-press",
+       "pareja": null,
+       "reps": "8 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "db-romanian-deadlift",
+       "pareja": null,
+       "reps": "8 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "dead-bug",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Knees",
+     "es": "Rodillas",
+     "minutos": 35,
+     "tipo": "full",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 90,
+       "ejercicio": "incline-push-up",
+       "pareja": null,
+       "reps": "5 a 12",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "bent-over-db-row",
+       "pareja": null,
+       "reps": "8 a 15",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "lunge",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "glute-bridge",
+       "pareja": null,
+       "reps": "12 a 20",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Hands up B",
+     "es": "Manos arriba B",
+     "minutos": 40,
+     "tipo": "full",
+     "veces": 1
+    }
+   ],
+   "en": "Your first push-up",
+   "es": "Tu primera lagartija",
+   "id": "primera-lagartija",
+   "para": "No te sale una lagartija completa y quieres lograrla en casa",
+   "paraEn": "You cannot do a full push-up and want to get there at home",
+   "pierdes": "Poco trabajo de hombro directo",
+   "semana": [
+    1,
+    3,
+    5
+   ],
+   "semanas": 12,
+   "seriesPorMusculo": {
+    "bíceps": 3.0,
+    "core": 4,
+    "espalda": 7.5,
+    "glúteo": 6.5,
+    "hombro": 8.0,
+    "pecho": 14,
+    "pierna": 10.0,
+    "tríceps": 7.0
+   }
+  },
+  {
+   "base": [
+    "fuerza",
+    "practica",
+    "primero"
+   ],
+   "codigo": "PR-34",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 180,
+       "ejercicio": "pull-up",
+       "pareja": null,
+       "reps": "4 a 6",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 180,
+       "ejercicio": "dips",
+       "pareja": null,
+       "reps": "4 a 6",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "squat",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Weighted A",
+     "es": "Lastre A",
+     "minutos": 50,
+     "tipo": "full",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 120,
+       "ejercicio": "chin-up",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "overhead-press",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "romanian-deadlift",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "hanging-knee-raise",
+       "pareja": null,
+       "reps": "8 a 15",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Chin-ups and shoulders",
+     "es": "Supinas y hombro",
+     "minutos": 40,
+     "tipo": "full",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 180,
+       "ejercicio": "dips",
+       "pareja": null,
+       "reps": "4 a 6",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 180,
+       "ejercicio": "pull-up",
+       "pareja": null,
+       "reps": "4 a 6",
+       "series": 4,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "squat",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 3,
+       "tiempo": false
+      }
+     ],
+     "en": "Weighted B",
+     "es": "Lastre B",
+     "minutos": 50,
+     "tipo": "full",
+     "veces": 1
+    }
+   ],
+   "en": "Weighted pull-ups and dips",
+   "es": "Dominadas y fondos con lastre",
+   "id": "dominadas-lastre",
+   "para": "Ya haces ocho dominadas y ocho fondos seguidos",
+   "paraEn": "You already do eight pull-ups and eight dips in a row",
+   "pierdes": "La pierna trabaja lo justo",
+   "semana": [
+    1,
+    3,
+    5
+   ],
+   "semanas": 12,
+   "seriesPorMusculo": {
+    "bíceps": 5.5,
+    "core": 2,
+    "espalda": 12.5,
+    "glúteo": 4.5,
+    "hombro": 7.0,
+    "pecho": 4.0,
+    "pierna": 9,
+    "tríceps": 9.5
+   }
+  },
+  {
+   "base": [
+    "correr",
+    "juntos",
+    "fallo"
+   ],
+   "codigo": "PR-35",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 150,
+       "ejercicio": "squat",
+       "pareja": null,
+       "reps": "4 a 6",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "romanian-deadlift",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "single-leg-calf-raise",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "db-bench-press",
+       "pareja": 1,
+       "reps": "8 a 12",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "chest-supported-row",
+       "pareja": 1,
+       "reps": "8 a 12",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Strength A",
+     "es": "Fuerza A",
+     "minutos": 45,
+     "tipo": "pierna",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 150,
+       "ejercicio": "squat",
+       "pareja": null,
+       "reps": "4 a 6",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "step-up",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "single-leg-calf-raise",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "db-bench-press",
+       "pareja": 1,
+       "reps": "8 a 12",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "lat-pulldown",
+       "pareja": 1,
+       "reps": "8 a 12",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Strength B",
+     "es": "Fuerza B",
+     "minutos": 45,
+     "tipo": "pierna",
+     "veces": 1
+    }
+   ],
+   "en": "For running",
+   "es": "Para correr",
+   "id": "correr",
+   "para": "Corres varias veces por semana y quieres sumar fuerza",
+   "paraEn": "You run several times a week and want to add strength",
+   "pierdes": "Poco torso: lo necesario para no descuidarlo",
+   "semana": [
+    1,
+    4
+   ],
+   "semanas": 12,
+   "seriesPorMusculo": {
+    "bíceps": 2.0,
+    "espalda": 5.5,
+    "glúteo": 6.0,
+    "hombro": 2.0,
+    "pecho": 4,
+    "pierna": 18,
+    "tríceps": 2.0
+   }
+  },
+  {
+   "base": [
+    "cancha",
+    "practica",
+    "juntos"
+   ],
+   "codigo": "PR-36",
+   "dias": [
+    {
+     "ejercicios": [
+      {
+       "descanso": 150,
+       "ejercicio": "squat",
+       "pareja": null,
+       "reps": "4 a 6",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "nordic-curl",
+       "pareja": null,
+       "reps": "3 a 8",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "copenhagen-plank",
+       "pareja": null,
+       "reps": "15 a 30 s",
+       "series": 2,
+       "tiempo": true
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "db-bench-press",
+       "pareja": 1,
+       "reps": "8 a 12",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "db-row",
+       "pareja": 1,
+       "reps": "8 a 12",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Strength",
+     "es": "Fuerza",
+     "minutos": 45,
+     "tipo": "pierna",
+     "veces": 1
+    },
+    {
+     "ejercicios": [
+      {
+       "descanso": 90,
+       "ejercicio": "jump-squat",
+       "pareja": null,
+       "reps": "3 a 6",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 120,
+       "ejercicio": "romanian-deadlift",
+       "pareja": null,
+       "reps": "6 a 10",
+       "series": 3,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "bulgarian-split-squat",
+       "pareja": null,
+       "reps": "8 a 12",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 60,
+       "ejercicio": "copenhagen-plank",
+       "pareja": null,
+       "reps": "15 a 30 s",
+       "series": 2,
+       "tiempo": true
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "db-bench-press",
+       "pareja": 1,
+       "reps": "8 a 12",
+       "series": 2,
+       "tiempo": false
+      },
+      {
+       "descanso": 90,
+       "ejercicio": "lat-pulldown",
+       "pareja": 1,
+       "reps": "8 a 12",
+       "series": 2,
+       "tiempo": false
+      }
+     ],
+     "en": "Jump and single leg",
+     "es": "Salto y una pierna",
+     "minutos": 50,
+     "tipo": "pierna",
+     "veces": 1
+    }
+   ],
+   "en": "For your sport",
+   "es": "Para tu deporte",
+   "id": "deporte-cancha",
+   "para": "Juegas futbol, básquet, tenis o algo parecido y quieres pierna fuerte",
+   "paraEn": "You play soccer, basketball, tennis or similar and want strong legs",
+   "pierdes": "No reemplaza entrenar tu deporte, y da pocas series de torso",
+   "semana": [
+    1,
+    4
+   ],
+   "semanas": 12,
+   "seriesPorMusculo": {
+    "bíceps": 2.0,
+    "core": 2.0,
+    "espalda": 5.5,
+    "glúteo": 5.5,
+    "hombro": 2.0,
+    "pecho": 4,
+    "pierna": 18,
+    "tríceps": 2.0
+   }
+  }
+ ]
+}

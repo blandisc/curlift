@@ -1,0 +1,1758 @@
+{
+ "groups": [
+  {
+   "id": "base",
+   "subtitle": {
+    "en": "Enough to start training",
+    "es": "Con esto ya entrenas"
+   },
+   "title": {
+    "en": "The basics",
+    "es": "Lo básico"
+   }
+  },
+  {
+   "id": "entreno",
+   "subtitle": {
+    "en": "Set types, busy machine, fixing a set",
+    "es": "Tipos de serie, máquina ocupada, corregir"
+   },
+   "title": {
+    "en": "While you train",
+    "es": "Mientras entrenas"
+   }
+  },
+  {
+   "id": "descanso",
+   "subtitle": {
+    "en": "More, less, by heart rate, with an alert",
+    "es": "Más, menos, por pulso, que te avise"
+   },
+   "title": {
+    "en": "Your rest",
+    "es": "Tus descansos"
+   }
+  },
+  {
+   "id": "plan",
+   "subtitle": {
+    "en": "Routines, days and programs",
+    "es": "Rutinas, días y programas"
+   },
+   "title": {
+    "en": "Your plan",
+    "es": "Tu plan"
+   }
+  },
+  {
+   "id": "progreso",
+   "subtitle": {
+    "en": "Records, history and what you forgot to log",
+    "es": "Récords, historial y lo que olvidaste anotar"
+   },
+   "title": {
+    "en": "Your progress",
+    "es": "Tu progreso"
+   }
+  },
+  {
+   "id": "reloj",
+   "subtitle": {
+    "en": "Train from your wrist",
+    "es": "Entrena desde la muñeca"
+   },
+   "title": {
+    "en": "On your watch",
+    "es": "En tu reloj"
+   }
+  },
+  {
+   "id": "datos",
+   "subtitle": {
+    "en": "Bring, save and take out what’s yours",
+    "es": "Traer, guardar y sacar lo tuyo"
+   },
+   "title": {
+    "en": "Health and your data",
+    "es": "Salud y tus datos"
+   }
+  },
+  {
+   "id": "ia",
+   "subtitle": {
+    "en": "Ask or request a change",
+    "es": "Pregunta o pide un cambio"
+   },
+   "title": {
+    "en": "Ask an AI",
+    "es": "Pídeselo a una IA"
+   }
+  },
+  {
+   "id": "trucos",
+   "subtitle": {
+    "en": "What hardly anyone knows",
+    "es": "Lo que casi nadie sabe"
+   },
+   "title": {
+    "en": "Tricks",
+    "es": "Trucos"
+   }
+  }
+ ],
+ "topics": [
+  {
+   "group": "base",
+   "id": "empezar",
+   "place": {
+    "en": "Train",
+    "es": "Entrenar"
+   },
+   "steps": [
+    {
+     "en": "Open Curlift: today’s workout is on top.",
+     "es": "Abre Curlift: arriba está lo que te toca hoy."
+    },
+    {
+     "en": "Tap “Start” and your first set comes up.",
+     "es": "Toca «Empezar» y sale tu primera serie."
+    }
+   ],
+   "title": {
+    "en": "Start today’s workout",
+    "es": "Empezar lo de hoy"
+   },
+   "words": "iniciar comenzar entrenar abrir que me toca begin what today"
+  },
+  {
+   "group": "base",
+   "id": "anotar",
+   "place": {
+    "en": "Train › Start",
+    "es": "Entrenar › Empezar"
+   },
+   "steps": [
+    {
+     "en": "Do your set with the weight you see.",
+     "es": "Haz tu serie con el peso que ves."
+    },
+    {
+     "en": "Tap “Done”. Your rest starts by itself.",
+     "es": "Toca «Hecha». El descanso empieza solo."
+    }
+   ],
+   "title": {
+    "en": "Log a set",
+    "es": "Anotar una serie"
+   },
+   "words": "registrar marcar guardar hecha palomita set done record"
+  },
+  {
+   "group": "base",
+   "id": "peso",
+   "place": {
+    "en": "Train › Start",
+    "es": "Entrenar › Empezar"
+   },
+   "steps": [
+    {
+     "en": "Use − and + under each number.",
+     "es": "Usa − y + debajo de cada número."
+    },
+    {
+     "en": "Or tap the weight and slide the ruler.",
+     "es": "O toca el peso y desliza la regla."
+    }
+   ],
+   "title": {
+    "en": "Change the weight or reps",
+    "es": "Cambiar el peso o las reps"
+   },
+   "words": "kilos subir bajar repeticiones editar corregir mas menos adjust"
+  },
+  {
+   "group": "base",
+   "id": "descansar",
+   "place": {
+    "en": "Train › Start",
+    "es": "Entrenar › Empezar"
+   },
+   "steps": [
+    {
+     "en": "When you log a set, the clock starts.",
+     "es": "Al marcar tu serie, el tiempo corre solo."
+    },
+    {
+     "en": "Add or cut 30 s, or skip it.",
+     "es": "Súmale o quítale 30 s, o sáltalo."
+    }
+   ],
+   "title": {
+    "en": "Rest between sets",
+    "es": "Descansar entre series"
+   },
+   "words": "timer cronometro tiempo saltar pausa esperar segundos skip"
+  },
+  {
+   "group": "base",
+   "id": "cuanto",
+   "note": {
+    "en": "The first time you do an exercise, adjust the weight on your first set.",
+    "es": "La primera vez que haces un ejercicio, ajusta el peso en tu primera serie."
+   },
+   "place": {
+    "en": "Train › Start",
+    "es": "Entrenar › Empezar"
+   },
+   "steps": [
+    {
+     "en": "Under the number, see last time and what changes today.",
+     "es": "Bajo el número ves tu vez pasada y lo que cambia hoy."
+    },
+    {
+     "en": "Tap it to see why: if you hit your reps, it goes up; if not, it stays.",
+     "es": "Tócalo y te dice por qué: si llegaste a las reps, sube; si no, se queda."
+    }
+   ],
+   "title": {
+    "en": "Know how much to lift",
+    "es": "Saber cuánto peso me toca"
+   },
+   "words": "por que sube recomendacion sugerencia progresion cuanto pongo why weight"
+  },
+  {
+   "group": "base",
+   "id": "terminar",
+   "place": {
+    "en": "In your session › Pause or finish",
+    "es": "En tu sesión › Pausar o terminar"
+   },
+   "steps": [
+    {
+     "en": "When you finish, see what you did.",
+     "es": "Al acabar ves lo que hiciste."
+    },
+    {
+     "en": "Say how hard it was, if you like, and tap “Save”.",
+     "es": "Di qué tan dura fue, si quieres, y toca «Guardar»."
+    }
+   ],
+   "title": {
+    "en": "Finish and save",
+    "es": "Terminar y guardar"
+   },
+   "words": "acabar cerrar fin guardar salud esfuerzo end"
+  },
+  {
+   "group": "base",
+   "id": "inicio",
+   "place": {
+    "en": "Train",
+    "es": "Entrenar"
+   },
+   "steps": [
+    {
+     "en": "Tap the arrows next to “Routines”: everything opens up.",
+     "es": "Toca las flechas junto a «Rutinas»: se abre todo lo tuyo."
+    },
+    {
+     "en": "Tap them again to close it. You can also drag it.",
+     "es": "Tócalas otra vez para cerrarlo. También se jala con el dedo."
+    }
+   ],
+   "title": {
+    "en": "Open and close my home",
+    "es": "Abrir y cerrar mi Inicio"
+   },
+   "words": "flechas extender contraer fichas tarjetas grande chico pantalla principal expand collapse arrows"
+  },
+  {
+   "group": "entreno",
+   "id": "ocupada",
+   "place": {
+    "en": "Train › Start",
+    "es": "Entrenar › Empezar"
+   },
+   "steps": [
+    {
+     "en": "Tap ··· next to the exercise.",
+     "es": "Toca ··· junto al ejercicio."
+    },
+    {
+     "en": "“Swap for another” replaces it; “Do another now” lets you come back.",
+     "es": "«Cambiar por otro» lo cambia; «Hacer otro ahora» te deja volver después."
+    }
+   ],
+   "title": {
+    "en": "The machine is taken",
+    "es": "La máquina está ocupada"
+   },
+   "words": "cambiar ejercicio reemplazar sustituir otro no hay equipo swap busy replace"
+  },
+  {
+   "group": "entreno",
+   "id": "corregir",
+   "place": {
+    "en": "Train › Start",
+    "es": "Entrenar › Empezar"
+   },
+   "steps": [
+    {
+     "en": "Just logged it: tap “Undo”.",
+     "es": "Recién marcada: toca «Deshacer»."
+    },
+    {
+     "en": "Later: tap its dot and change weight or reps.",
+     "es": "Después: toca su punto y cambia peso o reps."
+    }
+   ],
+   "title": {
+    "en": "Fix a set I already logged",
+    "es": "Corregir una serie que ya marqué"
+   },
+   "words": "error equivoque editar deshacer borrar me equivoque undo mistake"
+  },
+  {
+   "group": "entreno",
+   "id": "tipos",
+   "place": {
+    "en": "Train › Start",
+    "es": "Entrenar › Empezar"
+   },
+   "steps": [
+    {
+     "en": "Tap the dot of a set you haven’t done.",
+     "es": "Toca el punto de una serie que falta."
+    },
+    {
+     "en": "Pick how you’ll do it. There are seven types.",
+     "es": "Escoge cómo la haces. Hay siete tipos."
+    }
+   ],
+   "title": {
+    "en": "Warm-up, to failure and other types",
+    "es": "Calentamiento, al fallo y otros tipos"
+   },
+   "words": "drop amrap unilateral por lado por tiempo tipo de serie warmup kind failure"
+  },
+  {
+   "group": "entreno",
+   "id": "dura",
+   "place": {
+    "en": "Train › Start",
+    "es": "Entrenar › Empezar"
+   },
+   "steps": [
+    {
+     "en": "While you rest, tap a bar.",
+     "es": "Durante el descanso, toca una barra."
+    },
+    {
+     "en": "It’s optional and helps set your next weight.",
+     "es": "Es opcional y ayuda a calcular tu siguiente peso."
+    }
+   ],
+   "title": {
+    "en": "Say how hard it was",
+    "es": "Decir qué tan dura estuvo"
+   },
+   "words": "esfuerzo rpe rir facil dificil cansado effort"
+  },
+  {
+   "group": "entreno",
+   "id": "tecnica",
+   "place": {
+    "en": "Library › Exercises › any one",
+    "es": "Biblioteca › Ejercicios › uno"
+   },
+   "steps": [
+    {
+     "en": "Tap ··· and “See how it’s done”, or open it in Library.",
+     "es": "Toca ··· y «Ver cómo se hace», o ábrelo en Biblioteca."
+    },
+    {
+     "en": "See the movement and technique videos without leaving.",
+     "es": "Ves el movimiento y videos de la técnica sin salir."
+    }
+   ],
+   "title": {
+    "en": "See how an exercise is done",
+    "es": "Ver cómo se hace un ejercicio"
+   },
+   "words": "tecnica video youtube forma postura musculos ficha form how to"
+  },
+  {
+   "group": "entreno",
+   "id": "nota",
+   "place": {
+    "en": "Train › Start",
+    "es": "Entrenar › Empezar"
+   },
+   "steps": [
+    {
+     "en": "Tap ··· and then “Note”.",
+     "es": "Toca ··· y luego «Nota»."
+    },
+    {
+     "en": "Pin it to the exercise to see it every time, or keep it just for today.",
+     "es": "Fíjala al ejercicio y la ves cada vez, o déjala solo para hoy."
+    }
+   ],
+   "title": {
+    "en": "Leave myself a note",
+    "es": "Dejarme una nota"
+   },
+   "words": "apuntar recordar asiento banco altura comentario fijada reminder pinned"
+  },
+  {
+   "group": "entreno",
+   "id": "orden",
+   "place": {
+    "en": "In your session › Today’s plan",
+    "es": "En tu sesión › Plan de hoy"
+   },
+   "steps": [
+    {
+     "en": "Open “Today’s plan” and move each exercise.",
+     "es": "Abre «Plan de hoy» y mueve cada ejercicio."
+    },
+    {
+     "en": "Add another one there too. It only changes today.",
+     "es": "Ahí mismo agregas otro. Solo cambia hoy."
+    }
+   ],
+   "title": {
+    "en": "Change today’s order",
+    "es": "Cambiar el orden de hoy"
+   },
+   "words": "mover agregar ejercicio plan sesion reordenar add reorder"
+  },
+  {
+   "group": "entreno",
+   "id": "cronometro",
+   "place": {
+    "en": "Train › Start",
+    "es": "Entrenar › Empezar"
+   },
+   "steps": [
+    {
+     "en": "Tap “Start” and hold.",
+     "es": "Toca «Empezar» y aguanta."
+    },
+    {
+     "en": "Tap “Stop”, then “Done”: your seconds are logged.",
+     "es": "Toca «Parar» y luego «Hecha»: se anotan tus segundos."
+    }
+   ],
+   "title": {
+    "en": "Planks and timed sets",
+    "es": "Planchas y series por tiempo"
+   },
+   "words": "segundos cronometro isometrico aguantar plank hold seconds"
+  },
+  {
+   "group": "entreno",
+   "id": "pausar",
+   "place": {
+    "en": "Train › Start",
+    "es": "Entrenar › Empezar"
+   },
+   "steps": [
+    {
+     "en": "The arrow on top lowers the session without ending it.",
+     "es": "La flecha de arriba baja la sesión sin cortarla."
+    },
+    {
+     "en": "“Pause or finish” stops the clock and your rest.",
+     "es": "«Pausar o terminar» detiene el tiempo y el descanso."
+    }
+   ],
+   "title": {
+    "en": "Pause or use another part of the app",
+    "es": "Pausar o usar otra parte de la app"
+   },
+   "words": "detener parar minimizar bajar salir interrumpir stop minimize"
+  },
+  {
+   "group": "entreno",
+   "id": "libre",
+   "place": {
+    "en": "Train › Start without a routine",
+    "es": "Entrenar › Empezar sin rutina"
+   },
+   "steps": [
+    {
+     "en": "Tap “Start without a routine”.",
+     "es": "Toca «Empezar sin rutina»."
+    },
+    {
+     "en": "Add exercises as you go. Save it at the end.",
+     "es": "Agrega ejercicios al ir. Al final la guardas."
+    }
+   ],
+   "title": {
+    "en": "Train without a routine",
+    "es": "Entrenar sin rutina"
+   },
+   "words": "improvisar libre vacia sin plan freestyle empty"
+  },
+  {
+   "group": "descanso",
+   "id": "cuantodescanso",
+   "note": {
+    "en": "Also while you train: tap ··· and “Rest”.",
+    "es": "También entrenando: toca ··· y «Descanso»."
+   },
+   "place": {
+    "en": "You › Settings › your next set",
+    "es": "Tú › Ajustes › tu próxima serie"
+   },
+   "steps": [
+    {
+     "en": "On Automatic it depends on your set: from 1 minute to 3:30.",
+     "es": "En Automático depende de tu serie: de 1 minuto a 3:30."
+    },
+    {
+     "en": "Choose one set, one exercise or all of them.",
+     "es": "Escoge si vale para una serie, un ejercicio o todos."
+    }
+   ],
+   "title": {
+    "en": "Change how long I rest",
+    "es": "Cambiar cuánto descanso"
+   },
+   "words": "tiempo fijo automatico 90 segundos minutos rest time default"
+  },
+  {
+   "group": "descanso",
+   "id": "pulso",
+   "note": {
+    "en": "Warm-ups wait 0:30 at the least; heavy sets, up to 4:00. Without a heart rate, it goes by time.",
+    "es": "En calentamiento el mínimo es 0:30; en series pesadas esperas hasta 4:00. Sin pulso, cuenta el tiempo."
+   },
+   "place": {
+    "en": "You › Settings › your next set",
+    "es": "Tú › Ajustes › tu próxima serie"
+   },
+   "steps": [
+    {
+     "en": "With Apple Watch, choose “Heart rate” in Rest.",
+     "es": "Con Apple Watch, escoge «Pulso» en Descanso."
+    },
+    {
+     "en": "You go when it drops, 2:00 at the least. If it doesn’t, you go at 3:30.",
+     "es": "Sigues cuando baja, con mínimo de 2:00. Si no baja, sigues a los 3:30."
+    }
+   ],
+   "title": {
+    "en": "Rest by heart rate",
+    "es": "Descansar según mi pulso"
+   },
+   "words": "frecuencia cardiaca latidos corazon lpm bpm recovery"
+  },
+  {
+   "group": "descanso",
+   "id": "sinlimite",
+   "place": {
+    "en": "You › Settings › your next set",
+    "es": "Tú › Ajustes › tu próxima serie"
+   },
+   "steps": [
+    {
+     "en": "In Rest, choose “Manual”.",
+     "es": "En Descanso, escoge «Manual»."
+    },
+    {
+     "en": "It counts up and won’t alert you.",
+     "es": "Cuenta hacia arriba y no te avisa."
+    }
+   ],
+   "title": {
+    "en": "Rest with no limit",
+    "es": "Descansar sin límite"
+   },
+   "words": "manual sin timer cuando quiera no avisar unlimited"
+  },
+  {
+   "group": "descanso",
+   "id": "aviso",
+   "place": {
+    "en": "You › Settings › your next set",
+    "es": "Tú › Ajustes › tu próxima serie"
+   },
+   "steps": [
+    {
+     "en": "Lock your iPhone: your rest is still there.",
+     "es": "Bloquea el iPhone: el descanso sigue ahí."
+    },
+    {
+     "en": "It alerts you at the end. Choose how in Settings, under “When it ends”.",
+     "es": "Al acabar te avisa. Escoge cómo en Ajustes, en «Al terminar»."
+    }
+   ],
+   "title": {
+    "en": "Get an alert when it ends",
+    "es": "Que me avise cuando acabe"
+   },
+   "words": "notificacion sonido vibracion alarma bloqueado notification sound"
+  },
+  {
+   "group": "plan",
+   "id": "nopuedo",
+   "place": {
+    "en": "Train › Change",
+    "es": "Entrenar › Cambiar"
+   },
+   "steps": [
+    {
+     "en": "Tap “Change” on today’s workout.",
+     "es": "Toca «Cambiar» en lo de hoy."
+    },
+    {
+     "en": "“Move it to another day”, then tap the day.",
+     "es": "«Pasarla a otro día» y toca el día."
+    }
+   ],
+   "title": {
+    "en": "I can’t train today",
+    "es": "Hoy no puedo entrenar"
+   },
+   "words": "mover dia pasar otro dia cambiar fecha descansar reschedule move"
+  },
+  {
+   "group": "plan",
+   "id": "pocotiempo",
+   "place": {
+    "en": "Train › Change",
+    "es": "Entrenar › Cambiar"
+   },
+   "steps": [
+    {
+     "en": "Tap “Change”, then “With less time or equipment”.",
+     "es": "Toca «Cambiar» y «Con menos tiempo o equipo»."
+    },
+    {
+     "en": "Pick your minutes or what you have. The main work stays.",
+     "es": "Escoge tus minutos o lo que tienes. Se queda lo principal."
+    }
+   ],
+   "title": {
+    "en": "I’m short on time or equipment",
+    "es": "Tengo poco tiempo o menos equipo"
+   },
+   "words": "corto rapido minutos menos equipo acortar mancuernas banco shorter quick"
+  },
+  {
+   "group": "plan",
+   "id": "crear",
+   "place": {
+    "en": "Train › Routines",
+    "es": "Entrenar › Rutinas"
+   },
+   "steps": [
+    {
+     "en": "In Routines tap “Create routine” and name it.",
+     "es": "En Rutinas toca «Crear rutina» y ponle nombre."
+    },
+    {
+     "en": "Add exercises. Curlift works out the minutes.",
+     "es": "Agrega ejercicios. Curlift calcula los minutos."
+    }
+   ],
+   "title": {
+    "en": "Create my routine",
+    "es": "Crear mi rutina"
+   },
+   "words": "nueva armar hacer rutina agregar ejercicios new build"
+  },
+  {
+   "group": "plan",
+   "id": "cambiar",
+   "place": {
+    "en": "Train › Routines › a routine",
+    "es": "Entrenar › Rutinas › una rutina"
+   },
+   "steps": [
+    {
+     "en": "Open the routine and tap “Edit”.",
+     "es": "Abre la rutina y toca «Editar»."
+    },
+    {
+     "en": "Drag to reorder; tap to change sets.",
+     "es": "Arrastra para ordenar; toca para cambiar series."
+    }
+   ],
+   "title": {
+    "en": "Change a routine",
+    "es": "Cambiar una rutina"
+   },
+   "words": "editar series ejercicios quitar modificar edit sets duplicar borrar"
+  },
+  {
+   "group": "plan",
+   "id": "dias",
+   "place": {
+    "en": "Train › Routines › a routine",
+    "es": "Entrenar › Rutinas › una rutina"
+   },
+   "steps": [
+    {
+     "en": "Open your routine and tap its days.",
+     "es": "Abre tu rutina y toca sus días."
+    },
+    {
+     "en": "If the day belonged to another, it moves here.",
+     "es": "Si el día era de otra, pasa a esta."
+    }
+   ],
+   "title": {
+    "en": "Pick my training days",
+    "es": "Elegir qué días me toca"
+   },
+   "words": "semana calendario lunes programar horario schedule weekdays"
+  },
+  {
+   "group": "plan",
+   "id": "notarutina",
+   "needs": "libraryPrograms",
+   "place": {
+    "en": "Train › Routines › a routine",
+    "es": "Entrenar › Rutinas › una rutina"
+   },
+   "steps": [
+    {
+     "en": "Open a routine and tap “Add a note of your own”.",
+     "es": "Abre una rutina y toca «Agregar una nota tuya»."
+    },
+    {
+     "en": "It stays with the routine. Only you see it.",
+     "es": "Se queda con la rutina. Solo tú la ves."
+    }
+   ],
+   "title": {
+    "en": "Add a note to my routine",
+    "es": "Ponerle una nota a mi rutina"
+   },
+   "words": "apuntar recordar escribir por que esta hecha asi note remember"
+  },
+  {
+   "group": "plan",
+   "id": "comosube",
+   "place": {
+    "en": "Train › Routines › a routine › Edit",
+    "es": "Entrenar › Rutinas › una rutina › Editar"
+   },
+   "steps": [
+    {
+     "en": "In a routine exercise, open “How it progresses”.",
+     "es": "En un ejercicio de tu rutina, abre «Cómo sube»."
+    },
+    {
+     "en": "Pick one of five rules; Curlift does the math.",
+     "es": "Tú eliges entre cinco reglas; Curlift hace la cuenta."
+    }
+   ],
+   "title": {
+    "en": "Choose how the weight goes up",
+    "es": "Escoger cómo sube el peso"
+   },
+   "words": "progresion regla lineal doble rir incremento 531 training max progression"
+  },
+  {
+   "group": "plan",
+   "id": "programas",
+   "needs": "libraryPrograms",
+   "place": {
+    "en": "Library › Programs",
+    "es": "Biblioteca › Programas"
+   },
+   "steps": [
+    {
+     "en": "Open Library and filter by what you need.",
+     "es": "Abre Biblioteca y filtra por lo que necesitas."
+    },
+    {
+     "en": "Each one says why it works. Tap “Start this program”.",
+     "es": "Cada uno dice por qué funciona. Toca «Empezar este programa»."
+    }
+   ],
+   "title": {
+    "en": "Follow a program",
+    "es": "Seguir un programa"
+   },
+   "words": "35 programas plan semanas fuerza musculo principiante casa explorar beginner estudios ciencia"
+  },
+  {
+   "group": "plan",
+   "id": "cambiarprog",
+   "needs": "libraryPrograms",
+   "place": {
+    "en": "Train › Change",
+    "es": "Entrenar › Cambiar"
+   },
+   "steps": [
+    {
+     "en": "Tap “Change” on today’s workout, then “Switch programs”. Swipe to compare.",
+     "es": "Toca «Cambiar» en lo de hoy y «Cambiar de programa». Compáralos deslizando."
+    },
+    {
+     "en": "Open one and tap “Switch to this program”. Your history stays.",
+     "es": "Abre uno y toca «Cambiar a este programa». Tu historial se queda."
+    }
+   ],
+   "title": {
+    "en": "Switch programs",
+    "es": "Cambiar de programa"
+   },
+   "words": "otro programa dejar empezar nuevo switch another"
+  },
+  {
+   "group": "plan",
+   "id": "pausarprog",
+   "place": {
+    "en": "You › Program",
+    "es": "Tú › Programa"
+   },
+   "steps": [
+    {
+     "en": "Open your program, tap ··· and “Pause the program”.",
+     "es": "Abre tu programa, toca ··· y «Pausar el programa»."
+    },
+    {
+     "en": "If you leave it, your routines and history stay.",
+     "es": "Si lo dejas, tus rutinas y tu historial se quedan."
+    }
+   ],
+   "title": {
+    "en": "Pause or leave my program",
+    "es": "Pausar o dejar mi programa"
+   },
+   "words": "vacaciones detener cambiar cancelar abandonar vacation stop"
+  },
+  {
+   "group": "plan",
+   "id": "pasar",
+   "place": {
+    "en": "Train › Routines › a routine",
+    "es": "Entrenar › Rutinas › una rutina"
+   },
+   "steps": [
+    {
+     "en": "In the routine, tap ··· and “Send routine”.",
+     "es": "En la rutina, toca ··· y «Pasar la rutina»."
+    },
+    {
+     "en": "The other person opens it in their Curlift.",
+     "es": "La otra persona la abre en su Curlift."
+    }
+   ],
+   "title": {
+    "en": "Send my routine to someone",
+    "es": "Pasarle mi rutina a alguien"
+   },
+   "words": "compartir enviar amigo rutina share friend"
+  },
+  {
+   "group": "plan",
+   "id": "buscar",
+   "place": {
+    "en": "Library › Exercises",
+    "es": "Biblioteca › Ejercicios"
+   },
+   "steps": [
+    {
+     "en": "In Library, tap “Exercises”.",
+     "es": "En Biblioteca, toca «Ejercicios»."
+    },
+    {
+     "en": "Type part of the name, or filter by muscle and equipment.",
+     "es": "Escribe parte del nombre, o filtra por músculo y equipo."
+    }
+   ],
+   "title": {
+    "en": "Find an exercise",
+    "es": "Encontrar un ejercicio"
+   },
+   "words": "biblioteca musculo equipo lista library search filtro"
+  },
+  {
+   "group": "plan",
+   "id": "nuevoej",
+   "place": {
+    "en": "Library › Exercises › +",
+    "es": "Biblioteca › Ejercicios › +"
+   },
+   "steps": [
+    {
+     "en": "In Library, under “Exercises”, tap + and name it.",
+     "es": "En Biblioteca, en «Ejercicios», toca + y ponle nombre."
+    },
+    {
+     "en": "Say which muscle it works. The photo is optional.",
+     "es": "Di qué músculo trabaja. La foto es opcional."
+    }
+   ],
+   "title": {
+    "en": "Add an exercise that’s missing",
+    "es": "Agregar un ejercicio que no está"
+   },
+   "words": "crear propio personalizado foto custom new exercise"
+  },
+  {
+   "group": "progreso",
+   "id": "subiendo",
+   "place": {
+    "en": "Train › Your lifts",
+    "es": "Entrenar › Tus marcas"
+   },
+   "steps": [
+    {
+     "en": "Open “Your lifts”, then “Your strength”.",
+     "es": "Abre «Tus marcas» y luego «Tu fuerza»."
+    },
+    {
+     "en": "Hold your finger on the chart and slide to see each date.",
+     "es": "Mantén el dedo en la gráfica y desliza para ver cada fecha."
+    }
+   ],
+   "title": {
+    "en": "See if I’m improving",
+    "es": "Ver si estoy subiendo"
+   },
+   "words": "grafica fuerza evolucion 1rm avance chart strength"
+  },
+  {
+   "group": "progreso",
+   "id": "records",
+   "place": {
+    "en": "Train › Your lifts",
+    "es": "Entrenar › Tus marcas"
+   },
+   "steps": [
+    {
+     "en": "Open “Your lifts”, then “All your records”.",
+     "es": "Abre «Tus marcas» y «Todos tus récords»."
+    },
+    {
+     "en": "Each one shows what it was before. Tap it to see that session.",
+     "es": "Cada uno dice cuánto era antes. Tócalo y ves esa sesión."
+    }
+   ],
+   "title": {
+    "en": "See my records",
+    "es": "Ver mis récords"
+   },
+   "words": "marca mejor pr personal record trofeo best"
+  },
+  {
+   "group": "progreso",
+   "id": "historial",
+   "place": {
+    "en": "Train › History",
+    "es": "Entrenar › Historial"
+   },
+   "steps": [
+    {
+     "en": "Open “History” on your home and pick the month.",
+     "es": "Abre «Historial» en tu Inicio y escoge el mes."
+    },
+    {
+     "en": "Tap a session to see all its sets.",
+     "es": "Toca una sesión y ves todas sus series."
+    }
+   ],
+   "title": {
+    "en": "See what I did another day",
+    "es": "Ver lo que hice otro día"
+   },
+   "words": "calendario pasado sesiones anteriores history past"
+  },
+  {
+   "group": "progreso",
+   "id": "corregirpasado",
+   "place": {
+    "en": "Train › History › a session",
+    "es": "Entrenar › Historial › una sesión"
+   },
+   "steps": [
+    {
+     "en": "Open the session, tap ··· and “Edit”.",
+     "es": "Abre la sesión, toca ··· y «Editar»."
+    },
+    {
+     "en": "Change sets, exercises or time.",
+     "es": "Cambia series, ejercicios u hora."
+    }
+   ],
+   "title": {
+    "en": "Fix a past workout",
+    "es": "Corregir un entrenamiento pasado"
+   },
+   "words": "editar sesion hora peso borrar arreglar edit delete"
+  },
+  {
+   "group": "progreso",
+   "id": "olvide",
+   "place": {
+    "en": "Train › History › +",
+    "es": "Entrenar › Historial › +"
+   },
+   "steps": [
+    {
+     "en": "In History, tap + and pick the day and routine.",
+     "es": "En Historial, toca + y escoge día y rutina."
+    },
+    {
+     "en": "It copies last time. Then fix what changed.",
+     "es": "Copia lo de la última vez. Después corriges lo que cambió."
+    }
+   ],
+   "title": {
+    "en": "I forgot to log a day",
+    "es": "Se me olvidó anotar un día"
+   },
+   "words": "registrar pasado agregar sesion olvide forgot missed add"
+  },
+  {
+   "group": "progreso",
+   "id": "metas",
+   "place": {
+    "en": "Train › Your week",
+    "es": "Entrenar › Tu semana"
+   },
+   "steps": [
+    {
+     "en": "Hit your week and your streak grows.",
+     "es": "Cumple tu semana y tu racha sube."
+    },
+    {
+     "en": "Tap “Your week”, then “Your goal” to change it.",
+     "es": "Toca «Tu semana» y «Tu meta» para cambiarla."
+    }
+   ],
+   "title": {
+    "en": "Set my weekly goal",
+    "es": "Poner mi meta de la semana"
+   },
+   "words": "racha objetivo dias minutos constancia streak goal"
+  },
+  {
+   "group": "progreso",
+   "id": "estancado",
+   "place": {
+    "en": "Train",
+    "es": "Entrenar"
+   },
+   "steps": [
+    {
+     "en": "Curlift notices and tells you next to “Routines”.",
+     "es": "Curlift lo nota y te lo dice junto a «Rutinas»."
+    },
+    {
+     "en": "Tap “Start light week”: your weights drop for seven days.",
+     "es": "Toca «Empezar semana ligera»: tus pesos bajan siete días."
+    }
+   ],
+   "title": {
+    "en": "I’ve been stuck for weeks",
+    "es": "Llevo semanas sin subir"
+   },
+   "words": "estancado descarga semana ligera deload plateau"
+  },
+  {
+   "group": "progreso",
+   "id": "mipeso",
+   "place": {
+    "en": "Train › Your weight",
+    "es": "Entrenar › Tu peso"
+   },
+   "steps": [
+    {
+     "en": "Open “Your weight” and tap “Log weight”.",
+     "es": "Abre «Tu peso» y toca «Anotar peso»."
+    },
+    {
+     "en": "With Apple Health, it comes in by itself.",
+     "es": "Con Apple Salud, llega solo."
+    }
+   ],
+   "title": {
+    "en": "Log my body weight",
+    "es": "Anotar cuánto peso"
+   },
+   "words": "peso corporal bascula cuerpo kilos scale weight"
+  },
+  {
+   "group": "progreso",
+   "id": "compartir",
+   "place": {
+    "en": "Train › History › a session",
+    "es": "Entrenar › Historial › una sesión"
+   },
+   "steps": [
+    {
+     "en": "Open a session, tap ··· and “Share”.",
+     "es": "Abre una sesión, toca ··· y «Compartir»."
+    },
+    {
+     "en": "It goes out as an image or as text.",
+     "es": "Sale como imagen o como texto."
+    }
+   ],
+   "title": {
+    "en": "Share my workout",
+    "es": "Compartir mi entrenamiento"
+   },
+   "words": "imagen foto historia instagram texto image story"
+  },
+  {
+   "group": "reloj",
+   "id": "reloj",
+   "place": {
+    "en": "Curlift on your Apple Watch",
+    "es": "Curlift en tu Apple Watch"
+   },
+   "steps": [
+    {
+     "en": "Tap “Start” on your watch; your iPhone follows.",
+     "es": "Toca «Empezar» en el reloj; tu iPhone lo sigue."
+    },
+    {
+     "en": "“Done” logs your set and starts your rest.",
+     "es": "«Hecha» marca tu serie y empieza el descanso."
+    }
+   ],
+   "title": {
+    "en": "Train from my watch",
+    "es": "Entrenar desde el reloj"
+   },
+   "words": "apple watch muñeca empezar wrist start"
+  },
+  {
+   "group": "reloj",
+   "id": "corona",
+   "place": {
+    "en": "Curlift on your Apple Watch",
+    "es": "Curlift en tu Apple Watch"
+   },
+   "steps": [
+    {
+     "en": "On your set, turn the crown.",
+     "es": "En tu serie, gira la corona."
+    },
+    {
+     "en": "Tap “Done” and it saves the weight you see.",
+     "es": "Al tocar «Hecha» se guarda el peso que ves."
+    }
+   ],
+   "title": {
+    "en": "Change weight with the crown",
+    "es": "Cambiar el peso con la corona"
+   },
+   "words": "girar rueda digital crown turn"
+  },
+  {
+   "group": "reloj",
+   "id": "contar",
+   "note": {
+    "en": "It can’t count every exercise: see which in “What it counts and what it doesn’t”.",
+    "es": "No cuenta todos los ejercicios: en «Qué cuenta y qué no» ves cuáles."
+   },
+   "place": {
+    "en": "You › Settings › Apple Watch",
+    "es": "Tú › Ajustes › Apple Watch"
+   },
+   "steps": [
+    {
+     "en": "In Settings, open “Apple Watch” and turn on “Count reps”.",
+     "es": "En Ajustes, abre «Apple Watch» y prende «Contar reps»."
+    },
+    {
+     "en": "First it compares quietly. Once it’s right, it tells you its count.",
+     "es": "Primero compara callado. Cuando acierta, te dice cuántas contó."
+    }
+   ],
+   "title": {
+    "en": "Let my watch count reps",
+    "es": "Que el reloj cuente mis reps"
+   },
+   "words": "contador automatico repeticiones count automatic"
+  },
+  {
+   "group": "reloj",
+   "id": "siniphone",
+   "place": {
+    "en": "Curlift on your Apple Watch",
+    "es": "Curlift en tu Apple Watch"
+   },
+   "steps": [
+    {
+     "en": "Leave your iPhone in the locker and keep going.",
+     "es": "Deja el iPhone en el casillero y sigue."
+    },
+    {
+     "en": "When you’re back, your sets go to the iPhone.",
+     "es": "Al volver, tus series pasan solas al iPhone."
+    }
+   ],
+   "title": {
+    "en": "Train away from my iPhone",
+    "es": "Entrenar sin el iPhone cerca"
+   },
+   "words": "casillero lejos sin telefono locker offline"
+  },
+  {
+   "group": "datos",
+   "id": "salud",
+   "place": {
+    "en": "You › Settings › Apple Health",
+    "es": "Tú › Ajustes › Apple Salud"
+   },
+   "steps": [
+    {
+     "en": "In Settings, open “Apple Health” and tap “Connect”.",
+     "es": "En Ajustes, abre «Apple Salud» y toca «Conectar»."
+    },
+    {
+     "en": "Can’t see your heart rate or calories? In Health go to your profile, Apps, Curlift.",
+     "es": "¿No ves tu pulso o tus calorías? En Salud ve a tu perfil, Apps, Curlift."
+    }
+   ],
+   "title": {
+    "en": "Connect Apple Health",
+    "es": "Conectar Apple Salud"
+   },
+   "words": "health permisos calorias pulso anillos permissions rings"
+  },
+  {
+   "group": "datos",
+   "id": "traer",
+   "place": {
+    "en": "Train › Routines › Import plan",
+    "es": "Entrenar › Rutinas › Importar plan"
+   },
+   "steps": [
+    {
+     "en": "Export your file from Strong or Hevy and pick it here.",
+     "es": "Saca tu archivo de Strong o Hevy y elígelo aquí."
+    },
+    {
+     "en": "You review it before saving.",
+     "es": "Lo revisas antes de guardar."
+    }
+   ],
+   "title": {
+    "en": "Bring my history from another app",
+    "es": "Traer mi historial de otra app"
+   },
+   "words": "importar strong hevy csv migrar cambiar import"
+  },
+  {
+   "group": "datos",
+   "id": "respaldo",
+   "note": {
+    "en": "Restoring replaces what’s on that iPhone.",
+    "es": "Restaurar reemplaza lo que haya en ese iPhone."
+   },
+   "place": {
+    "en": "You › Settings › Backup",
+    "es": "Tú › Ajustes › Respaldo"
+   },
+   "steps": [
+    {
+     "en": "Create a backup and save it in Files.",
+     "es": "Crea un respaldo y guárdalo en Archivos."
+    },
+    {
+     "en": "On the new one, pick it and tap “Restore this backup”.",
+     "es": "En el nuevo, elígelo y toca «Restaurar este respaldo»."
+    }
+   ],
+   "title": {
+    "en": "Switch iPhones without losing anything",
+    "es": "Cambiar de iPhone sin perder nada"
+   },
+   "words": "respaldo copia backup restaurar telefono celular nuevo guardar perder icloud restore"
+  },
+  {
+   "group": "datos",
+   "id": "exportar",
+   "note": {
+    "en": "Your workouts are saved on your iPhone.",
+    "es": "Tus entrenamientos se guardan en tu iPhone."
+   },
+   "place": {
+    "en": "You › Settings › Export",
+    "es": "Tú › Ajustes › Exportar"
+   },
+   "steps": [
+    {
+     "en": "In Settings, tap “Export”.",
+     "es": "En Ajustes, toca «Exportar»."
+    },
+    {
+     "en": "You get a CSV that opens in Excel or Numbers.",
+     "es": "Sale un CSV que abre en Excel o Numbers."
+    }
+   ],
+   "title": {
+    "en": "Export my sets to a spreadsheet",
+    "es": "Sacar mis series a una hoja"
+   },
+   "words": "csv excel exportar descargar numbers download donde se guardan mis datos where"
+  },
+  {
+   "group": "datos",
+   "id": "gimnasio",
+   "place": {
+    "en": "You › Gyms and plates",
+    "es": "Tú › Gimnasios y discos"
+   },
+   "steps": [
+    {
+     "en": "Turn off the plates you don’t have.",
+     "es": "Apaga los discos que no hay."
+    },
+    {
+     "en": "Curlift rounds to a weight you can load.",
+     "es": "Curlift redondea tu peso a lo que sí puedes armar."
+    }
+   ],
+   "title": {
+    "en": "Tell it which plates my gym has",
+    "es": "Decirle qué discos hay en mi gimnasio"
+   },
+   "words": "placas barra mancuernas equipo redondear plates gym"
+  },
+  {
+   "group": "datos",
+   "id": "libras",
+   "place": {
+    "en": "You › Settings › your next set",
+    "es": "Tú › Ajustes › tu próxima serie"
+   },
+   "steps": [
+    {
+     "en": "In Settings, tap the weight of your next set.",
+     "es": "En Ajustes, toca el peso de tu próxima serie."
+    },
+    {
+     "en": "Choose kilograms or pounds. Your history stays.",
+     "es": "Escoge kilos o libras. Tu historial se conserva."
+    }
+   ],
+   "title": {
+    "en": "See weights in pounds or kilos",
+    "es": "Ver los pesos en libras o kilos"
+   },
+   "words": "unidades lb kg units"
+  },
+  {
+   "group": "datos",
+   "id": "avisos",
+   "place": {
+    "en": "You › Settings",
+    "es": "Tú › Ajustes"
+   },
+   "steps": [
+    {
+     "en": "In Settings, tap “Screen” or “When it ends” on your next set.",
+     "es": "En Ajustes, toca «Pantalla» o «Al terminar» en tu próxima serie."
+    },
+    {
+     "en": "Further down is the reminder, only on your training days.",
+     "es": "Más abajo está el recordatorio, solo los días que te toca."
+    }
+   ],
+   "title": {
+    "en": "Sound, screen and reminder",
+    "es": "Sonido, pantalla y recordatorio"
+   },
+   "words": "avisos vibracion silencio bloquear encendida reminder vibration keep on"
+  },
+  {
+   "group": "datos",
+   "id": "borrar",
+   "place": {
+    "en": "You › Settings",
+    "es": "Tú › Ajustes"
+   },
+   "steps": [
+    {
+     "en": "First make a backup, in case you change your mind.",
+     "es": "Antes, haz un respaldo por si cambias de idea."
+    },
+    {
+     "en": "At the very bottom of Settings. It asks before deleting.",
+     "es": "Hasta abajo de Ajustes. Te pregunta antes de borrar."
+    }
+   ],
+   "title": {
+    "en": "Delete all my data",
+    "es": "Borrar todos mis datos"
+   },
+   "words": "eliminar cuenta privacidad reiniciar erase privacy reset"
+  },
+  {
+   "group": "ia",
+   "id": "planai",
+   "place": {
+    "en": "Train › Routines › Import plan",
+    "es": "Entrenar › Rutinas › Importar plan"
+   },
+   "steps": [
+    {
+     "en": "Copy the instructions, paste them in your AI and return.",
+     "es": "Copia las instrucciones, pégalas en tu IA y vuelve."
+    },
+    {
+     "en": "Curlift reads it and asks about what’s unclear.",
+     "es": "Curlift lee el plan y te pregunta lo que no esté claro."
+    }
+   ],
+   "title": {
+    "en": "Bring a plan an AI made for me",
+    "es": "Traer un plan que me hizo una IA"
+   },
+   "words": "chatgpt claude gemini importar entrenador pegar paste coach"
+  },
+  {
+   "group": "ia",
+   "id": "preguntale",
+   "place": {
+    "en": "You › Your assistant",
+    "es": "Tú › Tu asistente"
+   },
+   "steps": [
+    {
+     "en": "In Your assistant, tap “Ask” and type.",
+     "es": "En Tu asistente, toca «Pregúntale» y escribe."
+    },
+    {
+     "en": "Big changes wait for your yes and can be undone.",
+     "es": "Los cambios grandes esperan tu sí y se deshacen."
+    }
+   ],
+   "title": {
+    "en": "Ask Curlift for a change",
+    "es": "Pedirle un cambio a Curlift"
+   },
+   "words": "asistente chat preguntar modelo inteligencia artificial assistant"
+  },
+  {
+   "group": "ia",
+   "id": "claude",
+   "needs": "assistants",
+   "note": {
+    "en": "Claude, on any plan. ChatGPT, only on Business, Enterprise or Edu. The names you wrote are sent; Health, notes and photos are not.",
+    "es": "Claude, con cualquier plan. ChatGPT, solo con Business, Enterprise o Edu. Salen los nombres que escribiste; Salud, notas y fotos, no."
+   },
+   "place": {
+    "en": "You › Settings › Claude and ChatGPT",
+    "es": "Tú › Ajustes › Claude y ChatGPT"
+   },
+   "steps": [
+    {
+     "en": "Open “Claude and ChatGPT”, copy the address and paste it in yours. You choose what it can see.",
+     "es": "Abre «Claude y ChatGPT», copia la dirección y pégala en el tuyo. Escoges qué puede ver."
+    },
+    {
+     "en": "What it suggests waits for your yes in “To review”, in Your assistant.",
+     "es": "Lo que propone espera tu sí en «Por revisar», en Tu asistente."
+    }
+   ],
+   "title": {
+    "en": "Connect Claude or ChatGPT",
+    "es": "Conectar Claude o ChatGPT"
+   },
+   "words": "mcp conector permisos vincular connector link plugin"
+  },
+  {
+   "group": "trucos",
+   "id": "teclado",
+   "place": {
+    "en": "Train › Start",
+    "es": "Entrenar › Empezar"
+   },
+   "steps": [
+    {
+     "en": "Keep your finger on the weight.",
+     "es": "Deja el dedo en el número del peso."
+    },
+    {
+     "en": "Type the exact weight.",
+     "es": "Escribe el peso exacto."
+    }
+   ],
+   "title": {
+    "en": "Hold the weight and type it",
+    "es": "Mantén el peso y escríbelo"
+   },
+   "words": "teclado numeros exacto keypad exact"
+  },
+  {
+   "group": "trucos",
+   "id": "deslizar",
+   "place": {
+    "en": "Train › Start",
+    "es": "Entrenar › Empezar"
+   },
+   "steps": [
+    {
+     "en": "Put your finger on the reps and go up or down.",
+     "es": "Pon el dedo en las reps y sube o baja."
+    }
+   ],
+   "title": {
+    "en": "Swipe the reps up",
+    "es": "Desliza las reps hacia arriba"
+   },
+   "words": "gesto repeticiones rapido gesture swipe"
+  },
+  {
+   "group": "trucos",
+   "id": "dobletoque",
+   "place": {
+    "en": "Curlift on your Apple Watch",
+    "es": "Curlift en tu Apple Watch"
+   },
+   "steps": [
+    {
+     "en": "Tap index and thumb twice: that’s “Done”.",
+     "es": "Junta índice y pulgar dos veces: es «Hecha»."
+    },
+    {
+     "en": "Needs an Apple Watch with double tap.",
+     "es": "Pide un Apple Watch con doble toque."
+    }
+   ],
+   "title": {
+    "en": "Log a set without touching your watch",
+    "es": "Marca tu serie sin tocar el reloj"
+   },
+   "words": "doble toque dedos gesto double tap fingers"
+  },
+  {
+   "group": "trucos",
+   "id": "siri",
+   "place": {
+    "en": "Siri or the Shortcuts app",
+    "es": "Siri o la app Atajos"
+   },
+   "steps": [
+    {
+     "en": "“Set done in Curlift” logs the one that’s up.",
+     "es": "«Serie hecha en Curlift» marca la que toca."
+    },
+    {
+     "en": "There are ten shortcuts: see them in Shortcuts.",
+     "es": "Hay diez atajos: míralos en la app Atajos."
+    }
+   ],
+   "title": {
+    "en": "Tell Siri",
+    "es": "Díselo a Siri"
+   },
+   "words": "voz atajos hablar manos libres voice shortcuts"
+  },
+  {
+   "group": "trucos",
+   "id": "widget",
+   "place": {
+    "en": "Home Screen or Control Center",
+    "es": "Pantalla de inicio o Centro de control"
+   },
+   "steps": [
+    {
+     "en": "Add the Curlift widget or control.",
+     "es": "Agrega el widget o el control de Curlift."
+    },
+    {
+     "en": "The Action button can log your set too.",
+     "es": "El botón Acción también puede marcar tu serie."
+    }
+   ],
+   "title": {
+    "en": "Start without opening the app",
+    "es": "Empieza sin abrir la app"
+   },
+   "words": "widget centro de control boton accion pantalla inicio action button"
+  },
+  {
+   "group": "trucos",
+   "id": "arrastradia",
+   "place": {
+    "en": "Train › your week",
+    "es": "Entrenar › tu semana"
+   },
+   "steps": [
+    {
+     "en": "Tap the date, then hold a day.",
+     "es": "Toca la fecha y mantén el dedo en un día."
+    },
+    {
+     "en": "Tap where it goes. If it’s taken, they swap.",
+     "es": "Toca a dónde va. Si ya había algo, se cambian."
+    }
+   ],
+   "title": {
+    "en": "Hold a day to move it",
+    "es": "Mantén un día para moverlo"
+   },
+   "words": "semana cambiar dia mover rapido week"
+  },
+  {
+   "group": "trucos",
+   "id": "superserie",
+   "place": {
+    "en": "Train › Start",
+    "es": "Entrenar › Empezar"
+   },
+   "steps": [
+    {
+     "en": "Tap ··· and “Superset with the next one”.",
+     "es": "Toca ··· y «Superserie con el siguiente»."
+    },
+    {
+     "en": "“Done” takes you to the other one right away.",
+     "es": "«Hecha» te pasa al otro sin esperar."
+    }
+   ],
+   "title": {
+    "en": "Two exercises, no rest",
+    "es": "Dos ejercicios sin descanso"
+   },
+   "words": "superserie unir juntar biserie superset pair"
+  },
+  {
+   "group": "trucos",
+   "id": "banca",
+   "place": {
+    "en": "In your session › Today’s plan",
+    "es": "En tu sesión › Plan de hoy"
+   },
+   "steps": [
+    {
+     "en": "In “Today’s plan”, turn on “Bench mode”.",
+     "es": "En «Plan de hoy», prende «Modo banca»."
+    }
+   ],
+   "title": {
+    "en": "Huge numbers you can read from afar",
+    "es": "Números enormes, para leer de lejos"
+   },
+   "words": "modo banca grande contraste letra bench mode big"
+  },
+  {
+   "group": "trucos",
+   "id": "discos",
+   "place": {
+    "en": "Train › Start",
+    "es": "Entrenar › Empezar"
+   },
+   "steps": [
+    {
+     "en": "With a barbell, your plates are drawn.",
+     "es": "Con barra, los discos salen dibujados."
+    },
+    {
+     "en": "Change the weight and they change too.",
+     "es": "Cambia el peso y cambian contigo."
+    }
+   ],
+   "title": {
+    "en": "See which plates go on each side",
+    "es": "Mira qué discos van de cada lado"
+   },
+   "words": "placas barra cuenta calcular plates calculator"
+  },
+  {
+   "group": "trucos",
+   "id": "calentar",
+   "place": {
+    "en": "You › Settings › your next set",
+    "es": "Tú › Ajustes › tu próxima serie"
+   },
+   "steps": [
+    {
+     "en": "In Settings, tap “Warm-up” and turn it on.",
+     "es": "En Ajustes, toca «Calentamiento» y préndelo."
+    },
+    {
+     "en": "It adds three sets before heavy barbell work.",
+     "es": "Agrega tres series antes de las pesadas con barra."
+    }
+   ],
+   "title": {
+    "en": "Have it build my warm-up",
+    "es": "Que arme mi calentamiento"
+   },
+   "words": "aproximacion calentar series ligeras warmup ramp"
+  },
+  {
+   "group": "trucos",
+   "id": "repetir",
+   "place": {
+    "en": "Train › History › a session",
+    "es": "Entrenar › Historial › una sesión"
+   },
+   "steps": [
+    {
+     "en": "In History, open the session and tap ···.",
+     "es": "En Historial, abre la sesión y toca ···."
+    },
+    {
+     "en": "“Repeat this session” starts it today.",
+     "es": "«Repetir esta sesión» la empieza hoy."
+    }
+   ],
+   "title": {
+    "en": "Repeat a workout you liked",
+    "es": "Repite un entrenamiento que te gustó"
+   },
+   "words": "otra vez copiar sesion mismo again same"
+  },
+  {
+   "group": "trucos",
+   "id": "guardarlibre",
+   "place": {
+    "en": "When you finish your session",
+    "es": "Al terminar tu sesión"
+   },
+   "steps": [
+    {
+     "en": "After a free session, tap “Save as routine”.",
+     "es": "Al terminar sin rutina, toca «Guardar como rutina»."
+    }
+   ],
+   "title": {
+    "en": "Turn today into a routine",
+    "es": "Convierte lo de hoy en rutina"
+   },
+   "words": "guardar como rutina libre plantilla template save"
+  },
+  {
+   "group": "trucos",
+   "id": "movilidad",
+   "place": {
+    "en": "Train, on a rest day",
+    "es": "Entrenar, en un día de descanso"
+   },
+   "steps": [
+    {
+     "en": "On a rest day, tap “Mobility 10 min”.",
+     "es": "En un día de descanso, toca «Movilidad 10 min»."
+    },
+    {
+     "en": "Five guided moves, no equipment.",
+     "es": "Son cinco movimientos guiados, sin equipo."
+    }
+   ],
+   "title": {
+    "en": "Ten minutes for a rest day",
+    "es": "Diez minutos para un día de descanso"
+   },
+   "words": "movilidad estirar mobility stretch rest day"
+  }
+ ]
+}

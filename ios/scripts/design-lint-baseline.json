@@ -1,0 +1,10 @@
+{
+  "_comentario": "Deuda del sistema de diseño por archivo y regla. Solo puede bajar. Se regenera con python3 ios/scripts/design-lint.py --update.",
+  "total": 8,
+  "archivos": {
+    "Cenit/Features/Entrenar/RoutineEditorView.swift": {"boton-a-secas": 1},
+    "Cenit/Features/Hoy/HoyBodySheet.swift": {"movimiento-sin-respaldo": 2},
+    "Cenit/Features/Hoy/HoyBodyTile.swift": {"movimiento-sin-respaldo": 4},
+    "Cenit/Features/NuevoEjercicio/ExerciseFormView.swift": {"boton-a-secas": 1}
+  }
+}
