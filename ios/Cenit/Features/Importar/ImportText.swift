@@ -133,7 +133,7 @@ enum ImportText {
     static func progressionName(_ exercise: ImportedExercise, loadStep: Double) -> String {
         let rule = exercise.progressionRule(defaultIncrement: loadStep)
         switch exercise.progression?.kind {
-        case .percentage: return String(localized: "5/3/1 (por ahora, \(ruleName(rule)))")
+        case .percentage: return String(localized: "Porcentajes (por ahora, \(ruleName(rule)))")
         case .reserve: return String(localized: "Por reserva (por ahora, \(ruleName(rule)))")
         case .unknown: return String(localized: "\(ruleName(rule)), para confirmar")
         default: return ruleName(rule)
@@ -146,7 +146,7 @@ enum ImportText {
         case .doubleProgression(let minReps, let maxReps, let increment):
             minReps == maxReps ? String(localized: "Doble progresión · \(MassText.increment(increment))", comment: "Con su incremento: +2.5 kg")
                 : String(localized: "Doble progresión · \(minReps) a \(maxReps)")
-        case .percentOfTrainingMax: String(localized: "5/3/1 · % del Training Max")
+        case .percentOfTrainingMax: String(localized: "% del Training Max")
         case .reserve(_, let targetRIR, _): String(localized: "Por reserva · RIR \(CenitFormat.number(targetRIR))")
         }
     }
@@ -201,6 +201,8 @@ enum ImportText {
         case .consentRequired: String(localized: "Para leerlo con tu proveedor, primero da permiso de enviar el texto.")
         case .notConfigured: String(localized: "Tu proveedor de IA todavía no está conectado.")
         case .provider(let problem): provider(problem)
+        case .missingWeightUnit: String(localized: "Algunos pesos no indican la unidad. ¿En cuál los exportaste?")
+        case .emptyCSV: String(localized: "Este archivo no contiene sesiones ni rutinas que se puedan importar.")
         case .unknownCSV: String(localized: "Este archivo no parece un CSV de Strong o Hevy.")
         }
     }
@@ -208,13 +210,13 @@ enum ImportText {
     /// Lo que salió mal con el proveedor externo.
     static func provider(_ problem: ProviderProblem) -> String {
         switch problem {
-        case .invalidKey: String(localized: "Tu proveedor no aceptó la clave. Revísala en Tú → Tu asistente.")
+        case .invalidKey: String(localized: "Tu proveedor no aceptó la clave. Revísala en Ajustes → Tu asistente.")
         case .noCredit: String(localized: "Tu cuenta del proveedor no tiene saldo.")
         case .offline: String(localized: "No hay conexión con tu proveedor. Revisa tu internet.")
         case .rateLimited: String(localized: "Tu proveedor pide esperar un poco. Intenta en un minuto.")
         case .timeout: String(localized: "Tu proveedor tardó demasiado en contestar.")
         case .unavailable: String(localized: "Tu proveedor tiene problemas. Intenta más tarde.")
-        case .rejected: String(localized: "Tu proveedor rechazó la petición. Revisa el modelo en Tú → Tu asistente.")
+        case .rejected: String(localized: "Tu proveedor rechazó la petición. Revisa el modelo en Ajustes → Tu asistente.")
         }
     }
 

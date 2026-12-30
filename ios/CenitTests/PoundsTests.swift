@@ -236,9 +236,9 @@ struct PoundsAppTests {
         let strings = try #require(json["strings"] as? [String: [String: Any]])
         let keys = ["%@ en 3 meses", "%@ en 6 meses", "%@ desde el principio", "Sigue el drop a %@, sin descanso",
                     "%@ · tu 1RM estimado", "pico %lld · %@ levantadas", "Lineal · %@", "Doble progresión · %@",
-                    "5/3/1 · %@ por ciclo", "Lineal · %@ si te sobran reps", "%@ extra", "%@ hoy", "%@ → %@",
+                    "Porcentajes · %@ por ciclo", "Lineal · %@ si te sobran reps", "%@ extra", "%@ hoy", "%@ → %@",
                     "%@: de %@ a %@ en %lld semanas, %@. Estimado con tus números.", "Discos en",
-                    "Cambiarla pone los discos, las barras y las mancuernas de siempre en esa unidad.",
+                    "Al cambiar, se usa el equipo estándar de la nueva unidad.",
                     "Peso de tu mejor serie en cada sesión. La fuerza estimada (1RM) es de %@.",
                     "Peso de tu mejor serie en cada sesión. La fuerza estimada (1RM) va de %@ a %@ en el mismo periodo."]
         for key in keys {
@@ -248,6 +248,8 @@ struct PoundsAppTests {
         let fixed = strings.keys.filter { $0.range(of: #"(^|[^a-z])kg([^a-z]|$)"#, options: .regularExpression) != nil }
             // La equivalencia que se enseña al elegir la unidad: ahí el ejemplo sí nombra las dos.
             .filter { !$0.hasPrefix("10 kg equivalen a unas 22 lb") }
+            // El nombre de la opción al importar un archivo que no dice su unidad (al lado de «Libras (lb)»).
+            .filter { $0 != "Kilogramos (kg)" }
         #expect(fixed.isEmpty, "Claves con kg fijo: \(fixed.sorted())")
     }
 }

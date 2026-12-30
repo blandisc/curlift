@@ -106,7 +106,9 @@ struct SessionWeightTests {
         let model = SessionModel(routine: routine, context: context, clock: TestClock(canvasToday))
         #expect(model.needsWeight)
         #expect(SessionText.primary(model: model) == String(localized: "Elige el peso"))
-        model.primaryAction()
+        var opened = false
+        SessionBar(model: model, onOpen: { opened = true }).miniBar.onDone()
+        #expect(opened)
         #expect(model.editor == .keypad)
         #expect(model.session.logs.isEmpty)
         // Tocarlo otra vez no cierra el teclado ni registra nada.
@@ -189,6 +191,11 @@ struct SessionWeightTests {
         let model = SessionModel(routine: routine, context: context, clock: TestClock(canvasToday))
         let plank = try #require(model.session.exercises.first { $0.exerciseID == "plank" })
         model.start(from: plank.id)
+        model.setWeight(47)
+        let preview = try #require(NextSet.live(model))
+        #expect(preview.seconds == 47)
+        #expect(preview.reps == nil)
+        #expect(preview.weight != 47)
         #expect(!model.needsWeight)
     }
 }

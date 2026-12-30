@@ -74,7 +74,7 @@ struct GuideWatch: GuidePiece {
             return .init(title: String(localized: "Hoy"), exercise: String(localized: "Empuje B"), number: "55", note: String(localized: "min"),
                          button: String(localized: "Empezar"), sets: 0, share: 0)
         case .set:
-            return .init(title: String(localized: "Serie \(min(done + 1, Self.sets)) de \(Self.sets)"), exercise: name, number: "\(GuideText.kilograms(weight)) kg",
+            return .init(title: String(localized: "Serie \(min(done + 1, Self.sets)) de \(Self.sets)"), exercise: name, number: GuideText.mass(weight),
                          note: "× \(reps)", button: String(localized: "Hecha"), sets: Self.sets, share: Double(done) / Double(Self.sets))
         case .rest:
             return .init(title: String(localized: "Descanso"), exercise: name, number: GuideText.clock(left),
@@ -224,7 +224,7 @@ struct GuideOutside: GuidePiece {
                     if isResting {
                         Text(verbatim: GuideText.clock(left)).cenitFont(.heroNumber).foregroundStyle(stage.tone.color).contentTransition(.numericText())
                     } else {
-                        Text(verbatim: "34 kg × 10").cenitFont(.heroNumber)
+                        Text(verbatim: "\(GuideText.mass(34)) × 10").cenitFont(.heroNumber)
                     }
                     Spacer()
                 }
@@ -239,7 +239,7 @@ struct GuideOutside: GuidePiece {
             .padding(CenitSpacing.cardPadding)
             .background(CenitFill(), in: RoundedRectangle(cornerRadius: CenitRadius.card, style: .continuous))
             if alerts {
-                GuideRow(Text("Descanso terminado"), detail: Text("Sigue la serie \(set): 34 × 10"), icon: "bell.fill")
+                GuideRow(Text("Descanso terminado"), detail: Text("Sigue la serie \(set): \(GuideText.number(34)) × 10"), icon: "bell.fill")
                     .padding(.horizontal, CenitSpacing.group)
                     .padding(.vertical, CenitSpacing.item)
                     .background(CenitFill(), in: RoundedRectangle(cornerRadius: CenitRadius.card, style: .continuous))
@@ -250,7 +250,7 @@ struct GuideOutside: GuidePiece {
 
     private static var phrases: [(ask: Text, answer: Text)] {
         [(Text("«Qué me toca hoy en Curlift»"), Text("Hoy toca Empuje B, 55 minutos.")),
-         (Text("«Serie hecha en Curlift»"), Text("Listo: 34 kilos por 10. Empieza tu descanso.")),
+         (Text("«Serie hecha en Curlift»"), Text("Listo: \(GuideText.mass(34)) por 10. Empieza tu descanso.")),
          (Text("«Mi semana en Curlift»"), Text("Llevas 2 entrenamientos de 4."))]
     }
 

@@ -127,8 +127,8 @@ struct ProgramDeckView: View {
         return VStack(alignment: .leading, spacing: CenitSpacing.group) {
             if activePrograms.first?.programID == program.id {
                 Text("Es el que sigues").cenitText(.supporting, weight: .semibold)
-            } else if program.id == pick?.recommended?.id, let reason = pick?.recommendationReason {
-                Text(verbatim: reason).cenitText(.supporting, weight: .semibold)
+            } else if program.id == pick?.recommended?.id, let reason = pick?.recommendationReason, !reason.isEmpty {
+                TrainingSummaryText(reason).cenitText(.supporting, weight: .semibold)
             }
             if let guide {
                 Text(verbatim: guide.audience.resolved(english: english)).cenitText(.bodyText)
@@ -163,19 +163,18 @@ struct ExploreData {
         let keys = Set(routines.map(\.key))
         let candidates = catalog.filter { $0.id != activeProgramID }
         let linked = candidates.map { program in (program, program.days.filter { $0.routineKey.map(keys.contains) ?? false }) }
-        let perWeek = Self.sessionsPerWeek(workouts: workouts, now: now)
+        let perWeek = daysPerWeek > 0 ? daysPerWeek : Self.sessionsPerWeek(workouts: workouts, now: now)
         if let best = linked.filter({ !$0.1.isEmpty }).max(by: { $0.1.count < $1.1.count }) {
             recommended = best.0
             let names = best.1.compactMap { day in routines.first { $0.key == day.routineKey }?.localizedName }
             recommendationReason = String(localized: "Para ti · usa tus rutinas \(names.formatted(.list(type: .and)))")
         } else if let goal, let best = Self.closest(candidates.filter { $0.goal == goal.programGoal }.nonEmpty ?? candidates,
-                                                     days: daysPerWeek > 0 ? daysPerWeek : perWeek) {
+                                                     days: max(1, perWeek)) {
             recommended = best
-            let days = daysPerWeek > 0 ? daysPerWeek : perWeek
-            recommendationReason = String(localized: "Para ti · entrenas \(days) días y buscas \(goal.sought)")
-        } else if let best = Self.closest(candidates, days: perWeek) {
+            recommendationReason = perWeek == 0 ? "" : String(localized: "Para ti · entrenas \(perWeek) días y buscas \(goal.sought)")
+        } else if let best = Self.closest(candidates, days: max(1, perWeek)) {
             recommended = best
-            recommendationReason = String(localized: "Para ti · entrenas \(perWeek) días a la semana")
+            recommendationReason = perWeek == 0 ? "" : String(localized: "Para ti · entrenas \(perWeek) días a la semana")
         } else {
             recommended = nil
             recommendationReason = ""
@@ -205,9 +204,9 @@ struct ExploreData {
     /// Sesiones por semana en las últimas cuatro semanas completas (redondeado).
     static func sessionsPerWeek(workouts: [Workout], now: Date) -> Int {
         guard let monday = WeekPlan.week(containing: now).first,
-              let start = WeekPlan.calendar.date(byAdding: .weekOfYear, value: -4, to: monday) else { return 3 }
+              let start = WeekPlan.calendar.date(byAdding: .weekOfYear, value: -4, to: monday) else { return 0 }
         let count = workouts.filter { $0.endedAt != nil && $0.startedAt >= start && $0.startedAt < monday }.count
-        return max(1, Int((Double(count) / 4).rounded()))
+        return Int((Double(count) / 4).rounded())
     }
 }
 

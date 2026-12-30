@@ -40,45 +40,85 @@ enum BodyWeightLog {
         entries(in: context).last { calendar.isDate($0.date, inSameDayAs: day) }
     }
 
+    /// El editor conserva sus objetos. Solo un guardado exitoso publica el peso y el perfil juntos.
+    private static func draft(in context: ModelContext) -> ModelContext? {
+        // El perfil puede haberse creado en esta misma pantalla.
+        if context.hasChanges {
+            let pending = context.insertedModelsArray + context.changedModelsArray + context.deletedModelsArray
+            if pending.contains(where: { $0 is UserProfile || $0 is BodyWeightEntry }),
+               !context.saveOrReport() { return nil }
+        }
+        return ModelContext(context.container)
+    }
+
+    private static func saveWeight(_ draft: ModelContext, in context: ModelContext, target: (any SaveTarget)?) -> Bool {
+        guard SaveProblems.current.saveDraft(target ?? draft, revert: { draft.rollback() }) else { return false }
+        // Actualiza también los objetos que ya tenía abiertos el editor antes de que se renueve la consulta.
+        _ = entries(in: context)
+        _ = try? context.fetch(FetchDescriptor<UserProfile>())
+        return true
+    }
+
     /// Anota tu peso de hoy (si ya habías anotado hoy, lo corrige) y lo deja como tu peso del perfil (las calorías de la
     /// sesión salen de ahí). Fuera del rango, nada.
     @discardableResult
     static func record(_ kilograms: Double, now: Date, in context: ModelContext,
                        calendar: Calendar = WeekPlan.calendar,
-                       health: (any HealthStoring)? = HealthServices.store) -> BodyWeightEntry? {
-        guard range.contains(kilograms) else { return nil }
+                       health: (any HealthStoring)? = HealthServices.store,
+                       target: (any SaveTarget)? = nil) -> BodyWeightEntry? {
+        guard range.contains(kilograms), let draft = draft(in: context) else { return nil }
         let entry: BodyWeightEntry
-        if let today = self.entry(on: now, in: context, calendar: calendar) {
+        if let today = self.entry(on: now, in: draft, calendar: calendar) {
             today.kilograms = kilograms
             today.date = now
             entry = today
         } else {
             entry = BodyWeightEntry(date: now, kilograms: kilograms)
-            context.insert(entry)
+            draft.insert(entry)
         }
-        UserProfile.current(in: context).bodyMassKilograms = kilograms
-        context.saveOrReport()
+        UserProfile.current(in: draft).bodyMassKilograms = kilograms
+        guard saveWeight(draft, in: context, target: target) else { return nil }
         sendToHealth(date: entry.date, kilograms: kilograms, health: health, calendar: calendar)
-        return entry
+        return context.model(for: entry.persistentModelID) as? BodyWeightEntry
     }
 
     /// Corrige una anotación (de cualquier día). En Salud se reemplaza la muestra de ese día.
+    @discardableResult
     static func correct(_ entry: BodyWeightEntry, to kilograms: Double, in context: ModelContext,
-                        health: (any HealthStoring)? = HealthServices.store) {
-        guard range.contains(kilograms) else { return }
-        entry.kilograms = kilograms
-        if entries(in: context).last === entry { UserProfile.current(in: context).bodyMassKilograms = kilograms }
-        context.saveOrReport()
+                        health: (any HealthStoring)? = HealthServices.store,
+                        target: (any SaveTarget)? = nil) -> Bool {
+        guard range.contains(kilograms), entry.modelContext === context, !entry.isDeleted,
+              let draft = draft(in: context) else { return false }
+        let weights = entries(in: draft)
+        guard let copy = weights.first(where: { $0.persistentModelID == entry.persistentModelID }) else { return false }
+        copy.kilograms = kilograms
+        if weights.last === copy { UserProfile.current(in: draft).bodyMassKilograms = kilograms }
+        guard saveWeight(draft, in: context, target: target) else { return false }
         sendToHealth(date: entry.date, kilograms: kilograms, health: health, calendar: WeekPlan.calendar)
+        return true
     }
 
     /// Quita una anotación tuya. En Salud se borra solo la muestra que guardó Cénit ese día (las de la báscula no se tocan).
-    static func delete(_ entry: BodyWeightEntry, in context: ModelContext, health: (any HealthStoring)? = HealthServices.store) {
-        let date = entry.date
-        context.delete(entry)
-        context.saveOrReport()
-        guard let health else { return }
-        Task { await BodyWeightHealth.remove(date: date, store: health) }
+    @discardableResult
+    static func delete(_ entry: BodyWeightEntry, in context: ModelContext,
+                       health: (any HealthStoring)? = HealthServices.store,
+                       target: (any SaveTarget)? = nil) -> Bool {
+        guard entry.modelContext === context, !entry.isDeleted,
+              let draft = draft(in: context) else { return false }
+        let weights = entries(in: draft)
+        guard let copy = weights.first(where: { $0.persistentModelID == entry.persistentModelID }) else { return false }
+        // Una edición independiente del perfil tiene prioridad sobre la última anotación.
+        if weights.last === copy {
+            guard let profiles = try? draft.fetch(FetchDescriptor<UserProfile>()) else { return false }
+            if let profile = profiles.first, profile.bodyMassKilograms == copy.kilograms {
+                profile.bodyMassKilograms = weights.dropLast().last?.kilograms
+            }
+        }
+        let date = copy.date
+        draft.delete(copy)
+        guard saveWeight(draft, in: context, target: target) else { return false }
+        if let health { Task { await BodyWeightHealth.remove(date: date, store: health) } }
+        return true
     }
 
     private static func sendToHealth(date: Date, kilograms: Double, health: (any HealthStoring)?, calendar: Calendar) {

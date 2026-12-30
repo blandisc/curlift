@@ -65,6 +65,64 @@ struct GoalsTests {
 @MainActor
 @Suite("Gimnasios y discos")
 struct GymTests {
+    @Test("Solo se avisa por el material que se perderá", arguments: MassUnit.allCases)
+    func equipmentAtRisk(_ unit: MassUnit) {
+        let gym = Gym(name: "Casa", setup: .standard(for: unit))
+        gym.hasWeightBelt = false
+        gym.bars = GymBar.defaults(unit)
+        #expect(GymDetailSheet.customEquipment(in: gym).isEmpty)
+        gym.bars.append(GymBar(kind: .ez, weight: 10))
+        #expect(GymDetailSheet.customEquipment(in: gym) == [String(localized: "Barras")])
+        gym.plates[0].pairs = 1
+        gym.dumbbellMaximum -= 1
+        gym.machineStep += 1
+        #expect(GymDetailSheet.customEquipment(in: gym) == [
+            String(localized: "Barras"), String(localized: "Discos"),
+            String(localized: "Mancuernas"), String(localized: "Incrementos de máquina")
+        ])
+        gym.apply(.standard(for: unit))
+        gym.plates[0].isAvailable = false
+        #expect(GymDetailSheet.customEquipment(in: gym) == [String(localized: "Discos")])
+        gym.apply(.standard(for: unit))
+        gym.dumbbellStep += 1
+        #expect(GymDetailSheet.customEquipment(in: gym) == [String(localized: "Mancuernas")])
+    }
+
+    @Test("El menú de pares muestra el peso y la cantidad actual")
+    func plateMenuCounts() {
+        var plate = GymPlate(weight: 25)
+        #expect(GymText.pairOption(plate, unit: .kilograms).hasSuffix(String(localized: "Alcanzan")))
+        plate.pairs = 1
+        #expect(GymText.pairOption(plate, unit: .pounds) == "\(MassText.native(25, unit: .pounds)) · \(GymText.pairs(1))")
+    }
+
+    @Test("Cambiar la unidad de los discos conserva la elección de lastre", arguments: [true, false])
+    func weightBeltSurvivesUnitChange(_ enabled: Bool) {
+        let gym = Gym(name: "Casa")
+        gym.hasWeightBelt = enabled
+        gym.machineStep = 10
+        GymDetailSheet.changeUnit(of: gym, to: .kilograms)
+        #expect(gym.machineStep == 10)
+        for unit in [MassUnit.pounds, .kilograms] {
+            GymDetailSheet.changeUnit(of: gym, to: unit)
+            #expect(gym.hasWeightBelt == enabled)
+            #expect(gym.unit == unit)
+            #expect(gym.machineStep == GymSetup.standard(for: unit).machineStep)
+        }
+    }
+
+    @Test("Una barra restaurada sin datos se puede ajustar y una eliminada no altera la siguiente")
+    func restoredBar() {
+        let gym = Gym(name: "Casa")
+        gym.barsData = nil
+        let first = gym.bars[0]
+        GymDetailSheet.setWeight(15, for: first, in: gym)
+        #expect(gym.bars[0].weight == 15)
+        gym.bars = [GymBar(kind: .ez, weight: 10)]
+        GymDetailSheet.setWeight(20, for: first, in: gym)
+        #expect(gym.bars[0].weight == 10)
+    }
+
     @Test("Sin gimnasios manda lo estándar, que es el redondeo de siempre")
     func standardMatchesOld() {
         withOwnGym {
@@ -284,7 +342,7 @@ struct SettingsTests {
             _ = ExerciseDraft.canvasExample.create(in: context, now: canvasToday)
             LibraryActions.setHidden(true, key: "face-pull", context: context)
             #expect(try context.fetch(FetchDescriptor<Exercise>()).contains { $0.isCustom })
-            try DataReset.eraseAll(in: context, defaults: defaults)
+            try DataReset.eraseAll(in: context, defaults: defaults, recordings: emptyTestRecordings())
             // La barra de fábrica de la región: 45 lb en Estados Unidos, 20 kg en lo demás.
             #expect(LoadKind.barbell.equipment == (MassUnit.regional() == .pounds ? .standardPoundBarbell : .standardBarbell))
         }
@@ -321,6 +379,14 @@ struct TuScreenTests {
             let gyms = GymStore.gyms(in: context)
             #expect(gyms.count == 2 && GymStore.active(in: context)?.name == String(localized: "Del centro", comment: "Nombre del gimnasio de ejemplo"))
             let program = try context.fetch(FetchDescriptor<EnrolledProgram>()).first { $0.endedAt == nil }
+            let days = OnboardingState.current(in: context)
+            let workouts = try context.fetch(FetchDescriptor<Workout>(sortBy: [SortDescriptor(\.startedAt)]))
+            let week = TuProgramWeek.plan(try #require(program), workouts: workouts.filter { $0.endedAt != nil },
+                                          swaps: try context.fetch(FetchDescriptor<DaySwap>()), now: app.now)
+            #expect(!week.isEmpty)
+            #expect(Set(week.keys) == days.plannedWeekdays)
+            #expect(days.daysPerWeek == WeeklyGoals.current(in: context).workouts)
+            #expect(days.daysPerWeek == week.count)
             #expect(TuData.programValue(program) != String(localized: "Ninguno", comment: "Sin programa"))
             #expect(UserProfile.current(in: context).focus == .strength)
         }
@@ -340,6 +406,16 @@ struct TuScreenTests {
 @MainActor
 @Suite("Tú como hoja y el dock de dos")
 struct TuSheetTests {
+    @Test("Los días solo permiten cambios que se pueden guardar")
+    func weekdayLimits() {
+        #expect(TuWeekControls.canToggle(1, selected: []))
+        #expect(!TuWeekControls.canToggle(1, selected: [1, 3]))
+        #expect(TuWeekControls.canToggle(2, selected: [1, 3]))
+        #expect(!TuWeekControls.canToggle(7, selected: Set(1...6)))
+        #expect(TuWeekControls.canToggle(1, selected: Set(1...6)))
+        #expect(TuWeekControls.canToggle(7, selected: Set(1...7)))
+    }
+
     @Test("El dock tiene dos pestañas: Entrenar y Biblioteca (Progreso vive en Entrenar; Tú es hoja)")
     func dockHasTwoTabs() {
         #expect(AppTab.allCases == [.entrenar, .biblioteca])

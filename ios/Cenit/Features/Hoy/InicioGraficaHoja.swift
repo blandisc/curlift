@@ -18,8 +18,9 @@ struct HoyChart: View {
     let key: String
     let points: [Point]
     let ink: Color
-    var height: CGFloat = 176
-    /// Lo menos que abarca, y cada cuánto va una raya (el peso).
+    static let normalHeight: CGFloat = 176
+    var height: CGFloat = Self.normalHeight
+    /// Mínimo para ejercicios. En peso se usan intervalos completos de la unidad elegida.
     var least = 0.6
     var grid: Double?
     /// Lo que toca hoy, si sería récord.
@@ -37,28 +38,42 @@ struct HoyChart: View {
     @State private var turn = 0
     @State private var isHeld = false
 
-    private struct Frame {
+    struct Frame {
         var left: CGFloat, right: CGFloat, top: CGFloat, base: CGFloat
         var low: Double, high: Double
         var start: Date, end: Date
 
         func x(_ date: Date) -> CGFloat {
             let span = end.timeIntervalSince(start)
-            return left + (right - left) * (span > 0 ? CGFloat(date.timeIntervalSince(start) / span) : 1)
+            return left + (right - left) * (span > 0 ? CGFloat(min(1, max(0, date.timeIntervalSince(start) / span))) : 1)
         }
         func y(_ value: Double) -> CGFloat { base + (top - base) * CGFloat((value - low) / max(0.6, high - low)) }
     }
 
-    private func frame(_ width: CGFloat) -> Frame {
+    func frame(_ width: CGFloat) -> Frame {
         let values = points.map(\.value) + (goal.map { [$0.value] } ?? [])
         var low = values.min() ?? 0, high = values.max() ?? 0
-        if high - low < least {
+        if let grid, grid > 0 {
+            // En peso, las rayas exteriores enmarcan las mediciones. Deja al menos dos intervalos para cambios pequeños.
+            let middle = (high + low) / 2
+            low = (low / grid).rounded(.down) * grid
+            high = (high / grid).rounded(.up) * grid
+            if ((high - low) / grid).rounded() < 2 {
+                let center = (middle / grid).rounded() * grid
+                (low, high) = (center - grid, center + grid)
+            }
+        } else if high - low < least {
             let middle = (high + low) / 2
             (low, high) = (middle - least / 2, middle + least / 2)
         }
+        // La fecha de la meta sigue siendo real. Solo se comprime el tramo sin mediciones.
+        let start = points.first?.date ?? now, last = points.last?.date ?? now
+        let measured = last.timeIntervalSince(start)
+        var end = max(last, goal?.date ?? last)
+        if measured > 0 { end = min(end, last.addingTimeInterval(measured / 2)) }
         let hasGrid = grid != nil
-        return Frame(left: hasGrid ? 48 : 24, right: width - (hasGrid ? 28 : 34), top: hasGrid ? 16 : 34, base: height - 36, low: low, high: high,
-                     start: points.first?.date ?? now, end: goal?.date ?? points.last?.date ?? now)
+        return Frame(left: hasGrid ? 48 : 24, right: width - (hasGrid ? 28 : 34), top: hasGrid ? 12 : 34, base: height - (hasGrid ? 30 : 36), low: low, high: high,
+                     start: start, end: end)
     }
 
     var body: some View {
@@ -157,9 +172,15 @@ struct HoyChart: View {
         }
     }
 
+    private static let gridLabelHeight: CGFloat = 24
+
     private func steps(_ frame: Frame) -> [Double] {
         guard let grid, grid > 0 else { return [] }
-        return Array(stride(from: (frame.low / grid).rounded(.up) * grid, through: frame.high + 0.001, by: grid))
+        // Conserva la raya inferior aun con la letra más grande de la gráfica.
+        let intervals = Int(((frame.high - frame.low) / grid).rounded())
+        let capacity = max(1, Int((frame.base - frame.top) / Self.gridLabelHeight))
+        let step = max(1, (intervals + capacity - 1) / capacity)
+        return stride(from: 0, through: intervals, by: step).map { frame.low + Double($0) * grid }
     }
 
     /// Una sesión, un punto; los récords, más grandes.
@@ -232,11 +253,17 @@ struct HoyChartNumbers: View {
         Canvas { context, size in
             let numbers = wanted.map { context.resolve(Self.text($0)) }, sizes = numbers.map { $0.measure(in: Self.free) }
             for (number, rect) in zip(numbers, Self.places(wanted, sizes: sizes, line: line, width: size.width)) {
-                if let rect { context.draw(number, in: Self.loose(rect)) }
+                if let rect { context.draw(number, at: rect.origin, anchor: .topLeading) }
             }
             for word in quiet {
                 let text = context.resolve(Text(verbatim: word.text).font(word.end == 1 ? word.style.font.monospacedDigit() : word.style.font).foregroundStyle(CenitColor.secondaryLabel)), size = text.measure(in: Self.free)
-                context.draw(text, in: Self.loose(CGRect(origin: CGPoint(x: word.x - size.width * word.end, y: word.y), size: size)))
+                var label = context
+                label.translateBy(x: word.x, y: word.y)
+                if word.end == 1, size.width > word.x {
+                    let scale = word.x / size.width
+                    label.scaleBy(x: scale, y: scale)
+                }
+                label.draw(text, at: .zero, anchor: UnitPoint(x: word.end, y: 0))
             }
         }
     }
@@ -261,8 +288,6 @@ struct HoyChartNumbers: View {
     /// Lo que la línea puede subir debajo de un número sin que se tenga que quitar.
     private static let flat: CGFloat = 4
     private static let free = CGSize(width: 400, height: 100)
-    /// Con aire de sobra: medido justo, al caer a medio pixel se escribiría «286…».
-    private static func loose(_ rect: CGRect) -> CGRect { CGRect(x: rect.minX, y: rect.minY, width: rect.width + 4, height: rect.height + 4) }
 
     /// Lo más alto que pasa la línea entre dos lugares.
     private static func highest(_ line: [CGPoint], from left: CGFloat, to right: CGFloat) -> CGFloat {

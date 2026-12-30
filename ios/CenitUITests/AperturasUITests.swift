@@ -90,7 +90,8 @@ final class AperturasUITests: XCTestCase {
         // acostado, un deslizamiento recorre la pantalla completa y pasaba de largo de ida y de vuelta.
         for _ in 0..<14 {
             let area = window.frame, frame = element.exists ? element.frame : .null
-            let top = area.minY + bar, bottom = area.maxY - 90
+            // En un iPhone alto la barra con la hora y la fecha llega más abajo: ahí se ve la barra, no la ficha.
+            let top = area.minY + (area.height > 800 ? max(bar, 135) : bar), bottom = area.maxY - 90
             if !frame.isNull, frame.midY >= top, frame.maxY < bottom, element.isHittable { break }
             // Sin lugar todavía: más abajo. Lo que no cabe entero se deja con su centro a la vista.
             let gap = frame.isNull ? area.height * 0.4 : frame.midY - (top + bottom) / 2
@@ -171,6 +172,13 @@ final class AperturasUITests: XCTestCase {
         return open.element(boundBy: max(0, open.count - 1))
     }
 
+    /// La ✕ de la de encima: la de abajo sigue en la lista del simulador aunque esté oculta.
+    @MainActor
+    private var closeFront: XCUIElement {
+        let front = app.alerts.matching(identifier: "inicio.hoja").firstMatch
+        return (front.exists ? front : app).buttons["inicio.hoja.cerrar"].firstMatch
+    }
+
     /// La baja con el dedo, desde su encabezado y con la velocidad de una mano. Se levanta a media pantalla: basta para cerrarla.
     @MainActor
     private func pullDown(_ name: String, by share: CGFloat = 0.5, wait: TimeInterval = pause) {
@@ -181,19 +189,49 @@ final class AperturasUITests: XCTestCase {
         Thread.sleep(forTimeInterval: wait)
     }
 
-    /// Abre la hoja de una ficha y, desde su pie, otra de las de siempre (Tu cuerpo, Tu racha, Tu fuerza).
     @MainActor
-    private func openFrom(_ name: String, _ foot: String) {
+    private func openTile(_ name: String) {
         let found = tile(named: name)
         reach(found)
         found.tap()
         XCTAssertTrue(grown.waitForExistence(timeout: 5), "\(name) no abrió")
         Thread.sleep(forTimeInterval: 1)
+    }
+
+    @MainActor
+    private func openFrom(_ name: String, _ foot: String) {
+        openTile(name)
+        followFoot(foot, from: name)
+    }
+
+    @MainActor
+    private func followFoot(_ foot: String, from name: String) {
         let button = grown.buttons[foot].firstMatch
-        for _ in 0..<5 where !button.isHittable { grown.swipeUp(velocity: .slow) }
-        XCTAssertTrue(button.isHittable, "\(name): no se llega a «\(foot)»")
-        button.tap()
+        // El dedo toca su lugar: junto a la barra flotante, el sistema dice que el botón está tapado aunque sí responde. Que
+        // haya abierto lo revisa quien llama.
+        let window = app.windows.firstMatch
+        for _ in 0..<5 where !button.exists || button.frame.maxY > window.frame.maxY { grown.swipeUp(velocity: .slow) }
+        XCTAssertTrue(button.exists && window.frame.contains(button.frame), "\(name): no se llega a «\(foot)»")
+        window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: button.frame.midX, dy: button.frame.midY)).tap()
         Thread.sleep(forTimeInterval: 1.5)
+    }
+
+    @MainActor
+    func testCerrarSoloArriba() {
+        for name in ["rutinas", "marca", "marcas", "semana", "peso", "series", "historial", "dia"] {
+            launch(["-cenitScroll", "como-vas", "-cenitPesoAnotado", "78.6"])
+            let source = tile(named: name)
+            reach(source)
+            source.tap()
+            let close = app.buttons["inicio.hoja.cerrar"].firstMatch
+            XCTAssertTrue(close.waitForExistence(timeout: 5), name)
+            Thread.sleep(forTimeInterval: 1)
+            XCTAssertTrue(close.isHittable, name)
+            XCTAssertEqual(close.label, "Cerrar")
+            XCTAssertFalse(app.buttons["inicio.hoja.pie"].firstMatch.exists, name)
+            close.tap()
+            XCTAssertTrue(close.waitForNonExistence(timeout: 4), name)
+        }
     }
 
     /// Cada ficha, dos veces y con las dos maneras de cerrarla: la segunda vez es igual que la primera.
@@ -435,6 +473,8 @@ final class AperturasUITests: XCTestCase {
                 misread.append("\(name): no abrió")
                 return XCTFail("\(name) no abrió su hoja")
             }
+            XCTAssertTrue(grown.buttons["inicio.hoja.cerrar"].firstMatch.isHittable, name)
+            XCTAssertFalse(grown.buttons["inicio.hoja.pie"].firstMatch.exists, name)
             sheets.append(grown.frame)
             let read = grown.value as? String ?? ""
             if read != "limpio" { misread.append("\(name): \(read)") }
@@ -563,7 +603,8 @@ final class AperturasUITests: XCTestCase {
     @MainActor
     private func openAndClose(_ name: String, _ start: String, times: Int) {
         let found = tile(start)
-        reach(found)
+        // A la izquierda: a la derecha están las dos flechitas, que se jalan para contraer.
+        reach(found, finger: 0.3)
         for turn in 1...times {
             tap(found, "\(name)-abre-\(turn)", wait: 1.5)
             pullDown("\(name)-cierra-\(turn)", wait: 1.2)
@@ -581,7 +622,8 @@ final class AperturasUITests: XCTestCase {
         ]
         for (name, start, scroll, close) in steps {
             launch(scroll.map { ["-cenitScroll", $0] } ?? [])
-            let found = button(start)
+            // «Entrenar» también es una pestaña de la barra: aquí es la de la tarjeta.
+            let found = name == "entrenar" ? deck.buttons[start].firstMatch : button(start)
             XCTAssertTrue(found.exists, "FALTA \(name)")
             reach(found)
             tap(found, "\(name)-abre-1")
@@ -647,11 +689,17 @@ final class AperturasUITests: XCTestCase {
         let today = weekDay("Hoy")
         XCTAssertTrue(today.waitForExistence(timeout: 5))
         Thread.sleep(forTimeInterval: 1)
-        // El domingo es el último día: a su derecha, donde iría el lunes 28, no se dibuja nada (la marca del día va abajo).
+        // El hilo sigue después del domingo. Solo cuentan los botones de la semana visible.
         let last = today.frame, mark = last.height / 3
         XCTAssertGreaterThan(try contrast(in: CGRect(x: last.minX, y: last.maxY - mark, width: last.width, height: mark)), 10, "Hoy sí se dibuja")
-        XCTAssertLessThan(try contrast(in: CGRect(x: last.maxX + 4, y: last.maxY - mark, width: last.width, height: mark - 8)), 10,
-                          "Se asoman días de otra semana")
+        let pattern = "^(Hoy|(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo) [0-9]+)[^:,]*: .*"
+        let days = app.buttons.matching(NSPredicate(format: "label MATCHES %@", pattern))
+        let window = app.windows.firstMatch.frame
+        let visible = days.allElementsBoundByIndex.filter { window.intersects($0.frame) && $0.isHittable }
+        let names = visible.sorted { $0.frame.midX < $1.frame.midX }.map { String($0.label.prefix { $0 != ":" }) }
+        let expected = ["Lunes 21", "Martes 22", "Miércoles 23", "Jueves 24", "Viernes 25", "Sábado 26", "Hoy"]
+        XCTAssertEqual(names.count, expected.count, "Días visibles: \(names)")
+        for (label, day) in zip(names, expected) { XCTAssertTrue(label.hasPrefix(day), label) }
         XCTAssertTrue(card.exists, "La tarjeta de descanso se fue al abrir la semana")
     }
 
@@ -764,8 +812,36 @@ final class AperturasUITests: XCTestCase {
         }
     }
 
-    /// Las lomas de la foto no tocan la orilla de arriba de la tarjeta, con la semana cerrada y
-    /// abierta, con las tres fotos.
+    /// Una costura horizontal cambia de golpe la luz en casi todo el ancho. Una loma solo cambia una parte.
+    @MainActor
+    private func checkRestPhoto(_ rect: CGRect) throws {
+        let shot = try upright()
+        let scale = CGFloat(shot.width) / app.windows.firstMatch.frame.width
+        let crop = try XCTUnwrap(shot.cropping(to: rect.applying(CGAffineTransform(scaleX: scale, y: scale)).integral))
+        let width = crop.width, height = crop.height
+        var pixels = [UInt8](repeating: 0, count: width * height)
+        try pixels.withUnsafeMutableBytes { buffer in
+            let context = try XCTUnwrap(CGContext(data: buffer.baseAddress, width: width, height: height,
+                bitsPerComponent: 8, bytesPerRow: width, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue))
+            context.draw(crop, in: CGRect(x: 0, y: 0, width: width, height: height))
+        }
+        let step = max(1, Int(scale.rounded()))
+        for y in step..<height {
+            var jumps = 0
+            for x in 0..<width where abs(Int(pixels[y * width + x]) - Int(pixels[(y - step) * width + x])) > 24 {
+                jumps += 1
+            }
+            XCTAssertLessThan(jumps * 5, width * 4, "Corte horizontal a \(y) píxeles del borde")
+        }
+        let request = VNRecognizeTextRequest()
+        request.recognitionLanguages = ["es-ES"]
+        request.usesLanguageCorrection = false
+        try VNImageRequestHandler(cgImage: crop).perform([request])
+        let words = (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+        XCTAssertTrue(words.contains { $0.contains("Descanso") }, "Título ilegible: \(words)")
+    }
+
+    /// Las tres fotos con la tela elevada y la semana cerrada y abierta.
     @MainActor
     func testLaFotoDelDescansoNoSaleCortada() throws {
         for today in ["2026-12-27", "2026-12-28", "2026-12-29"] {
@@ -779,9 +855,10 @@ final class AperturasUITests: XCTestCase {
                 save("foto-\(today)-\(open ? "abierta" : "cerrada")")
                 let card = deck.frame
                 XCTAssertGreaterThan(card.height, 250, "\(today): no se midió la tarjeta")
-                let strip = CGRect(x: card.minX + 30, y: card.minY + 6, width: card.width - 116, height: 12)
-                XCTAssertLessThan(try contrast(in: strip), 24, "\(today): la foto sale cortada arriba")
-                XCTAssertGreaterThan(try contrast(in: strip.offsetBy(dx: 0, dy: 30).insetBy(dx: 0, dy: -10)), 40, "\(today): la foto no se ve")
+                let inside = CGRect(x: card.minX + 16, y: card.minY + 6, width: card.width - 102, height: card.height - 12)
+                let photo = CGRect(x: inside.minX, y: inside.minY, width: inside.width, height: card.height * 0.28)
+                XCTAssertGreaterThan(try contrast(in: photo), 40, "\(today): la foto no se ve")
+                try checkRestPhoto(inside)
             }
         }
     }
@@ -799,15 +876,16 @@ final class AperturasUITests: XCTestCase {
                      ("tarda-y-anotado", ["-cenitPesoAnotado", "78.6", "-cenitSaludTarda", "8"], "Últimas lecturas", nil)]
         for (name, flags, inside, main) in cases {
             launch(flags + ["-cenitScroll", "como-vas"])
-            // Con peso, desde el pie de su hoja; sin peso, la ficha abre Tu cuerpo directo.
-            if name == "tarda" || name == "tarda-y-anotado" {
-                Thread.sleep(forTimeInterval: 8)
-                openFrom("peso", "Tu cuerpo")
-            } else {
-                let found = tile(named: "peso")
-                reach(found)
-                found.tap()
+            let found = tile(named: "peso")
+            reach(found)
+            found.tap()
+            XCTAssertTrue(grown.waitForExistence(timeout: 5))
+            XCTAssertTrue(grown.buttons["Anotar peso"].waitForExistence(timeout: 5))
+            if name == "tarda" {
+                XCTAssertTrue(grown.staticTexts["Cada punto es el promedio de una semana."].waitForExistence(timeout: 15))
             }
+            grown.buttons["Tu cuerpo"].firstMatch.tap()
+            Thread.sleep(forTimeInterval: 1.5)
             let title = app.staticTexts.matching(NSPredicate(format: "label == 'Cuerpo'")).allElementsBoundByIndex.last
             XCTAssertTrue(title?.waitForExistence(timeout: 5) ?? false, name)
             Thread.sleep(forTimeInterval: 1)
@@ -833,7 +911,62 @@ final class AperturasUITests: XCTestCase {
         return days.allElementsBoundByIndex.last { $0.isHittable && $0.frame.width < 60 }
     }
 
-    /// Racha: su mapa, un día (hoja sobre hoja), regresar y abrir la sesión de ese día.
+    @MainActor
+    func testDiaSinRepetir() {
+        launch(["-cenitDia", "2026-12-27"])
+        let note = app.staticTexts.matching(identifier: "Aún no entrenas hoy.")
+        XCTAssertTrue(note.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(note.count, 1)
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Sesiones del día: 0'")).firstMatch.exists)
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'días entrenados esa semana' OR label BEGINSWITH 'Días entrenados esa semana'")).firstMatch.exists)
+    }
+
+    @MainActor
+    func testSoloSeLeeLaHojaSuperior() {
+        launch(["-cenitScroll", "como-vas", "-cenitPesoAnotado", "78.6"])
+        let brand = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Curlift'")).firstMatch
+        XCTAssertTrue(brand.exists)
+        openTile("peso")
+        XCTAssertFalse(brand.exists)
+        followFoot("Tu cuerpo", from: "peso")
+        XCTAssertTrue(grown.staticTexts["Cuerpo"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(brand.exists)
+        XCTAssertFalse(app.buttons["Tu cuerpo"].firstMatch.exists)
+        app.buttons["inicio.hoja.cerrar"].firstMatch.tap()
+        XCTAssertTrue(brand.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testDetalleEnUnSoloEscenario() throws {
+        for (tile, foot, title) in [("marcas", "Tu fuerza", "Tu fuerza"),("peso", "Tu cuerpo", "Cuerpo"), ("semana", "Tu racha", "Racha")] {
+            launch(["-cenitScroll", "como-vas", "-cenitPesoAnotado", "78.6"])
+            openFrom(tile, foot)
+            let sheets = app.descendants(matching: .any).matching(identifier: "inicio.hoja")
+            // La de abajo sigue en la lista del simulador aunque esté oculta: la que se lee es la única marcada como principal.
+            let front = app.alerts.matching(identifier: "inicio.hoja")
+            XCTAssertEqual(front.count, 1)
+            XCTAssertTrue(grown.staticTexts[title].firstMatch.exists, title)
+            if tile == "semana" {
+                try XCTUnwrap(trainedDay()).tap()
+                XCTAssertTrue(app.buttons["Registrar en este día"].firstMatch.waitForExistence(timeout: 5))
+                let limit = Date().addingTimeInterval(4)
+                while front.count != 1, Date() < limit { Thread.sleep(forTimeInterval: 0.2) }
+                XCTAssertEqual(front.count, 1)
+                XCTAssertTrue(front.firstMatch.buttons["Registrar en este día"].exists)
+                pullDown("dia-vuelve")
+                XCTAssertTrue(grown.staticTexts[title].firstMatch.waitForExistence(timeout: 5))
+            }
+            // Tocar arriba la cierra donde hay pantalla que tocar; en un iPhone alto ahí solo queda la hora.
+            if tile == "peso", grown.frame.minY - app.windows.firstMatch.frame.minY > 100 {
+                let window = app.windows.firstMatch
+                let y = (grown.frame.minY - window.frame.minY) / 2
+                window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: window.frame.midX - window.frame.minX, dy: y)).tap()
+            } else { pullDown("detalle-baja") }
+            XCTAssertTrue(sheets.firstMatch.waitForNonExistence(timeout: 5), title)
+        }
+    }
+
+    /// Racha, un día, regreso al mapa y sesión de ese día.
     @MainActor
     func testRachaUnDiaYRegresar() {
         launch(["-cenitScroll", "como-vas"])
@@ -892,6 +1025,19 @@ final class AperturasUITests: XCTestCase {
         launch(["-cenitScroll", "como-vas"])
         openFrom("historial", "Registrar otro día")
         save("registrar-desde-historial")
+    }
+
+    @MainActor
+    func testSeriesSinCambiarDeHoja() {
+        launch(["-cenitScroll", "como-vas"])
+        let source = tile(named: "series")
+        reach(source)
+        source.tap()
+        XCTAssertTrue(grown.waitForExistence(timeout: 5))
+        let weekly = grown.staticTexts["Series por semana"].firstMatch
+        for _ in 0..<5 where !weekly.isHittable { grown.swipeUp(velocity: .slow) }
+        XCTAssertTrue(weekly.isHittable)
+        XCTAssertFalse(grown.buttons["Series de cada semana"].firstMatch.exists)
     }
 
     /// La ficha de Tu fuerza habla de 3 meses: su hoja abre siempre ahí, aunque la vez pasada la dejaras en 1 mes.
@@ -1004,6 +1150,16 @@ final class AperturasUITests: XCTestCase {
         XCTAssertTrue(series.waitForExistence(timeout: 30), "No recordó que quedó extendido")
     }
 
+    @MainActor
+    func testCambiarSobreFoto() {
+        launch([], today: "2026-10-22", rich: true)
+        let change = app.buttons["inicio.cambiar"].firstMatch
+        XCTAssertTrue(change.waitForExistence(timeout: 5))
+        XCTAssertEqual(change.label, "Cambiar")
+        change.tap()
+        XCTAssertTrue(app.staticTexts["Hoy mejor hago"].firstMatch.waitForExistence(timeout: 5))
+    }
+
     /// Contraído, cambiar de día o de tarjeta cambia lo de arriba; lo de abajo no se mueve ni un punto.
     @MainActor
     func testCambioDeDia() {
@@ -1051,5 +1207,70 @@ final class AperturasUITests: XCTestCase {
         chart.press(forDuration: 0.05, thenDragTo: grown.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.45)), withVelocity: .slow, thenHoldForDuration: 0.6)
         save("recorre-hoja")
         XCTAssertTrue(grown.exists)
+    }
+}
+
+extension AperturasUITests {
+    @MainActor func testHojasBajoCamara() throws {
+        func check() {
+            let close = closeFront
+            XCTAssertTrue(close.waitForExistence(timeout: 4))
+            XCTAssertTrue(close.isHittable)
+            XCTAssertEqual(close.label, "Cerrar")
+            XCTAssertFalse(app.buttons["inicio.hoja.pie"].firstMatch.exists)
+            let edge = grabber.exists ? grabber.frame.minY : grown.frame.minY
+            XCTAssertGreaterThanOrEqual(edge - app.windows.firstMatch.frame.minY, 140)
+        }
+        launch(today: "2026-12-29", closed: true, rich: true)
+        let window = app.windows.firstMatch.frame
+        let duo = window.size == CGSize(width: 466, height: 678)
+        try XCTSkipUnless(window.width < 600 && window.height > window.width)
+        button("Cambiar").tap()
+        Thread.sleep(forTimeInterval: 1)
+        if duo { check() }
+        func scrollAndClose(_ title: String, lastID: String, footer: XCUIElement? = nil) {
+            let kind: XCUIElement.ElementType = footer == nil ? .button : .staticText
+            let list = app.scrollViews.containing(kind, identifier: lastID).firstMatch
+            XCTAssertTrue(list.waitForExistence(timeout: 5), title)
+            if footer == nil {
+                // La tarjeta flota a 8 pt del borde en el Duo. El aire viaja con la última fila.
+                XCTAssertGreaterThanOrEqual(list.frame.maxY, window.maxY - 10, title)
+            }
+            let close = app.buttons["inicio.hoja.cerrar"].firstMatch
+            let heading = app.staticTexts[title].firstMatch
+            let y = close.frame.midY
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+            start.press(forDuration: 0.08, thenDragTo: end)
+            XCTAssertTrue(heading.isHittable, title)
+            XCTAssertTrue(close.isHittable, title)
+            XCTAssertEqual(close.frame.midY, y, accuracy: 1)
+            let last = list.descendants(matching: kind)[lastID].firstMatch
+            XCTAssertTrue(last.isHittable, title)
+            XCTAssertGreaterThanOrEqual(last.frame.minY, list.frame.minY - 1, title)
+            XCTAssertLessThanOrEqual(last.frame.maxY, footer?.frame.minY ?? (list.frame.maxY - 23), title)
+            close.tap()
+            XCTAssertTrue(close.waitForNonExistence(timeout: 5))
+        }
+        scrollAndClose("Hoy mejor hago", lastID: "cambiar.programa")
+        launch(closed: true)
+        button("Movilidad 10 min").tap()
+        let next = app.staticTexts["Rotación de espalda"].firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        XCTAssertTrue(next.isHittable)
+        XCTAssertLessThanOrEqual(next.frame.maxY, button("Empezar").frame.minY)
+        scrollAndClose("Movilidad", lastID: "Círculos de hombros", footer: button("Empezar"))
+        guard duo else { return }
+        for (tile, foot) in [("marcas", "Tu fuerza"), ("series", nil), ("peso", "Tu cuerpo"), ("semana", "Tu racha")] {
+            launch(["-cenitScroll", "como-vas", "-cenitPesoAnotado", "78.6"], closed: true)
+            if let foot { openFrom(tile, foot) } else { openTile(tile) }
+            check()
+            if tile == "semana" {
+                try XCTUnwrap(trainedDay()).tap()
+                Thread.sleep(forTimeInterval: 1)
+                check()
+            }
+            closeFront.tap()
+        }
     }
 }

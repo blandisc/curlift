@@ -190,8 +190,7 @@ struct HoyLiftLine: View {
     /// La misma escala para todos, con lo que valía cada uno al principio (100) siempre adentro.
     static func range(_ strands: [StrengthStrand]) -> ClosedRange<Double> {
         let values: [Double] = strands.flatMap { strand in strand.points.map(\.value) } + [100]
-        let low = values.min() ?? 100
-        return low...max(values.max() ?? 100, low + HoyStrengthCard.minScale * 100)
+        return HoyStrengthChart.bounds(values, minimum: HoyStrengthCard.minScale * 100)
     }
 
     var body: some View {
@@ -227,15 +226,17 @@ struct HoyStrengthChart: View {
     var body: some View {
         let main = Self.changes(lit ?? average), back = lit == nil ? [] : Self.changes(average)
         let all = (main + back).map(\.value) + [0]
-        let low = all.min() ?? 0, high = max(all.max() ?? 0, low + HoyStrengthCard.minScale)
+        let range = Self.bounds(all)
+        let low = range.lowerBound, high = range.upperBound
         VStack(spacing: CenitSpacing.inline) {
             GeometryReader { proxy in
                 let area = proxy.size
                 ZStack(alignment: .topLeading) {
                     Canvas { context, size in draw(main, back, low: low, high: high, in: &context, size: size) }
                     ForEach(Self.lines(low: low, high: high), id: \.self) { value in
+                        let offset = Self.y(value, low: low, high: high, height: area.height)
                         Text(verbatim: HoyStrengthCard.percent(value)).cenitText(.chartLabel)
-                            .alignmentGuide(.top) { $0[.bottom] - Self.y(value, low: low, high: high, height: area.height) }
+                            .alignmentGuide(.top) { $0[.bottom] - offset }
                     }
                 }
                 .contentShape(Rectangle())
@@ -272,13 +273,20 @@ struct HoyStrengthChart: View {
         return stride(from: (low / step).rounded(.up), through: high / step, by: 1).map { $0 * step }.filter { abs($0) > step / 2 }
     }
 
+    static func bounds(_ values: [Double], minimum: Double = HoyStrengthCard.minScale) -> ClosedRange<Double> {
+        let low = values.min() ?? 0, high = values.max() ?? low
+        if high == low { return (low - minimum / 2)...(high + minimum / 2) }
+        return low...max(high, low + minimum)
+    }
+
     static func y(_ value: Double, low: Double, high: Double, height: CGFloat) -> CGFloat {
+        guard high > low else { return height / 2 }
         let pad = CenitCurve.halo / 2
         return height - pad - (height - pad * 2) * (value - low) / (high - low)
     }
 
     static func x(_ point: IndexPoint, _ all: [IndexPoint], _ width: CGFloat) -> CGFloat {
-        guard let start = all.first?.date, let end = all.last?.date, end > start else { return 0 }
+        guard let start = all.first?.date, let end = all.last?.date, end > start else { return width / 2 }
         let pad = CenitCurve.halo / 2
         return pad + (width - pad * 2) * point.date.timeIntervalSince(start) / end.timeIntervalSince(start)
     }

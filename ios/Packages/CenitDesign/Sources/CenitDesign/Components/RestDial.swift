@@ -77,7 +77,7 @@ private struct RestDialDrawing: View, @MainActor Animatable {
                 draw(layer)
             }
             paint(1 - open) { $0.stroke(whole, with: .color(CenitColor.Chart.track.color), style: Self.stroke(width)) }
-            paint(open) { $0.stroke(whole, with: .color(CenitColor.tertiaryLabel), style: Self.dots) }
+            paint(open) { $0.stroke(whole, with: .color(CenitColor.tertiaryLabel), style: Self.dots(size.height)) }
             paint(ring * (1 - ready)) { $0.stroke(done, with: .color(CenitColor.Rest.line.color), style: Self.stroke(Self.ringWidth)) }
             paint(ring * ready) { $0.stroke(done, with: .color(CenitColor.Progress.week.color), style: Self.stroke(Self.ringWidth)) }
             paint(curve) { $0.stroke(done, with: Self.pulse(in: size), style: Self.stroke(CenitStroke.curve)) }
@@ -104,8 +104,8 @@ private struct RestDialDrawing: View, @MainActor Animatable {
 
     private static func stroke(_ width: CGFloat) -> StrokeStyle { StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round) }
 
-    private static var dots: StrokeStyle {
-        let around = 2 * CGFloat.pi * (RestDial.height / 2 - RestDialGeometry.ringInset)
+    private static func dots(_ height: CGFloat) -> StrokeStyle {
+        let around = 2 * CGFloat.pi * (height / 2 - RestDialGeometry.ringInset)
         return StrokeStyle(lineWidth: ringWidth, lineCap: .round, dash: [0.1, around / CGFloat(openDots) - 0.1])
     }
 
@@ -145,7 +145,11 @@ public struct RestDial: View {
     }
 
     public static let height: CGFloat = 120
+    public nonisolated static let mosaicHeight: CGFloat = 96
+    public var compact = false
+    private var drawingHeight: CGFloat { compact ? Self.mosaicHeight : Self.height }
     /// Cuándo entran el número y las marcas al cambiar de forma: cuando la línea ya abrió.
+    private static let curveReadingWidth: CGFloat = 112
     private static let readingDelay = 0.22
 
     private let figure: Figure
@@ -165,18 +169,38 @@ public struct RestDial: View {
         self.marks = marks
     }
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     public var body: some View {
-        ZStack {
-            if figure == .curve, let marks { RestDialMarks(marks: marks).transition(reading) }
-            RestDialDrawing(morph: figure == .curve ? 1 : 0, progress: progress, ring: figure == .ring ? 1 : 0,
-                            open: figure == .open ? 1 : 0, curve: figure == .curve ? 1 : 0, ready: isReady ? 1 : 0)
-            // Cada forma tiene su lectura en su lugar: la de antes se va al instante y la nueva entra cuando ya hay espacio.
-            text.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: figure == .curve ? .topTrailing : .center)
-                .id(figure)
-                .transition(reading)
+        let stacked = compact && typeSize.isAccessibilitySize
+        let layout = stacked ? AnyLayout(VStackLayout(spacing: CenitSpacing.item))
+            : AnyLayout(HStackLayout(spacing: CenitSpacing.group))
+        let gutter = stacked ? CenitButtonHeight.session : RestDialMarks.gutter
+        layout {
+            ZStack {
+                if figure == .curve, let marks { RestDialMarks(marks: marks, gutter: gutter, stacked: stacked).transition(reading) }
+                RestDialDrawing(morph: figure == .curve ? 1 : 0, progress: progress, ring: figure == .ring ? 1 : 0,
+                                open: figure == .open ? 1 : 0, curve: figure == .curve ? 1 : 0, ready: isReady ? 1 : 0)
+                if figure != .curve && !stacked { text.id(figure).transition(reading) }
+            }
+            .padding(.horizontal, figure == .curve ? gutter : 0)
+            .frame(height: drawingHeight)
+            if stacked {
+                if figure == .curve, let marks {
+                    Text(marks.minimumText).cenitText(.chartLabel, weight: .semibold, numeric: true)
+                }
+                VStack(spacing: 0) {
+                    Text(number).cenitFont(.dataNumber)
+                        .foregroundStyle(isReady ? CenitColor.Progress.week.color : CenitColor.label)
+                    Text(caption).cenitText(.meta)
+                }
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            } else if figure == .curve {
+                text.frame(width: Self.curveReadingWidth, alignment: .trailing).transition(reading)
+            }
         }
-        .frame(height: Self.height)
-        .dynamicTypeSize(...DynamicTypeSize.xLarge) // el aro no crece: lo mismo se lee completo en su control
+        .dynamicTypeSize(...(stacked ? DynamicTypeSize.accessibility5 : .xLarge))
         .accessibilityHidden(true)
     }
 
@@ -190,7 +214,7 @@ public struct RestDial: View {
         .minimumScaleFactor(CenitShrink.tight)
         .contentTransition(.identity) // «0:00» a «Listo» de un cuadro a otro, sin encimarse
         .animation(nil, value: number + caption) // y ya en su lugar: su ancho nuevo no se recorre
-        .frame(maxWidth: figure == .curve ? nil : Self.height - RestDialDrawing.ringWidth * 4)
+        .frame(maxWidth: figure == .curve ? nil : drawingHeight - RestDialDrawing.ringWidth * 4)
     }
 
     private var reading: AnyTransition {
@@ -203,15 +227,12 @@ public struct RestDial: View {
 private struct RestDialMarks: View {
     let marks: RestDial.Marks
 
-    private static let goalWidth: CGFloat = 34
-    private static let goalCenter: CGFloat = 14
-    private static let tick: CGFloat = 14
+    // Los rótulos quedan fuera del lienzo, incluso si la meta coincide con el pico.
+    let gutter: CGFloat
+    let stacked: Bool
+    static let gutter: CGFloat = 32
     private static let tickBottom: CGFloat = 20
     private static let labelBottom: CGFloat = 8
-    /// El pico va a la derecha del inicio, desde donde la curva ya bajó lo que mide su letra: así nunca la pisa, ni en la
-    /// tarjeta ancha del Duo abierto.
-    private static let peakSeconds = 11.0
-    private static let peakHalfWidth: CGFloat = 13
     private static let dash: [CGFloat] = [3, 6]
 
     var body: some View {
@@ -221,23 +242,23 @@ private struct RestDialMarks: View {
             let minimum = RestDialGeometry.x(seconds: marks.minimumSeconds, in: size)
             Path { path in
                 path.move(to: CGPoint(x: RestDialGeometry.curveLeading, y: goal))
-                path.addLine(to: CGPoint(x: size.width - Self.goalWidth, y: goal))
+                path.addLine(to: CGPoint(x: size.width, y: goal))
             }
             .stroke(CenitColor.tertiaryLabel, style: StrokeStyle(lineWidth: CenitStroke.hairline, dash: Self.dash))
             Path { path in
                 path.move(to: CGPoint(x: minimum, y: size.height - Self.tickBottom))
-                path.addLine(to: CGPoint(x: minimum, y: size.height - Self.tickBottom - Self.tick))
+                path.addLine(to: CGPoint(x: minimum, y: size.height - RestDialGeometry.curveBottom))
             }
             .stroke(CenitColor.tertiaryLabel, lineWidth: CenitStroke.hairline)
-            label(marks.goalText).position(x: size.width - Self.goalCenter, y: goal)
-            label(marks.minimumText).position(x: minimum, y: size.height - Self.labelBottom)
+            label(marks.goalText).position(x: size.width + gutter / 2, y: goal)
+            if !stacked { label(marks.minimumText).position(x: minimum, y: size.height - Self.labelBottom) }
             label(Int(RestDialGeometry.peak).formatted())
-                .position(x: RestDialGeometry.x(seconds: Self.peakSeconds, in: size) + Self.peakHalfWidth, y: RestDialGeometry.y(pulse: RestDialGeometry.peak, in: size))
+                .position(x: -gutter / 2, y: RestDialGeometry.y(pulse: RestDialGeometry.peak, in: size))
         }
     }
 
     private func label(_ text: String) -> some View {
-        Text(verbatim: text).cenitText(.chartLabel, weight: .semibold, numeric: true).fixedSize()
+        Text(verbatim: text).cenitText(.chartLabel, weight: .semibold, numeric: true).dynamicTypeSize(...(stacked ? DynamicTypeSize.accessibility1 : .large)).fixedSize()
     }
 }
 

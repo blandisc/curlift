@@ -109,7 +109,8 @@ struct FirstWorkoutInvite: View {
                     .cenitClipped()
                     .accessibilityHidden(true)
                 LinearGradient(stops: [
-                    .init(color: CenitColor.Hero.scrim.color.opacity(0), location: 0.3),
+                    .init(color: CenitColor.Hero.scrim.color.opacity(0), location: 0.10),
+                    .init(color: CenitColor.Hero.scrim.color.opacity(CenitAlpha.half), location: 0.25),
                     .init(color: CenitColor.Hero.scrim.color.opacity(CenitAlpha.scrim), location: 0.75),
                     .init(color: CenitColor.Hero.scrim.color, location: 1),
                 ], startPoint: .top, endPoint: .bottom)

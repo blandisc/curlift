@@ -17,6 +17,19 @@ struct HoySlot: Identifiable, Hashable {
     var index: Int
 }
 
+@MainActor
+final class HoyDayLabels {
+    var names: [HoyData.Day: String] = [:]
+    var dates: [Date: String] = [:]
+    var short: [Date: String] = [:]
+    var marks: [HoySlot: HoyMarks<HoySlot>.Mark] = [:]
+    var inks: [HoySlot: HoyEntry.Ink] = [:]
+    var records: [HoySlot: HoyEntry.Ink] = [:]
+    #if DEBUG
+    static var markPasses = 0
+    #endif
+}
+
 /// Esta semana y la que viene, para saber qué tarjetas van y cómo se dice cada día.
 @MainActor
 struct HoyDeckWeek {
@@ -47,10 +60,22 @@ struct HoyDeckWeek {
 
     func isToday(_ slot: HoySlot) -> Bool { slot.week == 0 && slot.index == now.todayIndex }
 
-    func name(_ day: HoyData.Day) -> String { now.routine(day.routineKey)?.localizedName ?? day.workoutName ?? "" }
+    func name(_ day: HoyData.Day) -> String {
+        if let stored = now.labels.names[day] { return stored }
+        let text = now.routine(day.routineKey)?.localizedName ?? day.workoutName ?? ""
+        now.labels.names[day] = text
+        return text
+    }
 
     /// «Mañana», «El lunes» o, lejos, «Mar 5 de ene».
     func when(_ day: HoyData.Day) -> String {
+        if let stored = now.labels.dates[day.date] { return stored }
+        let text = dateText(day)
+        now.labels.dates[day.date] = text
+        return text
+    }
+
+    private func dateText(_ day: HoyData.Day) -> String {
         let calendar = WeekPlan.calendar
         let distance = calendar.dateComponents([.day], from: today.date, to: day.date).day ?? 0
         if distance == 0 { return String(localized: "Hoy") }
@@ -69,8 +94,11 @@ struct HoyDeckWeek {
     /// «Lun»: lo que dice la que solo se asoma.
     func label(_ slot: HoySlot) -> String {
         if isToday(slot) { return String(localized: "Hoy") }
+        if let stored = now.labels.short[slot.id] { return stored }
         let day = slot.day.date.formatted(.dateTime.weekday(.abbreviated)).replacingOccurrences(of: ".", with: "")
-        return day.prefix(1).uppercased(with: .autoupdatingCurrent) + day.dropFirst()
+        let text = day.prefix(1).uppercased(with: .autoupdatingCurrent) + day.dropFirst()
+        now.labels.short[slot.id] = text
+        return text
     }
 
     /// «Hacerla hoy» se ofrece en lo que viene, si hoy no has entrenado y no hay nada abierto.
@@ -150,17 +178,15 @@ struct HoyCard: View {
         } else {
             title
             if let detail {
-                Text(verbatim: detail).cenitText(.supporting, numeric: true).fixedSize(horizontal: false, vertical: true).allowsHitTesting(false)
+                TrainingSummaryText(detail).cenitText(.supporting, numeric: true).fixedSize(horizontal: false, vertical: true).allowsHitTesting(false)
             }
             if isToday, day.kind == .today, let reachable {
                 HStack(alignment: .firstTextBaseline, spacing: CenitSpacing.inline) {
                     Image(systemName: "trophy.fill").cenitIcon(.chevron).accessibilityHidden(true)
                     let phrase = HoyReachableRecord.keepingUnits(HoyReachableRecord.phrase(reachable.line))
-                    // En una tarjeta angosta, el peso; las repeticiones no se quedan solas en otro renglón.
                     ViewThatFits(in: .horizontal) {
-                        Text(verbatim: phrase).lineLimit(1)
-                        Text(verbatim: HoyReachableRecord.withoutReps(phrase)).lineLimit(1)
-                        Text(verbatim: phrase).fixedSize(horizontal: false, vertical: true)
+                        Text(verbatim: phrase).fixedSize()
+                        WrappedRecordText(record: reachable)
                     }
                     .cenitFont(.meta, weight: .semibold, numeric: true)
                     .accessibilityElement().accessibilityLabel(Text(verbatim: phrase))
@@ -175,7 +201,7 @@ struct HoyCard: View {
     }
 
     /// El nombre va entero: con «Cambiar» al lado si caben en un renglón y, si no, «Cambiar» sube junto al día y el nombre
-    /// usa sus dos renglones.
+    /// usa los renglones que necesite.
     @ViewBuilder
     private var title: some View {
         if isToday, day.kind == .today, !typeSize.isAccessibilitySize {
@@ -194,12 +220,12 @@ struct HoyCard: View {
                         Spacer(minLength: 0)
                         change
                     }
-                    name.lineLimit(2).minimumScaleFactor(CenitShrink.tight)
+                    name.fixedSize(horizontal: false, vertical: true)
                 }
             }
         } else {
             eyebrow
-            name.lineLimit(typeSize.isAccessibilitySize ? nil : 2).minimumScaleFactor(CenitShrink.tight).fixedSize(horizontal: false, vertical: typeSize.isAccessibilitySize)
+            name.fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -210,8 +236,19 @@ struct HoyCard: View {
     }
 
     private var change: some View {
-        CapsuleButton("Cambiar", role: .secondary, size: .filter) { act(.change(slot)) }.fixedSize()
-            .accessibilityHint(Text("Mover a otro día o hacer otra rutina"))
+        Button { act(.change(slot)) } label: {
+            Label("Cambiar", systemImage: CenitSymbol.replace)
+                .labelStyle(.titleAndIcon)
+                .cenitFont(.supporting, weight: .semibold)
+                .padding(.horizontal, CenitSpacing.controlPadding)
+                .frame(height: CenitButtonHeight.filter)
+                .glassEffect(.regular.interactive(), in: Capsule())
+                .cenitTouchTarget(CenitButtonHeight.filter)
+        }
+        .buttonStyle(.cenitPress)
+        .fixedSize()
+        .accessibilityIdentifier("inicio.cambiar")
+        .accessibilityHint(Text("Mover a otro día o hacer otra rutina"))
     }
 
     /// Hoy o un día que viene, sin rutina porque ninguna de las tuyas tiene día.
@@ -334,7 +371,6 @@ struct HoyCard: View {
 struct HoySessionWords: View {
     let session: SessionModel
     @Environment(AppModel.self) private var app
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     static let bar: CGFloat = 6
     /// Horas sin una serie para decir que se quedó a medias.
@@ -342,7 +378,7 @@ struct HoySessionWords: View {
 
     var body: some View {
         Text(verbatim: Self.moment(session, now: app.now)).cenitFont(.supporting, weight: .medium, numeric: true)
-        Text(verbatim: session.session.routineName).cenitFont(.screenTitle).lineLimit(typeSize.isAccessibilitySize ? nil : 2).minimumScaleFactor(CenitShrink.tight)
+        Text(verbatim: session.session.routineName).cenitFont(.screenTitle).fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
         Text(verbatim: Self.place(session, now: app.now)).cenitText(.supporting, numeric: true).fixedSize(horizontal: false, vertical: true)
         if !session.session.exercises.isEmpty { progress.padding(.top, CenitSpacing.inline) }
@@ -397,7 +433,7 @@ struct HoySessionWords: View {
     static func picture(_ session: SessionModel, data: HoyData) -> HoyCardArt.Picture {
         if session.isFree { return .init(layers: [HoyRest.image(for: data.now)], lifted: true) }
         let theme = RoutineArt.theme(name: session.session.routineName, type: session.type)
-        return .init(layers: [data.routine(session.routineKey)?.coverImage ?? RoutineArt.hero(theme: theme, key: session.routineKey ?? "")])
+        return .init(layers: [data.routine(session.routineKey)?.coverImage ?? RoutineArt.hero(theme: theme, key: session.routineKey)])
     }
 }
 
@@ -487,14 +523,17 @@ enum HoyRest {
 struct HoyTop: View {
     let week: HoyDeckWeek
     let slots: [HoySlot]
-    let at: Int
+    let settled: Int
     let motion: HoyDeckMotion
+    private var at: Int { motion.front(settled) }
     /// Lo que ordena las rutinas al ponerle una a un descanso: lo que más le falta a tu semana.
     let goal: Int
     let reachable: HoyReachableRecord?
     let records: [HoyDoneRecord]
     @Binding var notice: HoyNotice?
     let onShow: (HoySlot) -> Void
+    /// La que llegó con el dedo. Nil con la semana abierta: ahí el día se marca desde que sueltas.
+    var onLand: ((HoySlot) -> Void)?
     let onMove: (HoySlot) -> Void
     let onAdapt: (Routine) -> Void
     /// Dejar pasar una que quedó pendiente.
@@ -525,7 +564,7 @@ struct HoyTop: View {
 
     var body: some View {
         let showsSession = isVisible && session != nil && front.map(week.isToday) == true, usual = Set(week.slots.map(\.id))
-        HoyDeck(slots: slots, at: at, motion: motion, look: look, isVisit: { !usual.contains($0.id) }, zooms: week.isToday, onSelect: onShow, onPhoto: photo) { slot in
+        HoyDeck(slots: slots, settled: settled, motion: motion, look: look, isVisit: { !usual.contains($0.id) }, zooms: week.isToday, onSelect: onShow, onLand: onLand, onPhoto: photo) { slot in
             menu(slot)
         } card: { slot in
             HoyCard(slot: slot, week: week, session: session, reachable: week.isToday(slot) ? reachable : nil,
@@ -569,7 +608,7 @@ struct HoyTop: View {
         let ink = Self.ink(slot, week: week, session: self.session, broke: !records.isEmpty)
         return HoyCardLook(art: art(slot, routine: routine, session: session), frame: ink.color, line: ink.line,
                            record: isToday && session == nil && slot.day.isDoneToday && !records.isEmpty ? "\(slot.day.date)" : nil,
-                           label: week.label(slot), spoken: spoken(slot), opens: session != nil ? String(localized: "Seguir entrenando") : routine.map { String(localized: "Abrir \($0.localizedName)") })
+                           label: week.label(slot), spoken: spoken(slot), opens: session != nil ? String(localized: "Seguir entrenando") : routine.map { _ in String(localized: "Abrir \(week.name(slot.day))") })
     }
 
     private func art(_ slot: HoySlot, routine: Routine?, session: SessionModel?) -> HoyCardArt.Picture {
@@ -582,6 +621,17 @@ struct HoyTop: View {
     /// El color de una tarjeta y lo que mide su orilla: de ahí salen su marco, el hilo que llega a ella y el nombre de arriba.
     /// Gruesa, la que toca hoy, la que llevas a medias y la del récord, que va en dorado; las demás, delgada.
     static func ink(_ slot: HoySlot, week: HoyDeckWeek, session: SessionModel?, broke: Bool) -> HoyEntry.Ink {
+        let cache = week.now.labels
+        if !week.isToday(slot) || session == nil {
+            if let saved = broke ? cache.records[slot] : cache.inks[slot] { return saved }
+            let result = makeInk(slot, week: week, session: nil, broke: broke)
+            if broke { cache.records[slot] = result } else { cache.inks[slot] = result }
+            return result
+        }
+        return makeInk(slot, week: week, session: session, broke: broke)
+    }
+
+    private static func makeInk(_ slot: HoySlot, week: HoyDeckWeek, session: SessionModel?, broke: Bool) -> HoyEntry.Ink {
         let isToday = week.isToday(slot), open = isToday && session.map { !$0.isFinished && !$0.isDiscarded } == true
         if isToday, !open, slot.day.isDoneToday, broke { return .init(color: CenitColor.Topic.record, line: CenitStroke.today) }
         let thick = open || isToday && showsTodayFrame(kind: slot.day.kind, hasRoutine: week.now.routine(slot.day.routineKey) != nil)
@@ -597,6 +647,17 @@ struct HoyTop: View {
 
     /// Un círculo por tarjeta, junto a la fecha.
     static func mark(_ slot: HoySlot, week: HoyDeckWeek, session: SessionModel?) -> HoyMarks<HoySlot>.Mark {
+        if week.isToday(slot), session != nil { return makeMark(slot, week: week, session: session) }
+        if let saved = week.now.labels.marks[slot] { return saved }
+        let result = makeMark(slot, week: week, session: nil)
+        week.now.labels.marks[slot] = result
+        return result
+    }
+
+    private static func makeMark(_ slot: HoySlot, week: HoyDeckWeek, session: SessionModel?) -> HoyMarks<HoySlot>.Mark {
+        #if DEBUG
+        HoyDayLabels.markPasses += 1
+        #endif
         let day = slot.day, isToday = week.isToday(slot)
         let name = day.kind == .rest ? String(localized: "Descanso") : week.name(day)
         let when = week.when(day), letter = day.date.formatted(.dateTime.weekday(.narrow))
@@ -674,10 +735,16 @@ struct HoyTop: View {
         HoyChangeList(routine: routine, others: others, day: day, when: moments, canMove: routine != nil && slot.week == 0,
                       canAdapt: isToday && routine != nil && session == nil, canPhone: isToday && routine != nil && app.canChooseStartDevice(),
                       canRest: isToday && routine != nil && data.original[WeekPlan.mondayBasedWeekday(day.date)] == nil && !data.choosesDaily,
-                      isRestDay: !data.choosesDaily, program: ProgramStore.active(in: context)?.program?.name.resolved(english: AppLanguage.isEnglish), canFollow: session == nil, choose: { chosen = ($0, slot); changing = nil }, isToday: isToday)
+                      isRestDay: !data.choosesDaily, program: ProgramStore.active(in: context)?.program?.name.resolved(english: AppLanguage.isEnglish), canFollow: session == nil, choose: { choose($0, for: slot) }, isToday: isToday)
     }
 
-    /// Lo escogido pasa al cerrarse la hoja: así se ve cómo cambia la tarjeta.
+    // Primero baja la hoja y luego cambia la rutina: rehacer la semana a media caída la congelaba.
+    private func choose(_ change: HoyChange, for slot: HoySlot) {
+        guard changing?.id == slot.id else { return }
+        chosen = (change, slot)
+        changing = nil
+    }
+
     private func applyChange() {
         guard let (change, slot) = chosen else { return }
         chosen = nil

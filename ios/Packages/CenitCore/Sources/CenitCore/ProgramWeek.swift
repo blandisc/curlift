@@ -41,10 +41,10 @@ public enum ProgramCalendar {
                 projected.weeks[index].days[day].date = calendar.date(byAdding: .day, value: slot - weekday, to: date)
             }
             guard let week = projected.weeks.first(where: { !$0.isComplete }),
-                  let next = week.days.first(where: { $0.state != .done }),
+                  let next = week.pendingDays(in: program).first,
                   let monday = calendar.date(byAdding: .day, value: 8 - weekday, to: date) else { return nil }
             projected.currentWeek = week.index
-            projected.nextDayID = next.dayID
+            projected.nextDayID = next.id
             date = monday
         }
         return (projected.currentWeek, upcoming(program: program, status: projected, today: date, calendar: calendar))
@@ -60,7 +60,7 @@ public enum ProgramCalendar {
         let closedThisWeek = doneDates.contains { calendar.isDate($0, equalTo: today, toGranularity: .weekOfYear) }
         // La semana del programa anterior se cerró en esta semana de calendario: la nueva empieza el lunes que entra.
         if status.currentWeek > 1, !startedThisWeek, closedThisWeek { return [:] }
-        let remaining = program.days.filter { day in week.days.contains { $0.dayID == day.id && $0.state != .done } }
+        let remaining = week.pendingDays(in: program)
         let todayWeekday = ProgramSchedule.mondayBasedWeekday(today, calendar: calendar)
         let gap = restGap(program)
         let allowed: Set<Int> = gap > 1 ? Set(program.days.compactMap(\.preferredWeekday)) : Set(1...7)

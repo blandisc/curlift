@@ -62,6 +62,7 @@ final class FakeHealthStore: HealthStoring, @unchecked Sendable {
 
     /// Salud falla al leer (bloqueada, por ejemplo): no es lo mismo que «no hay nada».
     var failsReading = false
+    var failsDeleting = false
     /// Sin permiso de leer: Salud contesta sin error, pero solo con lo de Cénit.
     var hidesOthers = false
     /// Salud tarda en contestar hasta que se apaga; `isWaiting` avisa que alguien ya está esperando.
@@ -69,6 +70,8 @@ final class FakeHealthStore: HealthStoring, @unchecked Sendable {
     private(set) var isWaiting = false
     /// Cuántos entrenamientos deja guardar antes de fallar: la app que se cierra a la mitad.
     var savesLeft = Int.max
+    var duringReport: (@MainActor @Sendable () -> Void)?
+    var duringSave: (@MainActor @Sendable () -> Void)?
 
     func readWorkouts(from start: Date, to end: Date) async throws -> [HealthWorkoutInfo] {
         while waits {
@@ -88,6 +91,7 @@ final class FakeHealthStore: HealthStoring, @unchecked Sendable {
 
     func saveWorkout(_ draft: HealthWorkoutDraft) async throws -> UUID {
         guard shareStatus(.workouts) == .authorized, savesLeft > 0 else { throw HealthError.notSaved }
+        await duringSave?()
         savesLeft -= 1
         let id = UUID()
         lock.withLock {
@@ -108,7 +112,7 @@ final class FakeHealthStore: HealthStoring, @unchecked Sendable {
     func deleteWorkout(_ id: UUID) async throws {
         // Como HealthKit: solo se borra lo que guardó esta app (lo del reloj de Cénit es otra fuente).
         let foreign = lock.withLock { existing.contains { $0.id == id && !$0.isCenit } }
-        if foreign { throw HealthError.notSaved }
+        if foreign || failsDeleting { throw HealthError.notSaved }
         lock.withLock {
             deleted.append(id)
             existing.removeAll { $0.id == id }
@@ -120,11 +124,17 @@ final class FakeHealthStore: HealthStoring, @unchecked Sendable {
         lock.withLock { related.append((score, id)) }
     }
 
-    func latestBodyMass() async -> Double? { isDenied ? nil : bodyMass }
+    func latestBodyMass() async -> Double? {
+        await duringReport?()
+        return isDenied ? nil : bodyMass
+    }
     /// Las muestras de peso que guardó Cénit, por su identidad (como HealthKit: la misma identidad reemplaza).
     private(set) var savedBodyMass: [String: HealthBodyMassDraft] = [:]
+    private var weightCalls = 0
+    var bodyMassCalls: Int { lock.withLock { weightCalls } }
     private(set) var bodyMassReplaced = 0
     func saveBodyMass(_ draft: HealthBodyMassDraft) async throws {
+        lock.withLock { weightCalls += 1 }
         guard shareStatus(.bodyMass) == .authorized else { throw HealthError.notSaved }
         lock.withLock {
             if savedBodyMass[draft.syncIdentifier] != nil { bodyMassReplaced += 1 }
@@ -132,6 +142,7 @@ final class FakeHealthStore: HealthStoring, @unchecked Sendable {
         }
     }
     func deleteBodyMass(syncIdentifier: String) async throws {
+        lock.withLock { weightCalls += 1 }
         guard shareStatus(.bodyMass) == .authorized else { throw HealthError.notSaved }
         _ = lock.withLock { savedBodyMass.removeValue(forKey: syncIdentifier) }
     }

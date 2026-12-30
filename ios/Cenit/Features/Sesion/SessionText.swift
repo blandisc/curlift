@@ -371,7 +371,7 @@ enum SessionText {
     @MainActor static func primaryShort(model: SessionModel) -> String {
         if model.isResting, !model.isPaused, model.current != nil { return String(localized: "Saltar descanso") }
         if !model.isPaused, !model.isResting, !model.primaryOpensKeypad,
-           let spec = model.currentSpec, !spec.kind.isTimed, spec.kind != .warmup {
+           let spec = model.currentSpec, spec.kind != .warmup {
             return model.finishesNow ? String(localized: "Hecha y terminar") : String(localized: "Hecha")
         }
         return primary(model: model)
@@ -379,7 +379,6 @@ enum SessionText {
 
     @MainActor static func primary(model: SessionModel) -> String {
         if model.isPaused { return String(localized: "Reanudar") }
-        // En el descanso dice lo mismo que al terminarlo ("Hecha · 34 × 10"); un toque cierra el descanso y marca.
         if model.isResting, model.current == nil { return String(localized: "Saltar descanso") }
         // En el descanso no hay serie que marcar; el principal empieza la que sigue. Dice lo que hace, saltar el descanso, y
         // a qué serie lleva.
@@ -404,6 +403,13 @@ enum SessionText {
         return last ? String(localized: "Hecha y terminar · \(line)") : String(localized: "Hecha · \(line)")
     }
 
+    /// Solo en pantalla. Los datos guardados, compartidos y leídos por VoiceOver no cambian.
+    static func keepingUnits(_ text: String) -> String {
+        text.replacingOccurrences(of: #"(?<=[0-9]) (?=(?:kg|lb|lbs|reps?|s|min|lpm|bpm|kcal|t)\b)"#,
+                                  with: "\u{a0}", options: .regularExpression)
+            .replacingOccurrences(of: "2× ", with: "2×\u{a0}")
+    }
+
     // MARK: Filas plegadas
 
     /// La línea de una fila plegada: "4 × 100 kg · **récord**", "3 × 15 · 12 kg", "Saltado hoy". Lo marcado en negritas
@@ -415,14 +421,14 @@ enum SessionText {
         let count = working.count
         let bodyweight = info?.isBodyweight ?? false
         if first.kind.isTimed {
-            return AttributedString(localized: "\(count) × \(seconds(first.seconds ?? 0))")
+            return AttributedString(localized: "\(count) × \(keepingUnits(seconds(first.seconds ?? 0)))")
         }
         if info?.isFirstTime == true {
             return done ? AttributedString(localized: "\(count) series · primera vez")
-                : AttributedString(localized: "Primera vez · \(count) × \(first.reps ?? 0)")
+                : AttributedString(String(localized: "Primera vez · \(count) × \(first.reps ?? 0)").replacingOccurrences(of: " × ", with: " × "))
         }
         let showPair = info?.isPair == true && first.weight > 0 && PairedDumbbells.shows(in: first.kind, key: exercise.exerciseID)
-        let shownMass = showPair ? pairMass(first.weight) : mass(first.weight, bodyweight: bodyweight)
+        let shownMass = keepingUnits(showPair ? pairMass(first.weight) : mass(first.weight, bodyweight: bodyweight))
         if done {
             if showPair {
                 return record ? AttributedString(localized: "\(count) series · \(shownMass) · **récord**")
@@ -433,7 +439,7 @@ enum SessionText {
             return AttributedString(first.kind == .unilateral ? perSide(line) : line)
         }
         let line = String(localized: "\(count) × \(first.reps ?? 0) · \(!bodyweight && first.weight <= 0 ? chooseWeight : shownMass)")
-        return AttributedString(first.kind == .unilateral ? perSide(line) : line)
+        return AttributedString((first.kind == .unilateral ? perSide(line) : line).replacingOccurrences(of: " × ", with: " × "))
     }
 
     // MARK: Esfuerzo

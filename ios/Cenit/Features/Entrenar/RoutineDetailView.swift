@@ -48,9 +48,8 @@ struct RoutineDetailView: View {
     static let numberColumn: CGFloat = 16
     /// La figura del ejercicio en la lista: el círculo de superserie, 44.
     static let figure: CGFloat = ExerciseImage.Size.superset.diameter
-    /// Las barritas de la última vez: ancho, alto mínimo y alto de la gráfica.
+    /// Las barritas de la última vez: ancho y alto de la gráfica.
     static let barWidth: CGFloat = 8
-    static let barMinHeight: CGFloat = 6
     static let barsHeight: CGFloat = 32
     private var columnWidth: CGFloat { sizeClass == .regular ? RoutinesView.regularWidth : .infinity }
 
@@ -182,8 +181,11 @@ struct RoutineDetailView: View {
     private func days(_ routine: Routine, data: RoutineDetailData) -> some View {
         // Con letra de accesibilidad, lo de la derecha baja a su línea (la cabecera de sección ya lo hace).
         CenitSection(Text("Días"), icon: "calendar") {
-            HStack(spacing: CenitSpacing.item) {
-                ForEach(RoutineDays.week, id: \.self) { weekday in dayTile(weekday, routine: routine, data: data) }
+            let tiles = ForEach(RoutineDays.week, id: \.self) { weekday in dayTile(weekday, routine: routine, data: data) }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: CenitSpacing.item) { tiles }
+                HStack(spacing: CenitSpacing.inline) { tiles }
+                CenitCarousel { tiles }
             }
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             if let daysNote {
@@ -213,7 +215,7 @@ struct RoutineDetailView: View {
             // La letra siempre al centro, a la misma altura en los siete días (con dueño subía y sin él no); el dueño va
             // abajo, chico, sin empujarla.
             Text(verbatim: WeekPlan.initial(weekday)).cenitFont(.chip, weight: .bold)
-            .frame(maxWidth: .infinity, minHeight: CenitButtonHeight.primary)
+            .frame(minWidth: CenitButtonHeight.minTapTarget, maxWidth: .infinity, minHeight: CenitButtonHeight.primary)
             .overlay(alignment: .bottom) {
                 if !who.isEmpty {
                     Text(verbatim: who).cenitFont(.legend, weight: .semibold).opacity(CenitAlpha.secondary)
@@ -284,14 +286,14 @@ struct RoutineDetailView: View {
                 .frame(width: Self.figure, height: Self.figure)
                 CenitAdaptiveRow {
                     VStack(alignment: .leading, spacing: CenitSpacing.line) {
-                        Text(row.name).cenitFont(.bodyText, weight: .semibold).lineLimit(typeSize.isAccessibilitySize ? nil : 2)
-                        Text(verbatim: row.detail).cenitText(.meta, numeric: true)
+                        Text(row.name).cenitFont(.bodyText, weight: .semibold).fixedSize(horizontal: false, vertical: true)
+                        TrainingSummaryText(row.detail).cenitText(.meta, numeric: true)
                     }
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     if let up = row.up {
                         // En lila, el color de tu fuerza.
-                        Text(up).cenitFont(.meta, weight: .semibold, numeric: true)
+                        TrainingSummaryText(up).cenitFont(.meta, weight: .semibold, numeric: true)
                             .foregroundStyle(CenitColor.Progress.strong.color)
                     }
                 }
@@ -329,7 +331,7 @@ struct RoutineDetailView: View {
                             RoundedRectangle(cornerRadius: CenitRadius.tick, style: .continuous)
                                 // El color de una rutina no codifica un dato: la última vez en la etiqueta, las de antes en gris medio.
                                 .fill(index == bars.count - 1 ? CenitColor.label : CenitColor.Chart.muted.color)
-                                .frame(width: Self.barWidth, height: max(Self.barMinHeight, Self.barsHeight * value))
+                                .frame(width: Self.barWidth, height: Self.barsHeight * value)
                         }
                     }
                     .frame(height: Self.barsHeight, alignment: .bottom)
@@ -387,8 +389,23 @@ struct RoutineDetailView: View {
 // MARK: - El escenario
 
 
-/// La foto de la rutina de orilla a orilla (420 de alto, esquinas de abajo de 40) con su degradado oscuro arriba (para la
-/// barra) y abajo (para el texto). Sin foto propia, la imagen abstracta de su tipo (`Routine.coverImage`).
+private extension View {
+    /// El núcleo sigue el tamaño real de cada texto. El borde se disuelve antes de llegar a la foto libre.
+    func routineTextShadow(cover: String) -> some View {
+        background {
+            let ink = Color(darkPlate: CenitColor.DarkPlate.island)
+            RoundedRectangle(cornerRadius: CenitSpacing.group)
+                .fill(ink)
+                .padding(-CenitSpacing.group) // diseño: libre — tres radios de desenfoque alrededor de las letras
+                .blur(radius: CenitSpacing.inline)
+                .opacity(cover.hasPrefix("hero-empuje-") ? CenitAlpha.disabled : CenitAlpha.half)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+/// La portada conserva su alto mínimo y crece si el nombre o el récord necesitan más líneas.
 private struct RoutineStage: View {
 
     let routine: Routine
@@ -399,40 +416,37 @@ private struct RoutineStage: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: CenitRadius.card, style: .continuous)
-        Color.clear
-            .frame(height: height)
-            .frame(maxWidth: .infinity)
-            .background { backdrop }
-            .overlay {
+        VStack(alignment: .leading, spacing: CenitSpacing.item) {
+            VStack(alignment: .leading, spacing: CenitSpacing.item) {
+                TrainingSummaryText(HoyData.muscles(of: routine)).cenitFont(.meta)
+                Text(routine.localizedName)
+                    .cenitFont(.screenTitle)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            .routineTextShadow(cover: routine.coverImage)
+            // Antes, tres cápsulas de vidrio iguales; ahora una línea callada: son datos, no botones.
+            TrainingSummaryText(data.chips.joined(separator: " · "))
+                .cenitFont(.supporting, weight: .semibold, numeric: true)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel(Text(verbatim: data.spokenChips.joined(separator: ", ")))
+            // El motivo para empezar, antes de tocar Empezar.
+            if let reachable { RoutineRecordLine(record: reachable) }
+        }
+        .foregroundStyle(CenitColor.onImageLabel)
+        .padding(.horizontal, CenitSpacing.cardPadding)
+        .padding(.vertical, CenitSpacing.cardPadding)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, minHeight: height, alignment: .bottomLeading)
+        .accessibilityElement(children: .combine)
+        .background {
+            backdrop.overlay {
                 LinearGradient(stops: [
                     .init(color: .clear, location: 0),
                     .init(color: .clear, location: 0.46),
                     .init(color: CenitColor.RoutineStage.fade.color, location: 1),
                 ], startPoint: .top, endPoint: .bottom)
             }
-            .overlay(alignment: .bottomLeading) {
-                VStack(alignment: .leading, spacing: CenitSpacing.item) {
-                    Text(HoyData.muscles(of: routine)).cenitFont(.meta).opacity(CenitAlpha.secondary).lineLimit(2)
-                    Text(routine.localizedName)
-                        .cenitFont(.screenTitle)
-                        .lineLimit(2)
-                        .minimumScaleFactor(CenitShrink.tight)
-                        .accessibilityAddTraits(.isHeader)
-                    // Antes, tres cápsulas de vidrio iguales; ahora una línea callada: son datos, no botones.
-                    Text(verbatim: data.chips.joined(separator: " · "))
-                        .cenitFont(.supporting, weight: .semibold, numeric: true)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityLabel(Text(verbatim: data.spokenChips.joined(separator: ", ")))
-                    // El motivo para empezar, antes de tocar Empezar.
-                    if let reachable { RoutineRecordLine(record: reachable) }
-                }
-                .foregroundStyle(CenitColor.onImageLabel)
-                .padding(.horizontal, CenitSpacing.cardPadding)
-                .padding(.bottom, CenitSpacing.cardPadding)
-                // La foto mide 360: con letra de accesibilidad el texto no sube hasta la barra (Atrás y Editar).
-                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                .accessibilityElement(children: .combine)
-            }
+        }
         .clipShape(shape)
         .overlay {
             shape.strokeBorder(LinearGradient(stops: [
@@ -457,12 +471,9 @@ private struct RoutineStage: View {
 
 }
 
-/// «🏆 Récord posible · Press militar con manc… 18 kg × 10» (la cápsula dorada se partía en dos renglones, pesaba y el trofeo
-/// quedaba arriba): un renglón dorado sin caja; si no cabe, se corta el nombre del ejercicio y nunca el peso. Misma frase
-/// que Entrenar para VoiceOver.
+/// Conserva el nombre y las cifras del récord incluso cuando requieren otro renglón.
 struct RoutineRecordLine: View {
     let record: HoyReachableRecord
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// Lo que sigue al nombre en la línea («18 kg × 10», «7 reps con 100 kg»); vacío si la línea no empieza con él.
     static func figures(of record: HoyReachableRecord) -> (name: String, figures: String) {
@@ -475,14 +486,15 @@ struct RoutineRecordLine: View {
         let parts = Self.figures(of: record)
         HStack(alignment: .firstTextBaseline, spacing: CenitSpacing.inline) {
             Image(systemName: "trophy.fill").cenitIcon(.chevron)
-            if typeSize.isAccessibilitySize {
-                // En un renglón, el nombre desaparecía y el peso se salía de la portada.
-                Text(verbatim: HoyReachableRecord.phrase(record.line)).fixedSize(horizontal: false, vertical: true)
-            } else {
-                Text(verbatim: HoyReachableRecord.prefix).fixedSize()
-                Text(verbatim: parts.name).lineLimit(1).truncationMode(.tail)
-                    .foregroundStyle(CenitColor.onImageLabel)
-                if !parts.figures.isEmpty { Text(verbatim: parts.figures).fixedSize() }
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: CenitSpacing.inline) {
+                    Text(verbatim: HoyReachableRecord.prefix)
+                    Text(verbatim: parts.name).lineLimit(1).truncationMode(.tail)
+                        .foregroundStyle(CenitColor.onImageLabel)
+                    if !parts.figures.isEmpty { Text(verbatim: parts.figures).fixedSize() }
+                }
+                .fixedSize()
+                WrappedRecordText(record: record)
             }
         }
         .cenitFont(.meta, weight: .semibold, numeric: true)
@@ -600,8 +612,8 @@ struct RoutineDetailData {
     static func prescription(_ exercise: SessionExercise, info: ExerciseInfo?) -> String {
         let working = exercise.sets.filter(\.kind.isWorking)
         guard let first = working.first else { return "" }
-        if first.kind.isTimed {
-            return String(localized: "\(working.count) × \(SessionText.seconds(first.seconds ?? 0))")
+        if working.contains(where: \.kind.isTimed) {
+            return RoutineDraft.timedLine(working, bodyweight: info?.isBodyweight ?? false, pair: info?.isPair ?? false)
         }
         // Sin peso todavía (una rutina nueva o la sugerida): "elige peso", no "0 kg".
         if first.weight == 0, !(info?.isBodyweight ?? false) {
@@ -618,8 +630,11 @@ struct RoutineDetailData {
 
     /// Lo que toca en cada serie: "6 reps · 100 kg", "45 s", "10 reps · peso corporal", "10 reps · elige peso".
     static func target(_ exercise: SessionExercise, info: ExerciseInfo?) -> String {
-        guard let first = exercise.sets.first(where: \.kind.isWorking) else { return "" }
-        if first.kind.isTimed { return SessionText.seconds(first.seconds ?? 0) }
+        let working = exercise.sets.filter(\.kind.isWorking)
+        guard let first = working.first else { return "" }
+        if working.contains(where: \.kind.isTimed) {
+            return RoutineDraft.timedLine(working, bodyweight: info?.isBodyweight ?? false, pair: info?.isPair ?? false, target: true)
+        }
         let reps = String(localized: "\(first.reps ?? 0) reps")
         if first.weight == 0, !(info?.isBodyweight ?? false) {
             return String(localized: "\(reps) · elige peso", comment: "Detalle de rutina: 10 reps · elige peso")
@@ -656,7 +671,7 @@ struct RoutineDetailData {
         let done = last.sortedSets.filter { $0.kind.isWorking }.count
         let planned = routine.workingSetCount
         let sets = planned > 0 && done < planned ? String(localized: "\(done) de \(planned) series") : String(localized: "\(done) series")
-        var line = AttributedString("\(String(localized: "\(minutes) min")) · \(sets)")
+        var line = AttributedString(HoyReachableRecord.keepingUnits("\(String(localized: "\(minutes) min")) · \(sets)"))
         let records = recordCount(last)
         if records > 0 {
             var tail = AttributedString(" · " + (records == 1 ? String(localized: "1 récord") : String(localized: "\(records) récords")))

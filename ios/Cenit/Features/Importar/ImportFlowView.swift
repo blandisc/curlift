@@ -36,7 +36,7 @@ struct ImportFlowView: View {
                     switch model.step {
                     case .origin: ImportOriginStep(model: model)
                     case .ai: ImportAIStep(model: model, scroll: proxy)
-                    case .file: ImportFileStep(model: model)
+                    case .file: ImportFileStep(model: model, scroll: proxy)
                     case .review: ImportReviewStep(model: model, programSink: programSink, onSaved: { result in
                         onSaved(result)
                         dismiss.closingKeyboard()
@@ -52,6 +52,7 @@ struct ImportFlowView: View {
             .frame(maxWidth: .infinity)
             .animation(CenitMotion.animation(CenitMotion.travel, reduceMotion: reduceMotion), value: model.step)
         }
+        .id(model.step)
         // `-cenitScroll fondo`: las capturas de la parte de abajo.
         .defaultScrollAnchor(DemoClock.scrollTarget == "fondo" ? .bottom : .top)
         .scrollDismissesKeyboard(.interactively)
@@ -190,7 +191,7 @@ private struct ImportOriginStep: View {
                 Text("Así funciona").cenitText(.sectionTitle).accessibilityAddTraits(.isHeader)
                 NumberedRow(number: 1, title: Text("Traes el plan")) { detail(Text("De tu IA o de otra app")) }
                 NumberedRow(number: 2, title: Text("Curlift lo lee y tú lo revisas")) { detail(Text("Lo que no esté claro te lo pregunta")) }
-                NumberedRow(number: 3, title: Text("Se guarda como programa o rutinas")) { detail(Text("Con sus reglas para subir el peso")) }
+                NumberedRow(number: 3, title: Text("Guardas lo que elegiste")) { detail(Text("Programa, rutinas o historial")) }
             }
             .padding(.horizontal, CenitSpacing.inline)
         }
@@ -232,10 +233,10 @@ private struct ImportAIStep: View {
     /// Para llevar a la vista "Leer" al escribir y el error al leer (si no, quedan bajo el teclado o el pliegue).
     let scroll: ScrollViewProxy
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.openURL) private var openURL
     @State private var showsPrompt = false
     @State private var showsEditor = false
-    @State private var draft = ""
     @FocusState private var editorFocused: Bool
 
     /// Las IA del paso 2: ChatGPT, Claude y Gemini.
@@ -266,12 +267,10 @@ private struct ImportAIStep: View {
             }
         }
         .onAppear {
-            if !model.pastedText.isEmpty {
-                draft = model.pastedText
-                showsEditor = true
-            }
+            showsEditor = model.focusEditor || !model.pastedText.isEmpty
+            if case .failed = model.readState { reveal(Self.statusID) }
+            else if showsEditor && !model.focusEditor { reveal(Self.actionsID) }
         }
-        .onChange(of: draft) { _, value in model.pastedText = value }
         .sheet(isPresented: $showsPrompt) { PromptSheet(prompt: model.prompt, onCopy: copyPrompt) }
         .onChange(of: editorFocused) { _, focused in
             if focused { reveal(Self.actionsID) }
@@ -294,11 +293,12 @@ private struct ImportAIStep: View {
 
     private func readDraft() {
         editorFocused = false
-        Task { await model.read(draft) }
+        let text = model.pastedText
+        Task { await model.read(text) }
     }
 
     private var canRead: Bool {
-        !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !model.isReading
+        !model.pastedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !model.isReading
     }
 
     private func step<Content: View>(_ number: Int, _ title: Text, _ detail: Text, @ViewBuilder content: () -> Content) -> some View {
@@ -339,10 +339,12 @@ private struct ImportAIStep: View {
     }
 
     private var seeAll: some View {
-        Button("Ver todo") { showsPrompt = true }
-            .buttonStyle(.plain)
-            .cenitText(.supporting)
-            .frame(minHeight: CenitButtonHeight.compact)
+        Button { showsPrompt = true } label: {
+            Text("Ver todo").cenitText(.supporting)
+                .frame(minWidth: CenitButtonHeight.compact, minHeight: CenitButtonHeight.compact)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private var copyButton: some View {
@@ -353,7 +355,7 @@ private struct ImportAIStep: View {
                 Image(systemName: model.promptCopied ? "checkmark" : "doc.on.doc")
             }
         }
-        .buttonStyle(.cenitCapsule(.primary, size: .compact))
+        .buttonStyle(.cenitCapsule(.primary, size: .compact, wraps: true))
         .sensoryFeedback(.success, trigger: model.promptCopied) { _, new in new }
     }
 
@@ -365,7 +367,7 @@ private struct ImportAIStep: View {
             } label: {
                 Text(verbatim: assistant.name)
             }
-            .buttonStyle(.cenitCapsule(.secondary, size: .compact))
+            .buttonStyle(.cenitCapsule(.secondary, size: .compact, wraps: true))
             .accessibilityHint(Text("Abre \(assistant.name)"))
         }
     }
@@ -379,11 +381,11 @@ private struct ImportAIStep: View {
                 Task { await readPasted(text) }
             }
             .labelStyle(.titleOnly)
+            .controlSize(.large)
             .buttonBorderShape(.capsule)
             .tint(CenitColor.fill)
             .disabled(model.isReading)
             Button {
-                draft = model.pastedText
                 showsEditor = true
                 editorFocused = true
             } label: {
@@ -405,8 +407,15 @@ private struct ImportAIStep: View {
 
     private var editor: some View {
         VStack(alignment: .leading, spacing: CenitSpacing.group) {
-            TextEditor(text: $draft)
+            TextEditor(text: $model.pastedText)
+                .disabled(model.isReading)
                 .focused($editorFocused)
+                .onAppear {
+                    if model.focusEditor {
+                        model.focusEditor = false
+                        editorFocused = true
+                    }
+                }
                 .cenitFont(.meta)
                 .scrollContentBackground(.hidden)
                 .padding(CenitSpacing.group)
@@ -427,16 +436,19 @@ private struct ImportAIStep: View {
                             .disabled(!canRead)
                     }
                 }
-            HStack(spacing: CenitSpacing.item) {
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: CenitSpacing.item))
+                : AnyLayout(HStackLayout(spacing: CenitSpacing.item))
+            layout {
                 Button("Leer", action: readDraft)
-                    .buttonStyle(.cenitCapsule(.primary, size: .compact))
+                    .buttonStyle(.cenitCapsule(.primary, size: .compact, wraps: true))
                     .disabled(!canRead)
                 Button("Cerrar sin leer") {
                     editorFocused = false
                     showsEditor = false
                 }
-                .buttonStyle(.cenitCapsule(.secondary, size: .compact))
+                .buttonStyle(.cenitCapsule(.secondary, size: .compact, wraps: true))
             }
+            .disabled(model.isReading)
             .id(Self.actionsID)
         }
     }
@@ -465,7 +477,7 @@ private struct ImportAIStep: View {
                     Button(action: copyPrompt) {
                         if model.promptCopied { Text("Copiadas") } else { Text("Copiar instrucciones") }
                     }
-                    .buttonStyle(.cenitCapsule(.primary, size: .compact))
+                    .buttonStyle(.cenitCapsule(.primary, size: .compact, wraps: true))
                 } else if case .syntax = error {
                     Text("Pídele a tu IA que revise el bloque y vuelve a pegarlo.")
                         .cenitText(.meta)
@@ -518,7 +530,9 @@ private struct PromptSheet: View {
 
     var body: some View {
         CenitSheetScreen(Text("Las instrucciones"), subtitle: Text("Pégalas en tu IA y agrega tu objetivo, tus días y tu equipo."),
-                         fit: .large, background: CenitColor.background) {
+                         fit: .large, background: CenitColor.background, pinned: true) {
+            HoySheetClose { dismiss.closingKeyboard() }
+        } content: {
             Text(verbatim: prompt)
                 .cenitFont(.meta)
                 .monospaced()
@@ -533,7 +547,7 @@ private struct PromptSheet: View {
             } label: {
                 Label("Copiar instrucciones", systemImage: "doc.on.doc")
             }
-            .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true))
+            .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true, wraps: true))
         }
     }
 }
@@ -542,7 +556,10 @@ private struct PromptSheet: View {
 
 private struct ImportFileStep: View {
     @Bindable var model: ImportModel
+    let scroll: ScrollViewProxy
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var picking = false
+    private static let resultID = "importar.archivo.resultado"
 
     var body: some View {
         VStack(alignment: .leading, spacing: CenitSpacing.stack) {
@@ -559,20 +576,38 @@ private struct ImportFileStep: View {
                 }
             }
             .padding(.horizontal, CenitSpacing.inline)
-            if let file = model.file { picked(file) } else { pickButton }
+            Group {
+                if let file = model.file {
+                    picked(file)
+                } else if model.needsFileUnit {
+                    ImportNotice(text: Text(ImportText.readError(.missingWeightUnit))) {
+                        Button("Kilogramos (kg)") { model.chooseFileUnit(.kilograms) }
+                            .buttonStyle(.cenitCapsule(.secondary, size: .primary, fullWidth: true, wraps: true))
+                        Button("Libras (lb)") { model.chooseFileUnit(.pounds) }
+                            .buttonStyle(.cenitCapsule(.secondary, size: .primary, fullWidth: true, wraps: true))
+                        chooseAnother
+                    }
+                } else { pickButton }
+            }
+            .disabled(model.fileTask != nil)
+            .id(Self.resultID)
+        }
+        .onChange(of: model.fileResult, initial: true) { _, result in
+            guard result != nil else { return }
+            withAnimation(CenitMotion.animation(CenitMotion.settle, reduceMotion: reduceMotion)) {
+                scroll.scrollTo(Self.resultID, anchor: .top)
+            }
         }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.commaSeparatedText, .plainText, .text]) { result in
             guard case .success(let url) = result else {
                 if case .failure(let error) = result, (error as? CocoaError)?.code != .userCancelled {
+                    model.chooseFileUnit(nil)
                     model.file = nil
                     model.fileError = .unknownCSV
                 }
                 return
             }
-            let scoped = url.startAccessingSecurityScopedResource()
-            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            let text = (try? String(contentsOf: url, encoding: .utf8)) ?? (try? String(contentsOf: url, encoding: .isoLatin1)) ?? ""
-            model.pick(fileNamed: url.lastPathComponent, contents: text)
+            model.pick(url)
         }
     }
 
@@ -590,7 +625,7 @@ private struct ImportFileStep: View {
             Button { picking = true } label: {
                 Label("Elegir el archivo", systemImage: "folder.badge.plus")
             }
-            .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true))
+            .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true, wraps: true))
             Text("Se abre Archivos. Elige el CSV que exportaste de \(model.fromApp.displayName).")
                 .cenitText(.meta)
                 .multilineTextAlignment(.center)
@@ -610,8 +645,8 @@ private struct ImportFileStep: View {
                     .background(CenitColor.card, in: Circle())
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: CenitSpacing.line) {
-                    Text(verbatim: file.name).cenitText(.rowTitle).lineLimit(1).truncationMode(.middle)
-                    Text(ImportText.fileSummary(file.summary)).cenitText(.meta, numeric: true)
+                    Text(verbatim: file.name).cenitText(.rowTitle).fixedSize(horizontal: false, vertical: true)
+                    TrainingSummaryText(ImportText.fileSummary(file.summary)).cenitText(.meta, numeric: true)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -630,16 +665,24 @@ private struct ImportFileStep: View {
             CenitRowGroup(Text("Qué traer")) {
                 CenitListRow(Text("Historial"), detail: Text("Tus \(file.summary.workouts) sesiones: récords, progreso y constancia"),
                              isOn: $model.bringHistory)
+                    .disabled(file.plan.history.isEmpty)
                 CenitListRow(Text("Rutinas"), detail: Text("Las \(file.summary.routines) que haces en \(file.summary.app.displayName)"),
                              isOn: $model.bringRoutines)
+                    .disabled(file.plan.routines.isEmpty)
             }
             Button("Revisar") { model.reviewFile() }
-                .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true))
+                .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true, wraps: true))
                 .disabled(!model.canReviewFile)
-            Button("Elegir otro archivo") { picking = true }
-                .buttonStyle(.plain)
-                .cenitText(.supporting, weight: .semibold)
-                .frame(maxWidth: .infinity, minHeight: CenitButtonHeight.compact)
+            chooseAnother
         }
+    }
+
+    private var chooseAnother: some View {
+        Button { picking = true } label: {
+            Text("Elegir otro archivo").cenitText(.supporting, weight: .semibold)
+                .frame(maxWidth: .infinity, minHeight: CenitButtonHeight.compact)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }

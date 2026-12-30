@@ -34,7 +34,9 @@ final class HealthRecoveryModel {
     private(set) var result: HealthRecovery.Result?
     private(set) var undoFailed = false
     /// Se está agregando o quitando. Leer no cuenta: mientras se lee, los toques valen igual.
-    private(set) var isWorking = false
+    enum Operation { case add, undo }
+    private(set) var operation: Operation?
+    var isWorking: Bool { operation != nil }
     private(set) var isReading = false
     @ObservationIgnored private var reading: Task<Void, Never>?
 
@@ -98,8 +100,8 @@ final class HealthRecoveryModel {
     func add() async {
         let chosen = missing.filter { selected.contains($0.id) }.map(\.workout)
         guard let store, !isWorking, !chosen.isEmpty else { return }
-        isWorking = true
-        defer { isWorking = false }
+        operation = .add
+        defer { operation = nil }
         undoFailed = false
         await finishReading()
         result = await HealthRecovery.add(chosen, context: context, store: store)
@@ -108,8 +110,8 @@ final class HealthRecoveryModel {
 
     func undo() async {
         guard let store, !isWorking else { return }
-        isWorking = true
-        defer { isWorking = false }
+        operation = .undo
+        defer { operation = nil }
         result = nil
         await finishReading()
         do {
@@ -127,13 +129,12 @@ final class HealthRecoveryModel {
 struct HealthRecoverySheet: View {
     @State var model: HealthRecoveryModel
     @State private var confirmsUndo = false
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        CenitSheetScreen {
-            SheetHeader(title, subtitle: subtitle)
+        SettingsDetailSheet(title, showsFooter: showsActions, closeDisabled: model.isWorking) {
+            subtitle?.cenitText(.supporting).fixedSize(horizontal: false, vertical: true)
             switch model.phase {
             case .loading:
                 ProgressView().frame(maxWidth: .infinity, minHeight: CenitButtonHeight.row)
@@ -151,10 +152,21 @@ struct HealthRecoverySheet: View {
             footer
         }
         .task { await model.load() }
-        .interactiveDismissDisabled(model.isWorking)
         .cenitConfirm(isPresented: $confirmsUndo, title: Text("¿Quitarlos de Apple Salud?"),
                       message: Text("Se quitan solo los que agregaste desde aquí. Siguen en tu Historial de Curlift."),
                       confirm: Text("Quitar"), cancel: Text("Conservarlos")) { Task { await model.undo() } }
+    }
+
+    private var offersAdd: Bool {
+        !model.missing.isEmpty && (!model.selected.isEmpty || (model.result?.added ?? 0) == 0)
+    }
+
+    private var showsActions: Bool {
+        switch model.phase {
+        case .loading: false
+        case .ready: offersAdd || model.recovered > 0
+        case .blind, .unreadable: true
+        }
     }
 
     private var title: Text {
@@ -208,6 +220,7 @@ struct HealthRecoverySheet: View {
                          color: isOn ? CenitColor.label : CenitColor.tertiaryLabel, detail: when(item.workout))
             }
             .buttonStyle(.cenitPress)
+            .disabled(model.isWorking)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
         } else {
@@ -236,7 +249,8 @@ struct HealthRecoverySheet: View {
     private func when(_ workout: Workout) -> Text {
         let minutes = max(1, Int((PastSession.duration(of: workout) / 60).rounded()))
         let day = workout.startedAt.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute())
-        return Text(verbatim: day + (typeSize.isAccessibilitySize ? "\n" : " · ")) + Text("\(minutes) min")
+        let duration = String(localized: "\(minutes) min")
+        return Text(verbatim: day + (typeSize.isAccessibilitySize ? "\n" : " · ") + duration)
     }
 
     private func reason(_ status: HealthRecovery.Status) -> Text? {
@@ -258,21 +272,18 @@ struct HealthRecoverySheet: View {
         case .loading:
             EmptyView()
         case .unreadable:
-            CapsuleButton(.primary, fullWidth: true) { Task { await model.load() } } label: { retryLabel }
+            CapsuleButton(.primary, fullWidth: true, wraps: true) { Task { await model.load() } } label: { retryLabel }
                 .disabled(model.isReading)
-            CapsuleButton(.secondary, fullWidth: true) { openURL(HealthStatus.healthAppURL) } label: { Text("Abrir Salud") }
+            CapsuleButton(.secondary, fullWidth: true, wraps: true) { openURL(HealthStatus.healthAppURL) } label: { Text("Abrir Salud") }
         case .blind:
-            CapsuleButton(.primary, fullWidth: true) { openURL(HealthStatus.healthAppURL) } label: { Text("Abrir Salud") }
-            CapsuleButton(.secondary, fullWidth: true) { Task { await model.load() } } label: { retryLabel }
+            CapsuleButton(.primary, fullWidth: true, wraps: true) { openURL(HealthStatus.healthAppURL) } label: { Text("Abrir Salud") }
+            CapsuleButton(.secondary, fullWidth: true, wraps: true) { Task { await model.load() } } label: { retryLabel }
                 .disabled(model.isReading)
         case .ready:
-            // Lo que se dejó sin marcar no estorba: si ya se agregó algo, sigue «Listo».
-            if model.missing.isEmpty || (model.selected.isEmpty && (model.result?.added ?? 0) > 0) {
-                CapsuleButton(.primary, fullWidth: true) { dismiss() } label: { Text("Listo") }
-            } else {
-                CapsuleButton(.primary, fullWidth: true) { Task { await model.add() } } label: {
-                    if model.isWorking {
-                        ProgressView()
+            if offersAdd {
+                CapsuleButton(.primary, fullWidth: true, wraps: true) { Task { await model.add() } } label: {
+                    if model.operation == .add {
+                        ProgressView { Text("Agregar \(model.selected.count) a Apple Salud") }.labelsHidden()
                     } else if model.selected.isEmpty {
                         Text("Elige al menos uno")
                     } else {
@@ -282,8 +293,14 @@ struct HealthRecoverySheet: View {
                 .disabled(model.selected.isEmpty || model.isWorking)
             }
             if model.recovered > 0 {
-                CapsuleButton(.secondary, fullWidth: true) { confirmsUndo = true } label: { Text("Quitar los que agregué") }
-                    .disabled(model.isWorking)
+                CapsuleButton(.secondary, fullWidth: true, wraps: true) { confirmsUndo = true } label: {
+                    if model.operation == .undo {
+                        ProgressView { Text("Quitar los que agregué") }.labelsHidden()
+                    } else {
+                        Text("Quitar los que agregué")
+                    }
+                }
+                .disabled(model.isWorking)
             }
         }
     }

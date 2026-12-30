@@ -88,8 +88,12 @@ struct OnboardingView: View {
                         case .history: history.transition(stepTransition)
                         }
                     }
-                    Spacer(minLength: 0)
-                    buttons
+                    if model.step != .weight {
+                        VStack(spacing: 0) {
+                            Spacer(minLength: 0)
+                            buttons
+                        }
+                    }
                 }
                 .padding(.horizontal, CenitSpacing.screenMargin)
                 .padding(.horizontal, CenitSpacing.inline)
@@ -99,6 +103,7 @@ struct OnboardingView: View {
                 .frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: .top)
                 .animation(CenitMotion.animation(CenitMotion.travel, reduceMotion: reduceMotion), value: model.step)
             }
+            .id(model.step)
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
         }
@@ -169,7 +174,7 @@ struct OnboardingView: View {
                 Text("¿Cuántos días por semana?").cenitFont(.rowTitle).accessibilityAddTraits(.isHeader)
                 SegmentedCapsule(selection: Binding(get: { model.daysPerWeek }, set: { count in
                     withAnimation(CenitMotion.animation(CenitMotion.settle, reduceMotion: reduceMotion)) { model.daysPerWeek = count }
-                }), options: OnboardingModel.dayOptions.map { .init($0, title: Text($0.formatted())) })
+                }), options: model.frequencyOptions.map { .init($0, title: Text($0.formatted())) })
                     .fixedSize(horizontal: false, vertical: true)
                     .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                     .accessibilityElement(children: .contain)
@@ -204,7 +209,7 @@ struct OnboardingView: View {
             VStack(spacing: CenitSpacing.item) {
                 LinkCard(systemImage: "iphone.and.arrow.forward", title: Text("Strong o Hevy"),
                          subtitle: Text("Tu historial y tus rutinas, en un CSV"), verticalPadding: CenitSpacing.cardPadding) { importing = .file }
-                LinkCard(systemImage: "sparkles", title: Text("Con tu IA"),
+                LinkCard(systemImage: "bubble.left.and.text.bubble.right", title: Text("Con tu IA"),
                          subtitle: Text("Pídele un plan a ChatGPT, Claude o Gemini"), verticalPadding: CenitSpacing.cardPadding) { importing = .ai }
                 LinkCard(systemImage: "chart.bar.xaxis", title: Text("Explorar programas"),
                          subtitle: Text("Planes listos para empezar hoy"), verticalPadding: CenitSpacing.cardPadding) { finish(.explore) }
@@ -247,13 +252,12 @@ struct OnboardingView: View {
                     adjusting = Adjustment(plan: plan)
                 }
                 Text("Si lo dejas para después, tu rutina queda en Entrenar con los días elegidos.").cenitText(.meta)
-                Button("Hoy no, lo dejo listo") {
-                    confirm(firstPlan(), start: false)
+                Button { confirm(firstPlan(), start: false) } label: {
+                    Text("Hoy no, lo dejo listo").cenitFont(.supporting, weight: .semibold)
+                        .frame(maxWidth: .infinity, minHeight: CenitButtonHeight.compact)
+                        .contentShape(Rectangle())
                 }
-                    .buttonStyle(.plain)
-                    .cenitFont(.supporting, weight: .semibold)
-                    .frame(maxWidth: .infinity, minHeight: CenitButtonHeight.compact)
-                    .contentShape(Capsule())
+                .buttonStyle(.plain)
                 HStack(spacing: CenitSpacing.inline) {
                     Text("¿Ya tienes rutina?").foregroundStyle(CenitColor.secondaryLabel)
                     Button("Tráela") { model.openHistory() }.buttonStyle(.plain).cenitTouchTarget(text: .meta)
@@ -340,7 +344,7 @@ struct DayPicker: View {
                 let on = selection.contains(day)
                 Button { onToggle(day) } label: {
                     VStack(spacing: CenitSpacing.item) {
-                        Text(WeekPlan.initial(day))
+                        Text(verbatim: RecorridoWeek.initial(day))
                             .cenitFont(.chartLabel, weight: .semibold)
                             .foregroundStyle(on ? CenitColor.label : CenitColor.secondaryLabel)
                         ZStack {
@@ -363,6 +367,7 @@ struct DayPicker: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .disabled(on && selection.count == 1)
                 .sensoryFeedback(.selection, trigger: on)
                 .accessibilityLabel(Text(RoutineDays.dayName(day)))
                 .accessibilityValue(on ? Text("Entrenas") : Text("Descanso"))
@@ -416,10 +421,9 @@ struct OnboardingPlanStep: View {
                 .cenitFont(.meta)
                 .foregroundStyle(CenitColor.secondaryLabel)
                 Text(plan.name).cenitFont(.displayTitle).accessibilityAddTraits(.isHeader)
-                HStack(alignment: .firstTextBaseline, spacing: CenitSpacing.group) {
-                    stat(plan.minutes, Text("min"))
-                    stat(plan.items.count, Text("ejercicios"))
-                    stat(plan.setCount, Text("series"))
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: CenitSpacing.group) { stats(plan) }
+                    VStack(alignment: .leading, spacing: CenitSpacing.inline) { stats(plan) }
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(plan.meta))
@@ -452,6 +456,13 @@ struct OnboardingPlanStep: View {
         .trainingType(plan.type)
         .opacity(shown ? 1 : 0)
         .offset(y: shown ? 0 : OnboardingTravel.rise)
+    }
+
+    @ViewBuilder
+    private func stats(_ plan: FirstDayPlan) -> some View {
+        stat(plan.minutes, Text("min"))
+        stat(plan.items.count, Text("ejercicios"))
+        stat(plan.setCount, Text("series"))
     }
 
     /// «45 min»: el número rueda desde cero cuando llega la placa.

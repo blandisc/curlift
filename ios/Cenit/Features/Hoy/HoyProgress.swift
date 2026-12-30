@@ -250,7 +250,11 @@ struct HoyReachableRecord: Hashable {
 
     /// El número y su unidad no se separan al partirse el renglón: «100 kg», nunca «100» arriba y «kg» abajo.
     static func keepingUnits(_ text: String) -> String {
-        text.replacing(/(\d) (kg|lb|reps?)\b/) { "\($0.output.1)\u{00A0}\($0.output.2)" }
+        text.replacing(#/(\d) (kg|lbs?|reps?|s|min|h|lpm|bpm|semanas?|weeks?|días?|days?|series|sets?|ejercicios?|exercises?|rutinas?|routines?|sesiones|sesión|sessions?|horas?|hours?)\b/#) {
+            "\($0.output.1)\u{00A0}\($0.output.2)"
+        }
+        .replacing("2× ", with: "2×\u{00A0}")
+        .replacing(" (RIR)", with: "\u{00A0}(RIR)")
     }
 
     /// La frase hasta el peso, sin « · 6 reps».
@@ -354,5 +358,67 @@ struct RecordGoal: Equatable {
 
     init(_ reachable: HoyReachableRecord) {
         self.init(exercise: reachable.exerciseName, kind: reachable.kind, from: reachable.previous, to: reachable.planned)
+    }
+}
+
+/// Conserva la frase original mientras quepa. Al cambiar de línea se omite el separador.
+struct TrainingSummaryText: View {
+    let text: String
+
+    init(_ text: String) {
+        self.text = HoyReachableRecord.keepingUnits(text)
+    }
+
+    static func lines(_ text: String, perLine: Int) -> String {
+        precondition(perLine > 0)
+        var parts = text.components(separatedBy: " · ")
+        var rows: [String] = []
+        if let first = parts.first, first.hasPrefix("«") || first.hasPrefix("“") {
+            rows.append(parts.removeFirst())
+        }
+        while !parts.isEmpty {
+            let group = parts.prefix(perLine)
+            rows.append(group.joined(separator: " · "))
+            parts.removeFirst(group.count)
+        }
+        return rows.joined(separator: "\n")
+    }
+
+    var body: some View {
+        if text.contains(" · ") {
+            ViewThatFits(in: .horizontal) {
+                Text(verbatim: text).fixedSize()
+                if text.components(separatedBy: " · ").count > 2 {
+                    Text(verbatim: Self.lines(text, perLine: 2)).fixedSize()
+                }
+                Text(verbatim: Self.lines(text, perLine: 1)).fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityLabel(Text(verbatim: text))
+        } else {
+            Text(verbatim: text)
+        }
+    }
+}
+
+/// El encabezado se separa solo cuando la frase completa ya no cabe en la portada.
+struct WrappedRecordText: View {
+    let record: HoyReachableRecord
+
+    var body: some View {
+        let parts = RoutineRecordLine.figures(of: record)
+        VStack(alignment: .leading, spacing: 0) {
+            Text(verbatim: HoyReachableRecord.prefix.trimmingCharacters(in: CharacterSet(charactersIn: " ·")))
+            ViewThatFits(in: .horizontal) {
+                Text(verbatim: HoyReachableRecord.keepingUnits(record.line)).fixedSize()
+                if !parts.figures.isEmpty {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(verbatim: parts.name).fixedSize(horizontal: false, vertical: true)
+                        TrainingSummaryText(parts.figures)
+                    }
+                } else {
+                    TrainingSummaryText(record.line)
+                }
+            }
+        }
     }
 }

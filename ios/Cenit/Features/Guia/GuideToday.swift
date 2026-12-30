@@ -23,12 +23,12 @@ enum GuideRoutine: String, CaseIterable, Sendable {
         }
     }
 
-    var muscles: Text {
+    var muscles: String {
         switch self {
-        case .push: Text("pecho, hombro y tríceps")
-        case .pull: Text("espalda y bíceps")
-        case .legs: Text("pierna y glúteo")
-        case .full: Text("todo el cuerpo")
+        case .push: String(localized: "pecho, hombro y tríceps")
+        case .pull: String(localized: "espalda y bíceps")
+        case .legs: String(localized: "pierna y glúteo")
+        case .full: String(localized: "todo el cuerpo")
         }
     }
 
@@ -118,37 +118,61 @@ struct GuideToday: GuidePiece {
                     .cenitFont(.rowTitle)
                 days(stage)
             }
-            HStack(alignment: .top, spacing: CenitSpacing.group) {
-                VStack(alignment: .leading, spacing: CenitSpacing.inline) {
-                    (routine == nil ? Text("Hoy") : Text("Hoy toca")).cenitText(.meta)
-                    (routine?.name ?? Text("Descanso")).cenitFont(.displayTitle).lineLimit(2).minimumScaleFactor(CenitShrink.tight)
-                    Group {
-                        if let routine {
-                            Text("\(minutes) min · \(routine.muscles)")
-                        } else {
-                            Text("Recupera hoy. Si quieres moverte, diez minutos de movilidad.")
+            Group {
+                if let routine {
+                    let change = GuideButton(Text("Cambiar"), "hoja:change", stage, role: .secondary).fixedSize()
+                    let today = Text("Hoy toca").cenitText(.meta)
+                    let name = routine.name.cenitFont(.displayTitle)
+                    let detail = TrainingSummaryText(String(localized: "\(minutes) min · \(routine.muscles)")).cenitText(.supporting)
+                        .fixedSize(horizontal: false, vertical: true)
+                    let figure = Maniqui(key: routine.figure.rawValue, moves: !stage.isStill)
+                        .frame(width: Self.figure, height: Self.figure)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: CenitSpacing.group) {
+                            VStack(alignment: .leading, spacing: CenitSpacing.inline) {
+                                today
+                                name.fixedSize()
+                                detail
+                            }
+                            figure
+                            Spacer(minLength: 0)
+                            change
+                        }
+                        VStack(alignment: .leading, spacing: CenitSpacing.inline) {
+                            HStack(spacing: CenitSpacing.group) {
+                                today
+                                Spacer(minLength: 0)
+                                change
+                            }
+                            HStack(spacing: CenitSpacing.group) {
+                                VStack(alignment: .leading, spacing: CenitSpacing.inline) {
+                                    name.fixedSize(horizontal: false, vertical: true)
+                                    detail
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                figure
+                            }
                         }
                     }
-                    .cenitText(.supporting).fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if let routine {
-                    Maniqui(key: routine.figure.rawValue, moves: !stage.isStill)
-                        .frame(width: Self.figure, height: Self.figure)
+                } else {
+                    VStack(alignment: .leading, spacing: CenitSpacing.inline) {
+                        Text("Hoy").cenitText(.meta)
+                        Text("Descanso").cenitFont(.displayTitle).lineLimit(2).minimumScaleFactor(CenitShrink.tight)
+                        Text("Recupera hoy. Si quieres moverte, diez minutos de movilidad.")
+                            .cenitText(.supporting).fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
             .guideScene(routine)
             VStack(spacing: CenitSpacing.item) {
                 if routine != nil {
-                    HStack(spacing: CenitSpacing.item) {
-                        GuideButton(Text("Empezar"), "empezar", stage)
-                        GuideButton(Text("Cambiar"), "hoja:change", stage, role: .secondary)
-                    }
+                    GuideButton(Text("Empezar"), "empezar", stage)
                 } else {
                     GuideButton(Text("Movilidad 10 min"), "mov", stage)
                 }
                 Text("Empezar sin rutina").cenitFont(.supporting, weight: .semibold).foregroundStyle(CenitColor.secondaryLabel)
-                    .frame(maxWidth: .infinity, minHeight: CenitButtonHeight.filter)
+                    .frame(maxWidth: .infinity, minHeight: CenitButtonHeight.minTapTarget)
                     .guideTap("libre", stage)
             }
             .guideScene(routine == nil)
@@ -214,7 +238,7 @@ struct GuideToday: GuidePiece {
                 GuideFigure(exercise: .dumbbellPress, size: GuideFigure.card)
                 GuideTitle(title: Text(GuideExercise.dumbbellPress.name), detail: Text("Serie \(1) de \(3)"))
             }
-            SetNumber(weightText: "34", unitText: "kg", repsText: "10", accessibilityLabel: Text("\(GuideText.mass(34)) por \(10) repeticiones"))
+            SetNumber(weightText: GuideText.number(34), unitText: GuideText.symbol, repsText: "10", accessibilityLabel: Text("\(GuideText.mass(34)) por \(10) repeticiones"))
                 .environment(\.setNumberProminence, .compact)
             GuideButton(Text("Hecha"), "cierra", stage)
         case nil: EmptyView()
@@ -379,10 +403,10 @@ struct GuideHome: GuidePiece {
     }
 
     @ViewBuilder private var lifts: some View {
-        figure(Text(GuideExercise.bench.name), "92.5", Text(verbatim: "kg"))
+        figure(Text(GuideExercise.bench.name), GuideText.number(92.5), Text(verbatim: GuideText.symbol))
         GuideLine(values: GuideSeries.bench, color: TrainingType.empuje.color)
         if isOpen {
-            figure(Text(GuideExercise.squat.name), "112.5", Text(verbatim: "kg")).transition(GuideRelay.arrival)
+            figure(Text(GuideExercise.squat.name), GuideText.number(112.5), Text(verbatim: GuideText.symbol)).transition(GuideRelay.arrival)
             GuideLine(values: GuideSeries.squat, color: TrainingType.pierna.color).transition(GuideRelay.arrival)
         }
     }
@@ -401,7 +425,7 @@ struct GuideHome: GuidePiece {
     private static let dot: CGFloat = 14
 
     @ViewBuilder private var bodyWeight: some View {
-        figure(Text("Tu peso"), "78.5", Text(verbatim: "kg"))
+        figure(Text("Tu peso"), GuideText.body(78.5), Text(verbatim: GuideText.symbol))
         GuideLine(values: GuideSeries.body, color: TrainingType.full.color)
     }
 }

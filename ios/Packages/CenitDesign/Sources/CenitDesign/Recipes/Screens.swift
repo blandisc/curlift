@@ -120,6 +120,29 @@ enum SheetTopEdge {
     static let solid = 0.6
 }
 
+/// El borde de la lista bajo un título fijo. Al volver al principio se lee la primera fila completa.
+public struct CenitSheetFade: ViewModifier {
+    public static let height: CGFloat = 36
+    let amount: CGFloat
+    let bottom: Bool
+
+    public init(amount: CGFloat, bottom: Bool = false) {
+        self.amount = amount
+        self.bottom = bottom
+    }
+
+    public func body(content: Content) -> some View {
+        content.mask {
+            VStack(spacing: 0) {
+                LinearGradient(colors: [.black.opacity(Double(1 - amount)), .black], startPoint: .top, endPoint: .bottom)
+                    .frame(height: Self.height)
+                Rectangle()
+            }
+            .scaleEffect(y: bottom ? -1 : 1)
+        }
+    }
+}
+
 // MARK: - Hoja
 
 /// Una hoja: el título de 22 (`.sectionTitle`) con su línea de apoyo y, a la derecha, un control opcional ("Listo"); el
@@ -148,7 +171,18 @@ public struct CenitSheetScreen<Trailing: View, Content: View, Footer: View>: Vie
     private let fit: Fit
     private let background: Color
     private let showsFooter: Bool
+    private let horizontalMargin: CGFloat
+    private let pinned: Bool
+    private let gap: CGFloat
+    @State private var headerHeight: CGFloat = 0
+    @State private var fades = SheetFades()
+
+    private struct SheetFades: Equatable {
+        var top: CGFloat = 0
+        var bottom: CGFloat = 0
+    }
     private let tallest: CGFloat
+    private let topInset: CGFloat
     private let trailing: Trailing
     private let content: Content
     private let footer: Footer
@@ -174,7 +208,8 @@ public struct CenitSheetScreen<Trailing: View, Content: View, Footer: View>: Vie
     ///   - showsFooter: el pie de una hoja que solo a veces lo lleva.
     ///   - tallest: lo más alta que puede ser una hoja a la medida; lo que no cabe se desplaza adentro.
     public init(_ title: Text? = nil, subtitle: Text? = nil, fit: Fit = .content, background: Color = CenitColor.sheet,
-                showsFooter: Bool = true, tallest: CGFloat = .infinity,
+                showsFooter: Bool = true, tallest: CGFloat = .infinity, topInset: CGFloat = CenitSpacing.sheetTop,
+                horizontalMargin: CGFloat = CenitSpacing.sheetMargin, pinned: Bool = false, gap: CGFloat = CenitSpacing.sheetGap,
                 @ViewBuilder trailing: () -> Trailing, @ViewBuilder content: () -> Content,
                 @ViewBuilder footer: () -> Footer) {
         self.title = title
@@ -182,44 +217,94 @@ public struct CenitSheetScreen<Trailing: View, Content: View, Footer: View>: Vie
         self.fit = fit
         self.background = background
         self.showsFooter = showsFooter
+        self.horizontalMargin = horizontalMargin
+        self.pinned = pinned && title != nil
+        self.gap = gap
         self.tallest = tallest
+        self.topInset = topInset
         self.trailing = trailing()
         self.content = content()
         self.footer = footer()
     }
 
-    public var body: some View {
+    @ViewBuilder private func heading(_ title: Text) -> some View {
+        // Con letra de accesibilidad el control baja: a un lado, el título quedaba en una columna angosta.
+        if pinned && typeSize.isAccessibilitySize {
+            CenitCardHeader(title) { trailing }
+        } else if typeSize.isAccessibilitySize, Trailing.self != EmptyView.self {
+            VStack(alignment: .leading, spacing: CenitSpacing.item) {
+                CenitCardHeader(title, subtitle: subtitle)
+                trailing
+            }
+        } else {
+            CenitCardHeader(title, subtitle: subtitle) { trailing }
+        }
+    }
+
+    private var scrolling: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: CenitSpacing.sheetGap) {
-                if let title {
-                    // Con letra de accesibilidad el control baja: a un lado, el título quedaba en una columna angosta.
-                    if typeSize.isAccessibilitySize, Trailing.self != EmptyView.self {
-                        VStack(alignment: .leading, spacing: CenitSpacing.item) {
-                            CenitCardHeader(title, subtitle: subtitle)
-                            trailing
-                        }
-                    } else {
-                        CenitCardHeader(title, subtitle: subtitle) { trailing }
-                    }
+            VStack(alignment: .leading, spacing: gap) {
+                if !pinned, let title { heading(title) }
+                if pinned, typeSize.isAccessibilitySize, let subtitle {
+                    subtitle.cenitText(.supporting).fixedSize(horizontal: false, vertical: true)
                 }
                 content
             }
-            .padding(.horizontal, CenitSpacing.sheetMargin)
-            .padding(.top, CenitSpacing.sheetTop)
+            .padding(.horizontal, horizontalMargin)
+            .padding(.top, pinned ? gap : topInset)
             // Abajo, solo lo que falte para 24 contando el área segura (la barra de inicio ya da 34): con 24 más quedaba un
             // hueco muerto bajo lo último.
             .padding(.bottom, hasFooter ? 0 : max(0, CenitSpacing.sheetGap - bottomInset)) // diseño: libre — resta el área segura real
             .frame(maxWidth: sizeClass == .regular ? Self.regularWidth : .infinity, alignment: .leading)
             .frame(maxWidth: .infinity)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0; fitToContent() }
+            // El área segura se desplaza con la última fila. La altura de presentación ya la suma el sistema.
+            .padding(.bottom, pinned && !hasFooter ? bottomInset : 0)
+        }
+    }
+
+    public var body: some View {
+        Group {
+            if pinned, let title {
+                VStack(spacing: 0) {
+                    heading(title)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, horizontalMargin)
+                        .padding(.top, topInset)
+                        .frame(maxWidth: sizeClass == .regular ? Self.regularWidth : .infinity, alignment: .leading)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0; fitToContent() }
+                    scrolling
+                        .onScrollGeometryChange(for: SheetFades.self) {
+                            let above = $0.contentOffset.y + $0.contentInsets.top
+                            let below = $0.contentSize.height + $0.contentInsets.bottom - $0.contentOffset.y - $0.containerSize.height
+                            return SheetFades(top: min(1, max(0, above / CenitSheetFade.height)),
+                                              bottom: min(1, max(0, below / CenitSheetFade.height)))
+                        } action: { _, share in fades = share }
+                        .scrollEdgeEffectHidden(true, for: .vertical)
+                        .modifier(CenitSheetFade(amount: fades.top))
+                        .modifier(CenitSheetFade(amount: fades.bottom, bottom: true))
+                }
+                .ignoresSafeArea(.container, edges: hasFooter ? [] : .bottom)
+            } else {
+                scrolling
+                    // Cubre la manija sin cambiar el alto de la hoja ni interceptar el gesto.
+                    .overlay(alignment: .top) {
+                        LinearGradient(stops: [.init(color: background, location: SheetTopEdge.solid),
+                                               .init(color: background.opacity(0), location: 1)],
+                                       startPoint: .top, endPoint: .bottom)
+                            .frame(height: min(topInset, CenitSpacing.m))
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+            }
         }
         // Los botones al pie quedan fijos abajo, fuera de lo que se desplaza. Regla: lo que guarda siempre se ve.
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if hasFooter {
                 VStack(spacing: CenitSpacing.item) { footer }
                     .frame(maxWidth: sizeClass == .regular ? Self.regularWidth : .infinity)
-                    .padding(.horizontal, CenitSpacing.sheetMargin)
-                    .padding(.top, fit == .actions ? CenitSpacing.s : CenitSpacing.sheetGap)
+                    .padding(.horizontal, horizontalMargin)
+                    .padding(.top, fit == .actions ? CenitSpacing.s : gap)
                     .padding(.bottom, max(0, CenitSpacing.sheetGap - bottomInset)) // diseño: libre — resta el área segura real
                     .frame(maxWidth: .infinity)
                     // Si algo queda debajo del pie, se desvanece antes de llegar: se ve que hay más, no un control cortado.
@@ -243,14 +328,14 @@ public struct CenitSheetScreen<Trailing: View, Content: View, Footer: View>: Vie
         .environment(\.cenitOnPage, false)
         // A la medida y nada más: una hoja a la medida no se estira a pantalla completa. Si el contenido no cabe, la altura
         // llega al tope y se desplaza adentro.
-        .presentationDetents(fit == .large ? [.large] : [.height(height)])
+        .presentationDetents(fit == .large && tallest.isInfinite ? [.large] : [.height(min(height, tallest))])
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(CenitRadius.sheet)
         .presentationBackground(background)
     }
 
     private func fitToContent() {
-        fitted.fit(to: min(contentHeight + (hasFooter ? footerHeight : 0), tallest), keeping: fit == .contentKeepingHeight, now: .now)
+        fitted.fit(to: min(headerHeight + contentHeight + (hasFooter ? footerHeight : 0), tallest), keeping: fit == .contentKeepingHeight, now: .now)
     }
 }
 

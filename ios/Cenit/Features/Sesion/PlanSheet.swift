@@ -64,7 +64,7 @@ struct PlanSheet: View {
                     Text("Quedan \(model.pendingWorkCount) series de trabajo pendientes").cenitText(.supporting)
                 }
                 // Cada número dice de qué es, sin la tilde de "aproximado" (se lee como código).
-                Text("Faltan unos \(model.remainingMinutes) min · llevas \(SessionText.clock(model.elapsed))")
+                TrainingSummaryText(String(localized: "Faltan unos \(model.remainingMinutes) min · llevas \(SessionText.clock(model.elapsed))"))
                     .cenitText(.supporting, numeric: true)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -107,7 +107,7 @@ struct PlanSheet: View {
                     figure(exercise, past: past)
                 }
                 VStack(alignment: .leading, spacing: CenitSpacing.line) {
-                    Text(exercise.name).cenitFont(.bodyText).lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                    Text(exercise.name).cenitFont(.bodyText).cenitExerciseName()
                         .foregroundStyle(Color(dynamic: past ? CenitColor.Hex.secondaryLabel : CenitColor.Hex.label))
                     HStack(alignment: .firstTextBaseline, spacing: CenitSpacing.inline) {
                         // Lo hecho se reconoce por su palomita, la palabra y los puntos llenos, no por apagarse.
@@ -149,9 +149,13 @@ struct PlanSheet: View {
             if state == .pending {
                 Button("Empezar desde aquí") { model.start(from: exercise.id); dismiss.closingKeyboard() }
             }
+            if block != model.session.blocks.first {
+                Button("Subir") { model.moveBlock(block, by: -1) }
+            }
+            if block != model.session.blocks.last {
+                Button("Bajar") { model.moveBlock(block, by: 1) }
+            }
         }
-        .accessibilityAction(named: Text("Subir")) { model.moveBlock(block, by: -1) }
-        .accessibilityAction(named: Text("Bajar")) { model.moveBlock(block, by: 1) }
     }
 
     /// Lo de ahora se marca una vez: "Ahora" en el color del tipo. Sin halo detrás de la figura ni negrita.

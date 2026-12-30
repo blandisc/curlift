@@ -112,14 +112,18 @@ struct ProgramData {
         return WeekPlan.calendar.date(byAdding: .day, value: 7 * (program.weeksCount - status.currentWeek), to: sunday)
     }
 
-    /// "Subes de carga cada semana. La 8 es de descarga. Terminas el 14 de diciembre." (`long`: con el porqué de la
-    /// descarga). Sin descarga ni fin, solo lo que aplica.
+    /// Las descargas se leen del programa, incluso cuando la gráfica ya las marca como hechas.
     func ladderSentence(long: Bool) -> String {
-        var parts = [String(localized: "Subes de carga cada semana.")]
         let deloads = status.weeks.filter { $0.kind == .deload }.map(\.index)
-        if let next = deloads.first(where: { !isActive || $0 >= status.currentWeek }) ?? deloads.first {
-            parts.append(long ? String(localized: "La \(next) es de descarga: menos peso para llegar fresco.")
-                              : String(localized: "La \(next) es de descarga."))
+        var parts = [String]()
+        if deloads.isEmpty {
+            parts.append(String(localized: "Subes de carga cada semana."))
+        } else {
+            let weeks = deloads.map { String($0) }.formatted(.list(type: .and))
+            parts.append(String(localized: "La carga sube salvo en las semanas de descarga: \(weeks)."))
+            if long, let next = deloads.first(where: { !isActive || $0 >= status.currentWeek }) {
+                parts.append(String(localized: "La \(next) es de descarga: menos peso para llegar fresco."))
+            }
         }
         if let endDate {
             parts.append(String(localized: "Terminas el \(endDate.formatted(.dateTime.day().month(.wide))).",
@@ -279,7 +283,7 @@ struct ProgramData {
 
     /// Una fila de "Esta semana".
     struct WeekRow: Identifiable {
-        enum State { case done, today, next, pending }
+        enum State { case done, today, next, pending, missing }
         var id: String
         var name: String
         var detail: String
@@ -300,13 +304,19 @@ struct ProgramData {
             let routine = routine(of: day)
             let exerciseCount = routine?.sortedItems.count ?? day.exercises.count
             let minutes = routine?.estimatedMinutes ?? day.estimatedMinutes ?? 0
-            let plan = String(localized: "\(exerciseCount) ejercicios · \(minutes) min")
+            let plan = minutes > 0 ? String(localized: "\(exerciseCount) ejercicios · \(minutes) min")
+                : String(localized: "\(exerciseCount) ejercicios")
             // En la vista previa se enseña el plan base. En el programa activo manda el calendario de Entrenar.
             let slot = isActive && !isPaused ? schedule.first(where: { $0.value == day.id })?.key : day.preferredWeekday
             let weekday = slot.map(Self.weekdayName)
             guard isActive, let dayStatus else {
                 return WeekRow(id: day.id, name: dayName(day), detail: plan, stateText: weekday ?? "", state: .pending,
                                weekday: slot, type: Self.type(of: day), routineKey: day.routineKey)
+            }
+            if routine == nil, dayStatus.state != .done {
+                return WeekRow(id: day.id, name: dayName(day), detail: String(localized: "Sin rutina"),
+                               stateText: String(localized: "Crear rutina"), state: .missing, weekday: slot,
+                               type: Self.type(of: day), routineKey: nil)
             }
             switch dayStatus.state {
             case .done:
@@ -316,10 +326,11 @@ struct ProgramData {
                     $0.startedAt == dayStatus.date && $0.programTag?.dayID == day.id && $0.programTag?.runID == enrolled?.runID
                 }
                 let mins = workout.map { Int(TrainingWeekData.minutes(of: $0)) } ?? minutes
-                return WeekRow(id: day.id, name: dayName(day), detail: String(localized: "\(HoyData.dayName(date)) · \(mins) min"),
-                               stateText: String(localized: "Hecha"), state: .done,
+                let detail = routine == nil ? [String(localized: "Sin rutina"), String(localized: "Crear rutina")].joined(separator: " · ")
+                    : String(localized: "\(HoyData.dayName(date)) · \(mins) min")
+                return WeekRow(id: day.id, name: dayName(day), detail: detail, stateText: String(localized: "Hecha"), state: .done,
                                weekday: dayStatus.date.map { ProgramSchedule.mondayBasedWeekday($0, calendar: WeekPlan.calendar) },
-                               type: Self.type(of: day), routineKey: day.routineKey)
+                               type: Self.type(of: day), routineKey: routine?.key)
             case .next, .pending:
                 guard upcoming?.day.id == day.id else {
                     return WeekRow(id: day.id, name: dayName(day), detail: plan, stateText: weekday ?? "", state: .pending,
@@ -353,8 +364,8 @@ struct ProgramData {
         var id: String
         var name: String
         var rule: String
-        /// La regla con el Training Max que cambió esta semana marcado en negritas (va en el color del tipo): "5/3/1 ·
-        /// Training Max **145 kg · subió hoy**", o "… · se queda: la AMRAP pedía 5 y salieron 4". Nil: `rule` tal cual.
+        /// La regla con el Training Max que cambió esta semana marcado en negritas (va en el color del tipo):
+        /// "Training Max **145 kg · subió hoy**", o "… · se queda: la AMRAP pedía 5 y salieron 4". Nil: `rule` tal cual.
         var ruleStyled: AttributedString? = nil
         var history: [Double]
         var next: Double
@@ -375,31 +386,43 @@ struct ProgramData {
     var hasStartWeights: Bool { ruleRows.contains(where: \.suggestsStart) }
 
     var ruleRows: [RuleRow] {
-        let todayDay = today?.isScheduledToday == true ? today?.day : nil
+        let todayDay = today.flatMap { $0.isScheduledToday ? $0.day : nil }
+        let todayRoutine = isActive ? todayDay.flatMap(routine(of:)) : nil
+        let plan = todayRoutine.map { Planner.plan(for: $0, history: history, now: now) }
+        let items = todayRoutine?.sortedItems ?? []
         return program.keyLifts.compactMap { key in
-            guard let day = program.days.first(where: { $0.exercises.contains { $0.exerciseKey == key } }),
-                  let declared = day.exercises.first(where: { $0.exerciseKey == key }) else { return nil }
+            let lift = plan?.exercises.first { $0.exerciseID == key }
+            let isToday = lift != nil || (!isActive && todayDay?.exercises.contains { $0.exerciseKey == key } == true)
+            guard let day = isToday ? todayDay : program.days.first(where: { $0.exercises.contains { $0.exerciseKey == key } }) else { return nil }
+            let item = items.first { $0.exercise?.key == key }
             let exercise = exercises[key]
             let outcomes = history.outcomes(of: key)
-            let past = history.outcomes(of: declared, routineKey: day.routineKey, program: program)
-            let tm = enrolled?.trainingMaxes[key]
-            let prescription = ProgramEngine.prescribe(declared, week: status.currentWeek, program: program, history: past.own,
-                                                       trainingMax: tm, equipment: exercise?.loadKind.equipment ?? .free,
-                                                       loadIsExtra: exercise?.isBodyweight ?? false,
-                                                       extraDeloads: enrolled?.enrollment.acceptedDeloads ?? [], now: now,
-                                                       otherHistory: past.other)
-            let top = prescription.sets.filter { $0.kind.isWorking }.map(\.weight).max() ?? prescription.proposal.weight
-            let used = outcomes.suffix(5).map { $0.sets.map(\.weight).max() ?? $0.targetWeight }
+            let declared = day.exercises.first { $0.exerciseKey == key }
+            let past = declared.map { history.outcomes(of: $0, routineKey: day.routineKey, program: program) }
+            let progression = declared?.rule ?? item?.progression ?? exercise?.progression ?? .linear(increment: exercise?.loadKind.step ?? 2.5)
+            let top: Double
+            let trigger: ProgressionTrigger
+            if let lift {
+                top = lift.sets.filter(\.kind.isWorking).map(\.weight).max() ?? 0
+                trigger = plan?.info[key]?.proposal?.reason.trigger ?? .noHistory
+            } else if let declared, let past {
+                let prescription = ProgramEngine.prescribe(declared, week: status.currentWeek, program: program, history: past.own,
+                                                           trainingMax: enrolled?.trainingMaxes[key], equipment: exercise?.loadKind.equipment ?? .free,
+                                                           loadIsExtra: exercise?.isBodyweight ?? false,
+                                                           extraDeloads: enrolled?.enrollment.acceptedDeloads ?? [], now: now,
+                                                           otherHistory: past.other)
+                top = prescription.sets.filter(\.kind.isWorking).map(\.weight).max() ?? prescription.proposal.weight
+                trigger = prescription.proposal.reason.trigger
+            } else { return nil }
+            let used = (past?.own ?? outcomes).suffix(5).map { $0.sets.map(\.weight).max() ?? $0.targetWeight }
             let isBodyweight = exercise?.isBodyweight ?? false
-            let isToday = todayDay?.exercises.contains { $0.exerciseKey == key } == true
-                || (todayDay.flatMap(routine(of:))?.sortedItems.contains { $0.exercise?.key == key } ?? false)
             let symbol = MassText.symbol()
             let unit = isBodyweight ? String(localized: "\(symbol) extra", comment: "Unidad del peso: kg extra (lastre)")
                 : isToday ? String(localized: "\(symbol) hoy", comment: "Unidad del peso: kg hoy") : symbol
-            let name = exercise?.localizedName ?? declared.name?.resolved(english: AppLanguage.isEnglish) ?? key
+            let name = exercise?.localizedName ?? declared?.name?.resolved(english: AppLanguage.isEnglish) ?? key
             let styled = Self.trainingMaxText(enrolled?.trainingMaxLog.last { $0.exerciseKey == key }, now: now)
             let rule = styled.map { String($0.characters) }
-                ?? Self.ruleText(declared.rule, trainingMax: prescription.proposal.reason.trigger, week: status.currentWeek,
+                ?? Self.ruleText(progression, trainingMax: trigger, week: status.currentWeek,
                                  program: program)
             let isStart = outcomes.isEmpty && !isBodyweight
             let suggestsStart = isStart && top > 0
@@ -419,8 +442,8 @@ struct ProgramData {
         }
     }
 
-    /// El Training Max que cambió al cerrar un ciclo, durante esa semana (Agregados v1): "5/3/1 · Training Max **145 kg ·
-    /// subió hoy**" (o "subió esta semana"), o, si no subió, "5/3/1 · Training Max 130 kg · se queda: la AMRAP pedía 5 y
+    /// El Training Max que cambió al cerrar un ciclo, durante esa semana (Agregados v1): "Training Max **145 kg ·
+    /// subió hoy**" (o "subió esta semana"), o, si no subió, "Training Max 130 kg · se queda: la AMRAP pedía 5 y
     /// salieron 4". Sale de `trainingMaxLog`; nil fuera de esa semana.
     static func trainingMaxText(_ update: TrainingMaxUpdate?, now: Date) -> AttributedString? {
         guard let update, let recency = update.recency(now: now, calendar: WeekPlan.calendar) else { return nil }
@@ -428,17 +451,17 @@ struct ProgramData {
         switch update.change {
         case .increase:
             return recency == .today
-                ? AttributedString(localized: "5/3/1 · Training Max **\(tm) · subió hoy**", comment: "Programa: el TM subió hoy")
-                : AttributedString(localized: "5/3/1 · Training Max **\(tm) · subió esta semana**",
+                ? AttributedString(localized: "Training Max **\(tm) · subió hoy**", comment: "Programa: el TM subió hoy")
+                : AttributedString(localized: "Training Max **\(tm) · subió esta semana**",
                                    comment: "Programa: el TM subió esta semana")
         default:
             guard let amrap = update.amrap else { return nil }
-            return AttributedString(localized: "5/3/1 · Training Max \(tm) · se queda: la AMRAP pedía \(amrap.minimum) y salieron \(amrap.reps)",
+            return AttributedString(localized: "Training Max \(tm) · se queda: la AMRAP pedía \(amrap.minimum) y salieron \(amrap.reps)",
                                     comment: "Programa: el TM no subió al cerrar el ciclo")
         }
     }
 
-    /// "Lineal · +2.5 kg si te sobran reps", "5/3/1 · TM 140 · esta semana 85 %", "Doble progresión · 8 a 10 reps",
+    /// "Lineal · +2.5 kg si te sobran reps", "TM 140 · esta semana 85 %", "Doble progresión · 8 a 10 reps",
     /// "Por reserva · deja 2 en reserva".
     static func ruleText(_ rule: ProgressionRule, trainingMax trigger: ProgressionTrigger, week: Int, program: Program) -> String {
         switch rule {
@@ -449,9 +472,9 @@ struct ProgramData {
         case .percentOfTrainingMax(let weeks, _, _):
             let percent = weeks.isEmpty ? 0 : weeks[(program.weekInCycle(week) - 1) % weeks.count].topPercent
             if case .percentOfTrainingMax(let tm, _, _, _) = trigger {
-                return String(localized: "5/3/1 · TM \(MassText.number(tm)) · esta semana \(CenitFormat.percent(percent))")
+                return String(localized: "TM \(MassText.number(tm)) · esta semana \(CenitFormat.percent(percent))")
             }
-            return String(localized: "5/3/1 · esta semana \(CenitFormat.percent(percent))")
+            return String(localized: "Esta semana \(CenitFormat.percent(percent))")
         case .reserve(_, let rir, _):
             return String(localized: "Por reserva · deja \(CenitFormat.number(rir)) en reserva")
         }

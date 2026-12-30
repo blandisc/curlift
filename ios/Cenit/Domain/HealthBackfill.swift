@@ -2,6 +2,24 @@ import Foundation
 import SwiftData
 import CenitCore
 
+/// Compatibilidad con las altas manuales que guardaban la identidad fuera de la sesión.
+extension Workout {
+    private var manualKey: String? {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        guard let data = try? encoder.encode(persistentModelID) else { return nil }
+        return "cenit.salud.manual." + data.base64EncodedString()
+    }
+
+    var legacyManualHealthID: UUID? {
+        manualKey.flatMap { UserDefaults.standard.string(forKey: $0) }.flatMap(UUID.init(uuidString:))
+    }
+
+    func forgetManualHealthID() {
+        if let manualKey { UserDefaults.standard.removeObject(forKey: manualKey) }
+    }
+}
+
 /// Al abrir la app, lo que no llegó a Salud: si la app se cerró a la fuerza mientras el Fin leía Salud (o no había
 /// permiso en ese momento), la sesión quedó terminada en Cénit pero sin `healthWorkoutID`. Aquí se vuelve a intentar.
 ///
@@ -47,9 +65,11 @@ enum HealthBackfill {
         var linked = 0
         for workout in pending(in: context, now: now) {
             guard !isGone(workout), let session = workout.session, let end = workout.endedAt else { continue }
-            let range = session.healthRange(end: end, bodyMassKilograms: profileMass)
+            var range = session.healthRange(end: end, bodyMassKilograms: profileMass)
+            range.manualID = session.manualHealthID ?? workout.legacyManualHealthID
             let report = await health.report(for: range)
-            guard !isGone(workout) else { continue }
+            guard !isGone(workout), workout.healthWorkoutID == nil else { continue }
+            if let own = report.cenitWorkoutID, !HealthDeletionQueue.isExclusive(own, to: nil, in: context) { continue }
             let outcome: HealthSaveOutcome = if let own = report.cenitWorkoutID {
                 // Cénit ya lo había guardado: se liga (y si el del reloj llegó después, se queda el del reloj).
                 await health.update(after: .saved(own), range: range, report: report, effort: workout.effort)
@@ -58,7 +78,10 @@ enum HealthBackfill {
             }
             // Se borró mientras Salud guardaba: lo recién guardado tampoco se queda.
             if isGone(workout) {
-                if case .saved(let id) = outcome { _ = await health.removeWorkout(id, range: range) }
+                if case .saved(let id) = outcome, report.cenitWorkoutID == nil,
+                   HealthDeletionQueue.isExclusive(id, to: nil, in: context) {
+                    _ = await health.removeWorkout(id, range: range)
+                }
                 continue
             }
             switch outcome {
@@ -89,6 +112,7 @@ enum HealthBackfill {
         guard !isCatchingUp else { return }
         isCatchingUp = true
         defer { isCatchingUp = false }
+        await HealthDeletionQueue.shared.retry(in: context, health: health)
         await run(context: context, health: health, now: now)
         await reconcile(context: context, health: health, now: now)
     }
@@ -111,8 +135,11 @@ enum HealthBackfill {
             guard !isGone(workout), let end = workout.endedAt, end >= since, end <= now, let session = workout.session,
                   let raw = workout.healthWorkoutID, let current = UUID(uuidString: raw) else { continue }
             let range = session.healthRange(end: end)
-            guard let outcome = await health.associateWithWatch(range, effort: nil),
-                  case .associated(let watch) = outcome, watch != current, !isGone(workout) else { continue }
+            // Solo se concilia la copia del iPhone. Nunca sustituir un enlace elegido por otra coincidencia.
+            guard await health.owner(of: current, range: range) == .cenit(current), !isGone(workout),
+                  workout.healthWorkoutID == raw, HealthDeletionQueue.isExclusive(current, to: workout, in: context) else { continue }
+            let outcome = await health.update(after: .saved(current), range: range, report: nil, effort: nil)
+            guard case .associated(let watch) = outcome, watch != current, !isGone(workout) else { continue }
             if let effort = workout.effort {
                 _ = await health.update(after: .associated(watch), range: range, report: nil, effort: effort)
             }

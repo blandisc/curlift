@@ -12,6 +12,32 @@ import CenitFigures
 /// Su `NavigationStack` lleva a Rutinas y programas, el Detalle de rutina, Tu programa, Explorar y, desde Cómo vas, Tu
 /// progreso con sus destinos (Historial, Sesión pasada, Tus récords, Peso corporal y Metas).
 struct HoyView: View {
+    // El contenido de NavigationStack tiene su propio árbol de accesibilidad. Observar las hojas
+    // aquí evita recalcular la portada y el historial cada vez que se abre una.
+    private struct BehindSheet: ViewModifier {
+        let stage: HoyStage?
+        let deck: HoyDeckMotion
+        @Environment(AppModel.self) private var app
+        @Environment(\.scenePhase) private var phase
+        @State private var touching = false
+        @State private var scrolling = false
+
+        private var idle: Bool {
+            phase == .active && app.tab == .entrenar && app.landing == nil && !app.isSessionPresented
+                && stage?.panes.isEmpty == true && !touching && !scrolling && deck.destination == nil
+        }
+
+        func body(content: Content) -> some View {
+            content.accessibilityElement(children: .contain)
+                .accessibilityHidden(stage?.panes.isEmpty == false)
+                .gesture(HomeTouch { touching = $0 })
+                .onScrollPhaseChange { _, phase in scrolling = phase != .idle }
+                .task(id: idle ? stage?.facts?.snapshot : nil, priority: .background) {
+                    if idle { await stage?.facts?.prepareSheets { idle } }
+                }
+        }
+    }
+
     @Environment(AppModel.self) private var app
     @Environment(\.colorScheme) private var scheme
     @Environment(\.modelContext) private var context
@@ -88,11 +114,17 @@ struct HoyView: View {
     @State private var strandsMemo = StrandsMemo()
     /// Cuántas veces se mostró lo que recorre el historial (pruebas).
     static private(set) var historyShown = 0
+    static private(set) var deckRootPasses = 0
+    #if DEBUG
+    var inspectDeck: ((HoyDeckMotion, Int, @escaping (Int) -> Void) -> Void)?
+    #endif
     /// La semana y Cómo vas calculados: elegir un día, abrir la semana, mover o deslizar el carrete no los rehace; solo otro
     /// día, otra semana, otro guardado o otros cambios de día. Lo descartado de la tarjeta del consejo y las semanas ligeras
     /// (`HoyNudge`).
     @AppStorage("cenit.hoy.consejos.ocultos") private var dismissedNudges = ""
     @AppStorage(LightWeek.defaultsKey) private var lightWeeks = Data()
+    @State private var noticeMemo = RenderMemo<NudgeKey, HoyNotices>()
+    @State private var planMemo = RenderMemo<NudgeKey, HoyLightPlan>()
     @State private var nudgeMemo = RenderMemo<NudgeKey, HoyNudge?>()
     @State private var hoyMemo = RenderMemo<HoyKey, HoyData>()
     @State private var weekMemo = RenderMemo<HoyKey, TrainingWeekData>()
@@ -107,9 +139,14 @@ struct HoyView: View {
             // en lugar de la portada, Cómo vas en su estado vacío y, donde irán tus rutinas, las tres formas de tener la
             // tuya.
             regular
+            .modifier(BehindSheet(stage: stage, deck: deckMotion))
             .ownHeader()
             .navigationDestination(for: EntrenarRoute.self) { route in
-                destination(route).miniBarClearance()
+                // Historial y Récords ya descuentan la barra en su propia lista.
+                switch route {
+                case .history, .records: destination(route)
+                default: destination(route).miniBarClearance()
+                }
             }
             // La ficha entra de lado; a pantalla completa salía girada al abrir el Duo.
             .navigationDestination(item: $ficha) { target in
@@ -278,6 +315,7 @@ struct HoyView: View {
 
     @ViewBuilder
     private var regular: some View {
+        let _ = Self.deckRootPasses += 1
         let swapValues = swaps.map(\.value)
         let goalValues = goals.first.map(TrainingWeekData.GoalValues.init) ?? .init()
         let reading = isReadingHistory
@@ -318,7 +356,7 @@ struct HoyView: View {
         } action: { mode.move(to: $0) }
         .task {
             // `-cenitScroll fondo | como-vas | rapido` (capturas): al final o con la zona arriba.
-            switch DemoClock.scrollTarget {
+            switch DemoClock.scrollTarget ?? DemoScreen.fromLaunchArguments()?.firstDayScroll {
             case "fondo": proxy.scrollTo("fondo", anchor: .bottom)
             case "rapido":
                 // Los inicios rápidos al centro (capturas con letra grande, donde quedan abajo de la pantalla).
@@ -339,7 +377,7 @@ struct HoyView: View {
             // La luz tenue de la rutina que ves se posa sobre el fondo de la página, y se cruza al pasar de tarjeta.
             if scheme == .dark {
                 let (deck, slots, at) = cards(data, selected: selected)
-                HoyDeckLight(colors: slots.map { deck.color($0, session: app.session) }, at: at, motion: deckMotion,
+                HoyDeckLight(colors: slots.map { deck.color($0, session: app.session) }, settled: at, motion: deckMotion,
                              strength: Self.routineLight, radius: Self.routineLightRadius)
                     .ignoresSafeArea(edges: [.top, .horizontal])
             }
@@ -356,6 +394,8 @@ struct HoyView: View {
             await HoyEntryRamp.ready { historyRead }
             HoyEntryRamp.start(reduceMotion: reduceMotion)
             withAnimation(CenitMotion.animation(HoyEntryRamp.opening, reduceMotion: reduceMotion)) { opening.arrived = 1 }
+            try? await Task.sleep(for: .seconds(1))
+            opening.isDone = true
         }
         .task { applyDemo() }
         .task {
@@ -426,10 +466,10 @@ struct HoyView: View {
                 VStack(alignment: .leading, spacing: CenitSpacing.group) {
                     VStack(alignment: .leading, spacing: 0) {
                     if part < .day { EmptyView() } else if invites { FirstWorkoutInvite() } else {
-                        HoyTop(week: deck, slots: slots, at: at, motion: deckMotion, goal: goals.first?.setsPerMuscle ?? 10,
+                        HoyTop(week: deck, slots: slots, settled: at, motion: deckMotion, goal: goals.first?.setsPerMuscle ?? 10,
                                reachable: deck.today.kind == .today && !reading ? reachableMemo.record(data: deck.now, day: deck.today, now: app.now, workouts: workouts) : nil,
                                records: deck.today.isDoneToday && !reading ? doneRecords(deck.today) : [], notice: $notice,
-                               onShow: show, onMove: { liftFromMenu($0.index, data: deck.now) }, onAdapt: { adjusting = $0 },
+                               onShow: show, onLand: onLand, onMove: { liftFromMenu($0.index, data: deck.now) }, onAdapt: { adjusting = $0 },
                                onSkip: { skip($0.day, in: deck.now) })
                             .environment(\.hoyCardHeight, isShort ? HoyCardFrame<EmptyView>.short(notice: notice != nil || (reading && showsWaiting(deck.today)), quick: resting && quick) : HoyCardFrame<EmptyView>.height)
                             .modifier(place { landing, rect in
@@ -439,6 +479,12 @@ struct HoyView: View {
                                 let next = slots.indices.contains(at + 1) ? slots[at + 1] : nil
                                 landing.places.ahead = deck.today.routineKey != landing.model.firstRoutineKey && next?.day.routineKey == landing.model.firstRoutineKey ? 1 : 0
                             })
+                            #if DEBUG
+                            .onAppear {
+                                guard let inspectDeck, slots.count > 1 else { return }
+                                inspectDeck(deckMotion, at > 0 ? at - 1 : 1) { land(slots[$0]) }
+                            }
+                            #endif
                             .hoyPiece("el día").hoyStill("el día")
                             .modifier(HoyArrives(opening: opening, from: 0.22, to: 0.6, rise: Self.cardRise))
                     }
@@ -544,7 +590,8 @@ struct HoyView: View {
     /// Lo que avisa la fila y lo que hace su hoja. Nada con un entrenamiento abierto.
     private func noticeDetail(_ data: HoyData, key: HoyKey) -> HoyNoticeDetail? {
         guard app.session == nil else { return nil }
-        let notices = notices(data, key: key)
+        let stamp = NudgeKey(hoy: HoyKey(copying: key, weekOffset: 0), dismissed: dismissedNudges, light: lightWeeks, missed: dismissedReturnDay)
+        let notices = noticeMemo.value(for: stamp) { self.notices(data, key: key) }
         guard let short = notices.short else { return nil }
         func detail(_ kind: HoyNoticeDetail.Kind) -> HoyNoticeDetail { HoyNoticeDetail(kind: kind, icon: short.icon, title: short.title, detail: short.detail, brief: short.brief, color: short.color) }
         if let missed = notices.missed {
@@ -557,12 +604,12 @@ struct HoyView: View {
         func cancel(_ active: HoyNudge.LightActive) { withAnimation(drop) { lightChanged(LightWeek.cancel(active.key, now: app.now, trained: active.trained)) } }
         switch notices.nudge {
         case .light(let suggestion):
-            var notice = detail(.light(suggestion.plan(now: app.now, weeks: (0...2).map(weekData)), name: suggestion.name, since: String(localized: "Llevas \(suggestion.sessions) sesiones con el mismo peso.", comment: "Semana ligera: por qué se ofrece")))
+            var notice = detail(.light(planMemo.value(for: stamp) { suggestion.plan(now: app.now, weeks: (0...2).map(weekData)) }, name: suggestion.name, since: String(localized: "Llevas \(suggestion.sessions) sesiones con el mismo peso.", comment: "Semana ligera: por qué se ofrece")))
             notice.accept = { begin(suggestion.key) }
             notice.dismiss = { dismissNudge(suggestion.id) }
             return notice
         case .lightActive(let active):
-            let plan = active.plan(now: app.now, weeks: (-1...2).map(weekData), routines: routines)
+            let plan = planMemo.value(for: stamp) { active.plan(now: app.now, weeks: (-1...2).map(weekData), routines: routines) }
             var notice = detail(.running(plan, name: active.name))
             notice.dismiss = { cancel(active) }
             return notice
@@ -677,6 +724,7 @@ struct HoyView: View {
         var hoy: HoyKey
         var dismissed: String
         var light: Data
+        var missed = ""
     }
 
     /// La semana ligera cambia los pesos de hoy: también los del reloj.
@@ -692,8 +740,7 @@ struct HoyView: View {
             || weekShown && !reelFrame.shows(day: data.todayIndex, ofWeek: 0, firstWeek: Self.firstWeek(data))
         let broke = !invites && deck.today.isDoneToday && !isReadingHistory && !doneRecords(deck.today).isEmpty
         return HoyEntry(asks: moving == nil ? nil : String(localized: "Toca el día al que la mueves"),
-                        spoken: slots.indices.contains(at) ? slots[at].day.date.formatted(date: .complete, time: .omitted) : "",
-                        isOpen: weekShown, isScrolled: scrolledUnder, slots: slots, at: at,
+                        isOpen: weekShown, isScrolled: scrolledUnder, slots: slots, settled: at,
                         motion: deckMotion, ink: invites ? nil : { HoyTop.ink($0, week: deck, session: app.session, broke: broke) },
                         mark: { HoyTop.mark($0, week: deck, session: app.session) }, opening: opening, wide: wide,
                         // La misma altura que el título de Biblioteca.
@@ -764,6 +811,9 @@ struct HoyView: View {
     /// "Volver a hoy" regresa el carrete. Mover un día solo se puede en esta semana.
     private func week(_ data: HoyData, selected: Int) -> some View {
         let names = Dictionary(routines.map { ($0.key, $0.localizedName) }, uniquingKeysWith: { a, _ in a })
+        // Deslizar no cambia el día elegido. Al doblar, recupera el primer día visible.
+        let first = Self.firstWeek(data)
+        let day = reelFrame.leadingDay(selected: weekOffset, first: first, last: Self.futureWeeks)
         return ScrollView(.horizontal) { // diseño: libre — el carrete de semanas va de pantalla en pantalla, no se desvanece
             LazyHStack(spacing: CenitWeekStrip.gap) {
                 ForEach(Self.firstWeek(data)...Self.futureWeeks, id: \.self) { offset in
@@ -773,7 +823,7 @@ struct HoyView: View {
                                    canMove: { week.canMove(from: $0, to: $1) },
                                    onSelect: { select($0, week: offset, data: week) }, onLift: { lift($0, data: week) })
                         .frame(width: reelWidth)
-                        .modifier(TellsReelPlaced(isShown: offset == weekOffset))
+                        .modifier(TellsReelPlaced(day: day - (offset - first) * Int(ReelFrame.daysPerWeek)))
                         .id(offset)
                 }
             }
@@ -783,11 +833,13 @@ struct HoyView: View {
         // Recortado a sus siete días. El recorte del sistema no basta: con una columna del sistema al lado (Duo cerrado) llega
         // hasta la orilla de la pantalla, y ahí se asomaban los días de la semana que sigue.
         .cenitClipped()
+        // Recortar solo quita el dibujo: sin esto, esos días se podían tocar y leer debajo de la hora.
+        .cenitWeekReel(width: reelWidth)
         .scrollTargetBehavior(DaySnap())
         .scrollPosition($reel)
         .modifier(StillUntilPlaced { reelFrame = $0 })
         .scrollDisabled(moving != nil)
-        .onAppear { placeReel() }
+        .onAppear { placeReel(day: day) }
         // iPhone Duo: al abrir o cerrar cambia el ancho de cada semana; se arma de nuevo, ya en su lugar.
         .id(reelWidth)
         // Siete columnas: los números crecen hasta XXXL y no más (como el calendario del sistema).
@@ -796,10 +848,10 @@ struct HoyView: View {
 
     /// El carrete ya está en su semana cuando se ve. Con la animación de abrir, llegaba corriendo desde las semanas de antes
     /// y sus días pasaban encima de los de esta.
-    private func placeReel() {
+    private func placeReel(day: Int) {
         var still = Transaction()
         still.disablesAnimations = true
-        withTransaction(still) { roll(to: weekOffset) }
+        withTransaction(still) { reel.scrollTo(x: CGFloat(day) * ReelFrame(width: reelWidth).pitch) }
     }
 
     /// Por distancia y no por semana: con el Duo cerrado el carrete se mete debajo de la columna del sistema, unas semanas
@@ -857,15 +909,30 @@ struct HoyView: View {
 
     /// Traer una tarjeta al frente: con la semana abierta, también queda elegido su día.
     private func show(_ slot: HoySlot) {
+        deckMotion.cancel()
         withAnimation(glide) {
             weekOffset = slot.week
-            selectedDay = slot.week == 0 && slot.index == weekData(0).todayIndex ? nil : slot.index
+            selectedDay = slot.week == 0 && WeekPlan.calendar.isDate(slot.day.date, inSameDayAs: app.now) ? nil : slot.index
             moving = nil
             if weekShown { roll(to: slot.week) }
         }
     }
 
+    /// Con la semana abierta, el día se marca desde que sueltas.
+    private var onLand: ((HoySlot) -> Void)? {
+        if weekShown { return nil }
+        return { land($0) }
+    }
+
+    /// La tarjeta ya llegó con el dedo: solo se elige, sin moverla otra vez.
+    private func land(_ slot: HoySlot) {
+        weekOffset = slot.week
+        selectedDay = slot.week == 0 && WeekPlan.calendar.isDate(slot.day.date, inSameDayAs: app.now) ? nil : slot.index
+        moving = nil
+    }
+
     private func select(_ index: Int, week offset: Int, data: HoyData) {
+        deckMotion.cancel()
         // Un día de otra semana: esa semana pasa a ser la del día elegido (mover un día se suelta).
         if offset != weekOffset {
             withAnimation(glide) {
@@ -912,6 +979,7 @@ struct HoyView: View {
     }
 
     private func backToToday() {
+        deckMotion.cancel()
         withAnimation(CenitMotion.animation(CenitMotion.settle, reduceMotion: reduceMotion)) {
             weekOffset = 0
             selectedDay = nil
@@ -997,15 +1065,17 @@ private struct StillUntilPlaced: ViewModifier {
     }
 }
 
-/// La semana que se enseña avisa cuando su lunes queda al principio del carrete (a menos de medio día).
+/// La semana que contiene el primer día visible avisa cuando queda alineado.
 private struct TellsReelPlaced: ViewModifier {
-    let isShown: Bool
+    let day: Int
     @Environment(\.reelPlaced) private var placed
 
     func body(content: Content) -> some View {
         content.onGeometryChange(for: Bool.self) { proxy in
-            abs(proxy.frame(in: .scrollView(axis: .horizontal)).minX) < proxy.size.width / ReelFrame.daysPerWeek / 2
-        } action: { if $0, isShown, !placed.wrappedValue { placed.wrappedValue = true } }
+            guard day >= 0, day < Int(ReelFrame.daysPerWeek) else { return false }
+            let pitch = ReelFrame(width: proxy.size.width).pitch
+            return abs(proxy.frame(in: .scrollView(axis: .horizontal)).minX + CGFloat(day) * pitch) < pitch / 2
+        } action: { if $0, !placed.wrappedValue { placed.wrappedValue = true } }
     }
 }
 
@@ -1019,6 +1089,12 @@ struct ReelFrame: Equatable {
 
     /// Lo que mide un día con su espacio: una semana más su espacio, entre siete.
     var pitch: CGFloat { (width + CenitWeekStrip.gap) / Self.daysPerWeek }
+
+    func leadingDay(selected: Int, first: Int, last: Int) -> Int {
+        let days = Int(Self.daysPerWeek)
+        let index = width > 0 ? Int((x / pitch).rounded()) : (selected - first) * days
+        return max(0, min(index, (last - first) * days))
+    }
 
     /// Si el día `day` (0 = lunes) de la semana `week` se ve completo. Sin medir todavía, sí.
     func shows(day: Int, ofWeek week: Int, firstWeek: Int) -> Bool {
@@ -1365,14 +1441,10 @@ struct HoyAdjustmentSheet: View {
 
     var body: some View {
         let plan = adjustment?.preview(minutes: minutes, withoutBench: withoutBench || home, home: home)
-        CenitSheetScreen(Text("Con menos tiempo o equipo"), subtitle: Text(routine?.localizedName ?? starter?.name ?? ""), fit: .large) {
-            Picker("Tiempo disponible", selection: $minutes) {
-                Text("Sin límite").tag(Int?.none)
-                ForEach([20, 30, 45], id: \.self) { value in
-                    Text("\(value) min").tag(Optional(value))
-                }
-            }
-            .pickerStyle(.segmented)
+        HoySheetScreen(title: Text("Con menos tiempo o equipo"), subtitle: Text(routine?.localizedName ?? starter?.name ?? ""), isLarge: true) {
+            ReadableOptions(selection: $minutes, options: [.init(nil, title: Text("Sin límite"))] +
+                            [20, 30, 45].map { (value: Int) in .init(value, title: Text("\(value) min")) }, isTight: true)
+                .accessibilityLabel(Text("Tiempo disponible"))
             Toggle("Solo mancuernas y peso corporal", isOn: $home)
             if !home { Toggle("Sin banco", isOn: $withoutBench) }
             Text("El tiempo es aproximado. Se usa el equipo del gimnasio activo. Tu rutina original se conserva.")
@@ -1405,7 +1477,7 @@ struct HoyAdjustmentSheet: View {
             Text("No quedan ejercicios con este equipo. Cambia el ajuste o elige otra rutina.").cenitText(.supporting)
         } else {
             let total = plan.exercises.reduce(0) { $0 + $1.workingSetCount }
-            Text("\(plan.exercises.count) ejercicios · \(total) series de trabajo").cenitFont(.rowTitle)
+            TrainingSummaryText(String(localized: "\(plan.exercises.count) ejercicios · \(total) series de trabajo")).cenitFont(.rowTitle)
             ForEach(plan.exercises.indices, id: \.self) { index in
                 let exercise = plan.exercises[index]
                 VStack(alignment: .leading, spacing: CenitSpacing.inline) {
@@ -1424,4 +1496,30 @@ struct HoyAdjustmentSheet: View {
             Text(verbatim: omitted.formatted(.list(type: .and))).cenitText(.supporting)
         }
     }
+}
+
+
+/// Solo observa el contacto. Nunca reconoce un gesto ni cancela el toque de un botón o de la lista.
+private struct HomeTouch: UIGestureRecognizerRepresentable {
+    let changed: (Bool) -> Void
+
+    final class Contact: UIGestureRecognizer {
+        var changed: ((Bool) -> Void)?
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) { changed?(true) }
+        override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) { state = .failed }
+        override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { state = .failed }
+        override func reset() { super.reset(); changed?(false) }
+        override func canPrevent(_ other: UIGestureRecognizer) -> Bool { false }
+        override func canBePrevented(by other: UIGestureRecognizer) -> Bool { false }
+    }
+
+    func makeUIGestureRecognizer(context: Context) -> Contact {
+        let contact = Contact()
+        contact.cancelsTouchesInView = false
+        contact.delaysTouchesEnded = false
+        contact.changed = changed
+        return contact
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: Contact, context: Context) {}
 }

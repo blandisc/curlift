@@ -413,7 +413,7 @@ struct BackupTests {
         let suite = "BackupTests.erase"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
-        try app.eraseAllData(context: context, defaults: defaults)
+        try app.eraseAllData(context: context, defaults: defaults, recordings: emptyTestRecordings())
         #expect(sink.ended >= 1)
         #expect(app.session == nil)
     }

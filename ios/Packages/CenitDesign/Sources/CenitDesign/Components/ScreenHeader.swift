@@ -88,6 +88,7 @@ public struct CenitScreenHeader<Trailing: View>: View {
 /// Anatomía: área segura → 12 → atrás de 40 (y lo de la derecha, a 8 entre sí) → 8 → título → 2 → subtítulo → 24 →
 /// primera sección.
 public struct CenitPushedHeader<Trailing: View>: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     private let title: Text
     private let subtitle: Text?
     private let backLabel: Text
@@ -114,7 +115,8 @@ public struct CenitPushedHeader<Trailing: View>: View {
                 trailing
             }
             VStack(alignment: .leading, spacing: CenitSpacing.line) {
-                title.cenitFont(.screenTitle).lineLimit(2).minimumScaleFactor(CenitShrink.tight).accessibilityAddTraits(.isHeader)
+                title.cenitFont(.screenTitle).lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                    .minimumScaleFactor(CenitShrink.tight).accessibilityAddTraits(.isHeader)
                 if let subtitle {
                     subtitle
                         .cenitText(.supporting, numeric: true)

@@ -44,8 +44,9 @@ extension SessionModel {
         let info = info(for: ex)
         // La de ahora ya puede tener peso en la placa aunque el plan no lo traiga.
         let isCurrent = current?.slot == slot
+        let pair = info?.isPair == true && PairedDumbbells.shows(in: spec.kind, key: ex.exerciseID)
         let load = SessionText.upcomingLoad(weight: isCurrent ? draftWeight : spec.weight, reps: isCurrent ? draftReps : spec.reps ?? 0,
-                                            pair: info?.isPair == true, bodyweight: info?.isBodyweight ?? false,
+                                            pair: pair, bodyweight: info?.isBodyweight ?? false,
                                             missing: isCurrent ? weightMissing : asksWeight(spec, of: ex))
         return "\(count) · \(load)"
     }
@@ -64,7 +65,7 @@ struct NextExerciseChoices: View {
                         // La cabecera de la tarjeta ya dice el nombre del que sigue (con su figura): aquí no se repite.
                         Text(verbatim: model.currentWasWaiting
                              ? [String(localized: "Lo dejaste pendiente"), model.pendingSummary(next.id, withLoad: false)].joined(separator: " · ")
-                             : String(localized: "Sigue") + ": " + model.pendingSummary(next.id))
+                             : String(localized: "Sigue") + ": " + SessionText.keepingUnits(model.pendingSummary(next.id)))
                             // «Sigue: …», igual que la fila del descanso entre series (antes «Sigue · …» aquí y «Sigue: …» allá).
                             .cenitText(.supporting, numeric: true)
                     }
@@ -101,12 +102,11 @@ struct DoNowRow: View {
             // renglón («Elevaciones / laterales»).
             VStack(alignment: .leading, spacing: CenitSpacing.item) {
                 VStack(alignment: .leading, spacing: CenitSpacing.line) {
-                    Text(exercise.name).cenitFont(.bodyText).lineLimit(2)
-                    Text(verbatim: detail).cenitText(.meta, numeric: true).lineLimit(1)
+                    Text(exercise.name).cenitFont(.bodyText).cenitExerciseName()
+                    TrainingSummaryText(detail).cenitText(.meta, numeric: true)
                 }
                 Button("Hacer ahora", action: action)
-                    .buttonStyle(.cenitCapsule(.secondary, size: .compact))
-                    .fixedSize()
+                    .buttonStyle(.cenitCapsule(.secondary, size: .compact, wraps: true))
                     .accessibilityLabel(Text("Hacer \(exercise.name) ahora"))
             }
             .frame(maxWidth: .infinity, alignment: .leading)

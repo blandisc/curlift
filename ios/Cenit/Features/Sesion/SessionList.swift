@@ -22,19 +22,22 @@ struct SessionList: View {
     var body: some View {
         let blocks = model.session.blocks
         let current = model.currentBlock
-        let currentIndex = current.flatMap { blocks.firstIndex(of: $0) } ?? blocks.count
-        // Si dejaste uno esperando, «Sigue» es ese, no el siguiente de la rutina.
-        let waitingIndex = model.session.waiting.first { $0 != model.current?.slot }.flatMap { slot in blocks.firstIndex { $0.contains(slot) } }
-        let nextIndex = waitingIndex ?? blocks.indices.first { $0 > currentIndex && !model.isBlockSkipped(blocks[$0]) }
+        let next = Self.nextSlot(in: model.session, current: current)
         if model.isReordering {
-            reordering(blocks: blocks, current: currentIndex, next: nextIndex)
+            reordering(blocks: blocks, next: next)
         } else {
-            list(blocks: blocks, current: current, currentIndex: currentIndex, nextIndex: nextIndex)
+            list(blocks: blocks, current: current, next: current?.count == 1 ? next : nil)
         }
     }
 
-    /// "Cambiar el orden": todo plegado, con el asa; se mantiene y se arrastra un bloque. Solo cambia hoy.
-    private func reordering(blocks: [[String]], current: Int, next: Int?) -> some View {
+    /// Al salir del bloque, el motor retoma primero lo pospuesto y luego el orden de series.
+    static func nextSlot(in session: WorkoutSession, current: [String]?) -> String? {
+        guard let current else { return nil }
+        return session.waiting.first { !current.contains($0) }
+            ?? session.steps.first { !current.contains($0.slot) && session.status(of: $0) == .pending }?.slot
+    }
+
+    private func reordering(blocks: [[String]], next: String?) -> some View {
         VStack(alignment: .leading, spacing: CenitSpacing.group) {
             HStack {
                 Text("Arrastra o usa las flechas para cambiar el orden")
@@ -49,7 +52,7 @@ struct SessionList: View {
                         ForEach(block, id: \.self) { slot in
                             if let exercise = model.session.exercise(slot) {
                                 FoldedRow(model: model, exercise: exercise,
-                                          state: lifted ? .next : rowState(block: block, index: index, current: current, next: next),
+                                          state: rowState(slot: slot, next: next),
                                           showsHandle: true)
                             }
                         }
@@ -64,15 +67,17 @@ struct SessionList: View {
                 }
                 .reorderLift(lifted)
                 .accessibilityElement(children: .contain)
-                .accessibilityAction(named: Text("Subir")) { model.moveBlock(block, by: -1) }
-                .accessibilityAction(named: Text("Bajar")) { model.moveBlock(block, by: 1) }
+                .accessibilityActions {
+                    if index > 0 { Button("Subir") { model.moveBlock(block, by: -1) } }
+                    if index < blocks.count - 1 { Button("Bajar") { model.moveBlock(block, by: 1) } }
+                }
             }
         }
     }
 
-    private func list(blocks: [[String]], current: [String]?, currentIndex: Int, nextIndex: Int?) -> some View {
+    private func list(blocks: [[String]], current: [String]?, next: String?) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(blocks.enumerated()), id: \.element) { index, block in
+            ForEach(blocks, id: \.self) { block in
                 if block == current {
                     SessionPlate(model: model, block: block, motion: motion)
                         .padding(.horizontal, -CenitSpacing.inline) // diseño: libre — la placa sobresale 4 de la columna de la lista, como en el diseño
@@ -84,13 +89,16 @@ struct SessionList: View {
                 } else {
                     ForEach(block, id: \.self) { slot in
                         if let exercise = model.session.exercise(slot) {
+                            let hidden = !scrolled && slot == afterPlateSlot(blocks) && !afterPlateWhole
                             FoldedRow(model: model, exercise: exercise,
-                                      state: rowState(block: block, index: index, current: currentIndex, next: nextIndex))
+                                      state: rowState(slot: slot, next: next))
                                 // El renglón se puede buscar para dejarlo a la vista sobre el aviso de deshacer.
                                 .id(slot)
                                 // El que sigue justo bajo la tarjeta se ve entero o nada; a medias bajo «Hecha» parecía
                                 // roto. En cuanto bajas la lista, aparece (si no, al bajar faltaba un rato).
-                                .opacity(!scrolled && slot == afterPlateSlot(blocks) && !afterPlateWhole ? 0 : 1)
+                                .opacity(hidden ? 0 : 1)
+                                .allowsHitTesting(!hidden)
+                                .accessibilityHidden(hidden)
                                 .onScrollVisibilityChange(threshold: 0.98) { whole in
                                     if slot == afterPlateSlot(blocks) { withAnimation(motion) { afterPlateWhole = whole } }
                                 }
@@ -117,11 +125,11 @@ struct SessionList: View {
         return blocks[i + 1].first
     }
 
-    private func rowState(block: [String], index: Int, current: Int, next: Int?) -> FoldedRow.State {
-        if model.isBlockSkipped(block) { return .skipped }
-        if block == model.currentBlock { return .current }
-        if model.isBlockDone(block) { return .done }
-        return index == next ? .next : .later
+    private func rowState(slot: String, next: String?) -> FoldedRow.State {
+        if model.isBlockSkipped([slot]) { return .skipped }
+        if model.isBlockDone([slot]) { return .done }
+        if model.currentBlock?.contains(slot) == true { return .current }
+        return slot == next ? .next : .later
     }
 }
 
@@ -169,32 +177,42 @@ struct FoldedRow: View {
         // tarjeta (el aviso lo deshace).
         HStack(spacing: CenitSpacing.group) {
             if !showsHandle { figure }
+            details
+        }
+        .padding(.horizontal, CenitSpacing.inline)
+        .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder private var details: some View {
+        let row = HStack(spacing: CenitSpacing.group) {
             text(oneLine: false)
             if showsHandle {
                 Image(systemName: "equal")
                     .cenitIcon(.inButton)
                     .foregroundStyle(CenitColor.secondaryLabel)
                     .accessibilityHidden(true)
+            } else {
+                SetDotStrip(model: model, exercise: exercise).opacity(Self.textDim(state))
             }
-            if !showsHandle { SetDotStrip(model: model, exercise: exercise).opacity(Self.textDim(state)) }
         }
         .cenitListRow()
-        .padding(.horizontal, CenitSpacing.inline)
-        .contentShape(Rectangle())
-        .onTapGesture {
-            if showsDoNow { doNow() }
-            else if canReviewSets { model.destination = .exerciseMenu(slot: exercise.id) }
-        }
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(showsDoNow || canReviewSets ? .isButton : [])
-        // La figura de adentro es otro botón («Cómo se hace»): sin esto, VoiceOver abría esa y no cambiaba de ejercicio.
-        .accessibilityAction {
-            if showsDoNow { doNow() }
-            else if canReviewSets { model.destination = .exerciseMenu(slot: exercise.id) }
-            else { model.destination = .exerciseInfo(slot: exercise.id) }
+        if showsDoNow || canReviewSets {
+            row.contentShape(Rectangle())
+                .onTapGesture {
+                    if showsDoNow { doNow() }
+                    else { model.destination = .exerciseMenu(slot: exercise.id) }
+                }
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction {
+                    if showsDoNow { doNow() }
+                    else { model.destination = .exerciseMenu(slot: exercise.id) }
+                }
+                .accessibilityHint(showsDoNow ? Text("Hacer \(exercise.name) ahora") : Text("Revisar las series"))
+                .accessibilityIdentifier(showsDoNow ? "session.doNow.\(exercise.id)" : "session.row.\(exercise.id)")
+        } else {
+            row.accessibilityIdentifier("session.row.\(exercise.id)")
         }
-        .accessibilityHint(showsDoNow ? Text("Hacer \(exercise.name) ahora") : canReviewSets ? Text("Revisar las series") : Text(verbatim: ""))
-        .accessibilityIdentifier(showsDoNow ? "session.doNow.\(exercise.id)" : "session.row.\(exercise.id)")
     }
 
     private func doNow() {
@@ -205,6 +223,7 @@ struct FoldedRow: View {
         Button { model.destination = .exerciseInfo(slot: exercise.id) } label: {
             ExerciseThumb(size: .row, key: exercise.exerciseID, name: exercise.name)
                 .opacity(figureDim)
+                .cenitTouchTarget(ExerciseImage.Size.row.diameter)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Cómo se hace \(exercise.name) y tu evolución"))
@@ -224,9 +243,9 @@ struct FoldedRow: View {
                         .foregroundStyle(CenitColor.secondaryLabel)
                         .accessibilityLabel(Text("Hecho"))
                 }
-                Text(subtitle)
+                adaptiveSubtitle
                     .cenitText(.meta, numeric: true)
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .fixedSize(horizontal: oneLine, vertical: false)
@@ -246,6 +265,32 @@ struct FoldedRow: View {
 
     static func showsDoNow(state: State, canDoNow: Bool, reordering: Bool, paused: Bool) -> Bool {
         (state == .next || state == .later) && canDoNow && !reordering && !paused
+    }
+
+    @ViewBuilder private var adaptiveSubtitle: some View {
+        let line = subtitle
+        if state == .done, hasRecord, let separator = line.range(of: " · ", options: .backwards),
+           line.runs.contains(where: { $0.inlinePresentationIntent?.contains(.stronglyEmphasized) == true }) {
+            ViewThatFits(in: .horizontal) {
+                Text(line).fixedSize()
+                VStack(alignment: .leading, spacing: CenitSpacing.line) {
+                    Text(AttributedString(line[..<separator.lowerBound]))
+                    Text("Récord").fontWeight(.semibold).foregroundStyle(CenitColor.Topic.record)
+                }
+            }
+        } else if info?.isFirstTime == true, state != .done, state != .skipped,
+                  let separator = line.range(of: " · ", options: .backwards),
+                  line.characters.contains("×") {
+            ViewThatFits(in: .horizontal) {
+                Text(line).fixedSize()
+                VStack(alignment: .leading, spacing: CenitSpacing.line) {
+                    Text(AttributedString(line[..<separator.lowerBound]))
+                    Text(AttributedString(line[separator.upperBound...]))
+                }
+            }
+        } else {
+            Text(line)
+        }
     }
 
     private var subtitle: AttributedString {
@@ -270,10 +315,26 @@ struct SetDotStrip: View {
     let exercise: SessionExercise
 
     var body: some View {
-        HStack(spacing: SetDot.slotSpacing) {
-            ForEach(exercise.sets.indices, id: \.self) { index in
-                SessionDot(model: model, ref: SetRef(slot: exercise.id, index: index), size: .small)
-                    .frame(width: SetDot.slot(.small))
+        SessionDotRows(count: exercise.sets.count) { index in
+            SessionDot(model: model, ref: SetRef(slot: exercise.id, index: index), size: .small)
+        }
+    }
+}
+
+/// Seis marcas caben junto al nombre en el Duo cerrado. Las demás siguen abajo.
+struct SessionDotRows<Dot: View>: View {
+    let count: Int
+    @ViewBuilder let dot: (Int) -> Dot
+
+    var body: some View {
+        let columns = 6
+        VStack(alignment: .leading, spacing: SetDot.slotSpacing) {
+            ForEach(Array(stride(from: 0, to: count, by: columns)), id: \.self) { start in
+                HStack(spacing: SetDot.slotSpacing) {
+                    ForEach(start..<min(start + columns, count), id: \.self) { index in
+                        dot(index).frame(width: SetDot.slot(.small), height: SetDot.slot(.small))
+                    }
+                }
             }
         }
         .accessibilityHidden(true)

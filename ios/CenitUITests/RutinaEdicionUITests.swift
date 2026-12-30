@@ -92,6 +92,27 @@ final class HistorialEdicionUITests: XCTestCase {
     }
 
     @MainActor
+    func testCerrarRegistroProtegeLaRevision() {
+        let app = abrir("historial-registrar")
+        let revisar = app.buttons["Revisar sesión"].firstMatch
+        XCTAssertTrue(revisar.waitForExistence(timeout: 20))
+        revisar.tap()
+        let registrar = app.buttons["Registrar"].firstMatch
+        XCTAssertTrue(registrar.waitForExistence(timeout: 5))
+        app.staticTexts["Registrar una sesión"].firstMatch.swipeDown(velocity: .fast)
+        XCTAssertTrue(registrar.isHittable)
+        let cerrar = app.buttons["Cerrar"].firstMatch
+        cerrar.tap()
+        let seguir = app.buttons["Seguir editando"].firstMatch
+        XCTAssertTrue(seguir.waitForExistence(timeout: 5))
+        seguir.tap()
+        XCTAssertTrue(registrar.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        cerrar.tap()
+        app.buttons["Descartar"].firstMatch.tap()
+        XCTAssertTrue(registrar.waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor
     func testConservarSesionTrasIntentarBorrarla() {
         let app = abrir("sesion-pasada-menu")
         let borrar = boton("Borrar la sesión", en: app)

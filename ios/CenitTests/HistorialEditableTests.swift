@@ -175,3 +175,41 @@ struct HistorialEditableTests {
         #expect(calendar.isDate(proposed, inSameDayAs: canvasToday.addingTimeInterval(-24 * 3600)))
     }
 }
+
+extension HistorialEditableTests {
+    @Test func additionsStayInEditorUntilSaved() throws {
+        let context = try makeContext(), start = date(10, 21)
+        let row = PastSession.logForgotten(routine: nil, start: start, minutes: 45, now: canvasToday, context: context)
+        func read() throws -> (session: WorkoutSession?, weights: [Double]) {
+            let other = ModelContext(context.container)
+            let saved = try #require(try finished(other).first { $0.persistentModelID == row.persistentModelID })
+            return (saved.session, saved.sortedSets.map(\.weight))
+        }
+        let exercise = try #require(PastSession.draftExercise(key: "bench-press", of: row, context: context))
+        try context.save()
+        #expect(try read().session?.exercises.isEmpty == true)
+        let first = DoneSetChange(weight: 100, reps: 6, effort: nil, seconds: nil)
+        let ref = try #require(PastSession.saveAddition(exercise, change: first, to: row, context: context))
+        let draft = try #require(PastSession.draftSet(to: ref.slot, of: row))
+        try context.save()
+        #expect(try read().session?.logs.map(\.performance) == [SetPerformance(weight: 100, reps: 6)])
+        let edited = DoneSetChange(weight: 80, reps: 7, effort: .hard, seconds: nil)
+        let added = try #require(PastSession.saveAddition(draft, change: edited, to: row, context: context))
+        let saved = try read()
+        #expect(saved.weights == [100, 80])
+        #expect(saved.session?.log(added)?.performance == SetPerformance(weight: 80, reps: 7))
+        #expect(saved.session?.log(added)?.rpe == EffortLevel.hard.rpe)
+        let custom = PastSession.draftExercise(ExerciseDraft.canvasExample, of: row)
+        let disk = FailingSaveTarget()
+        let previous = SaveProblems.current
+        SaveProblems.current = SaveProblems()
+        defer { SaveProblems.current = previous }
+        let count = try context.fetchCount(FetchDescriptor<Exercise>())
+        #expect(PastSession.saveAddition(custom, change: edited, to: row, context: context, target: disk) == nil)
+        #expect(try read().weights == [100, 80])
+        #expect(try ModelContext(context.container).fetchCount(FetchDescriptor<Exercise>()) == count)
+        #expect(PastSession.saveAddition(custom, change: edited, to: row, context: context) != nil)
+        #expect(try read().weights == [100, 80, 80])
+        #expect(try ModelContext(context.container).fetchCount(FetchDescriptor<Exercise>()) == count + 1)
+    }
+}

@@ -164,9 +164,14 @@ extension Workout {
 enum ProgramStore {
     /// El programa activo (el más reciente sin terminar), si hay.
     static func active(in context: ModelContext) -> EnrolledProgram? {
+        try? checkedActive(in: context)
+    }
+
+    /// Antes de sustituir un programa, un error de lectura no equivale a que no haya ninguno.
+    static func checkedActive(in context: ModelContext) throws -> EnrolledProgram? {
         let descriptor = FetchDescriptor<EnrolledProgram>(predicate: #Predicate { $0.endedAt == nil },
                                                           sortBy: [SortDescriptor(\.startedAt, order: .reverse)])
-        return try? context.fetch(descriptor).first
+        return try context.fetch(descriptor).first
     }
 
     /// Las sesiones hechas desde esta corrida.
@@ -257,23 +262,90 @@ enum ProgramStore {
         context.saveOrReport()
     }
 
-    /// Cambia el día de la semana de un día del programa y lo refleja en su rutina (el plan de Hoy sale de ahí).
-    static func setWeekday(_ weekday: Int, dayID: String, _ enrolled: EnrolledProgram, context: ModelContext) {
-        guard let day = enrolled.sortedDays.first(where: { $0.dayID == dayID }) else { return }
-        let key = day.routineKey
-        if let routine = try? context.fetch(FetchDescriptor<Routine>(predicate: #Predicate { $0.key == key })).first {
-            var days = routine.weekdays
-            if let old = day.preferredWeekday { days.remove(old) }
-            days.insert(weekday)
-            routine.weekdays = days
-            // Un día es de una sola rutina, igual que en el editor. Las del programa se acomodan con su calendario.
-            let mine = Set(enrolled.sortedDays.map(\.routineKey))
-            for other in (try? context.fetch(FetchDescriptor<Routine>())) ?? [] where !mine.contains(other.key) && other.weekdays.contains(weekday) {
-                other.weekdays = other.weekdays.subtracting([weekday])
-            }
+    /// Recupera la plantilla en la inscripción actual. La rotación puede mostrar hoy un turno de otro lugar.
+    @discardableResult
+    static func restoreRoutine(dayID: String, _ enrolled: EnrolledProgram, context: ModelContext, now: Date) -> Bool {
+        guard enrolled.isActive, let program = enrolled.program,
+              let index = program.days.firstIndex(where: { $0.id == dayID }),
+              let workouts = try? context.fetch(FetchDescriptor<Workout>()),
+              let routines = try? context.fetch(FetchDescriptor<Routine>()),
+              !context.hasChanges || context.saveOrReport() else { return false }
+        let week = status(of: enrolled, program: program, workouts: workouts, now: now).currentWeek
+        let turn: ProgramDay
+        let slots: [EnrolledProgramDay]
+        if let rotation = program.rotation, !rotation.isEmpty {
+            let position = ((week - 1) * program.days.count + index) % rotation.count
+            turn = rotation[position]
+            slots = enrolled.sortedDays.filter { $0.order % rotation.count == position }
+        } else {
+            turn = program.days[index]
+            slots = enrolled.sortedDays.filter { $0.dayID == dayID }
         }
+        guard !slots.isEmpty, !routines.contains(where: { $0.key == turn.routineKey }) else { return false }
+        let history = TrainingHistory(workouts: workouts.filter { $0.endedAt != nil && $0.startedAt < now })
+        let routine = linkOrCreateRoutine(for: turn, program: program, context: context, history: history)
+        guard !routine.sortedItems.isEmpty, routine.sortedItems.count == turn.exercises.count else {
+            context.rollback()
+            return false
+        }
+        if !routines.contains(where: { $0.key == routine.key }) {
+            RoutineNotes.explain(routine.key, program: program, day: turn, in: context, now: now)
+        }
+        let occupied = Set(routines.flatMap(\.weekdays))
+        for slot in slots {
+            slot.routineKey = routine.key
+            if let weekday = slot.preferredWeekday, !occupied.contains(weekday) { routine.weekdays.insert(weekday) }
+        }
+        return SaveProblems.current.saveDraft(context, revert: { context.rollback() })
+    }
+
+    /// Intercambia los turnos del programa. Devuelve los nombres que pierden el día sin recibir otro.
+    @discardableResult
+    static func setWeekday(_ weekday: Int, dayID: String, _ enrolled: EnrolledProgram, context: ModelContext) -> [String] {
+        let days = enrolled.sortedDays
+        guard (1...7).contains(weekday), let day = days.first(where: { $0.dayID == dayID }),
+              day.preferredWeekday != weekday else { return [] }
+        let routines: [Routine]
+        do {
+            routines = try context.fetch(FetchDescriptor<Routine>())
+        } catch {
+            SaveProblems.current.report(error, target: nil, origin: #function)
+            return []
+        }
+        guard routines.contains(where: { $0.key == day.routineKey }) else { return [] }
+
+        let displaced = days.filter { $0.preferredWeekday == weekday }
+        let old = day.preferredWeekday
+        // No desplazar a un tercero si el calendario se editó fuera del programa.
+        let affected = Set(displaced.map(\.routineKey) + [day.routineKey])
+        let outsideDays = Set(routines.filter { !affected.contains($0.key) }.flatMap(\.weekdays))
+        let replacement = old.flatMap { slot -> Int? in
+            guard !outsideDays.contains(slot),
+                  !days.contains(where: { $0 !== day && $0.preferredWeekday == slot }) else { return nil }
+            return slot
+        }
+        displaced.first?.preferredWeekday = replacement
+        for other in displaced.dropFirst() { other.preferredWeekday = nil }
         day.preferredWeekday = weekday
+
+        // Una misma rutina puede ocupar varios turnos (A/B/A). Conservar también sus días ajenos al programa.
+        let swappedKey = replacement == nil ? nil : displaced.first?.routineKey
+        var lost: [String] = []
+        for routine in routines where affected.contains(routine.key) || routine.weekdays.contains(weekday) {
+            var schedule = routine.weekdays
+            schedule.remove(weekday)
+            if routine.key == day.routineKey, let old { schedule.remove(old) }
+            if affected.contains(routine.key) {
+                let slots = days.filter { $0.routineKey == routine.key }.compactMap(\.preferredWeekday)
+                schedule.formUnion(slots.filter { $0 == weekday || !outsideDays.contains($0) })
+            }
+            if routine.key != day.routineKey && routine.key != swappedKey {
+                lost.append(routine.localizedName)
+            }
+            routine.weekdays = schedule
+        }
         context.saveOrReport()
+        return lost
     }
 
     /// Cambia el peso de arranque de un levantamiento que todavía no has hecho ("Cómo sube" → tocar el peso). Por
@@ -398,9 +470,7 @@ enum ProgramStore {
         let status = status(of: enrolled, program: program, workouts: workouts, now: now)
         guard !status.isFinished,
               let week = status.weeks.first(where: { $0.index == status.currentWeek }),
-              let day = program.inWeek(week.index).days.first(where: { day in
-                  day.routineKey == routine.key && week.days.contains { $0.dayID == day.id && $0.state != .done }
-              }) else { return }
+              let day = week.pendingDays(in: program).first(where: { $0.routineKey == routine.key }) else { return }
         workout.programTag = ProgramSessionTag(runID: enrolled.runID, week: status.currentWeek, dayID: day.id)
     }
 
@@ -420,7 +490,9 @@ enum ProgramStore {
         let workouts = (try? context.fetch(FetchDescriptor<Workout>())) ?? []
         let status = status(of: enrolled, program: stored, workouts: workouts, now: now)
         let program = stored.inWeek(status.currentWeek)
-        guard !status.isFinished, let day = program.days.first(where: { $0.routineKey == routine.key }) else { return nil }
+        guard !status.isFinished, let week = status.weeks.first(where: { $0.index == status.currentWeek }),
+              let day = week.pendingDays(in: stored).first(where: { $0.routineKey == routine.key })
+                  ?? program.days.first(where: { $0.routineKey == routine.key }) else { return nil }
         return SessionPlan(program: program, day: day, week: status.currentWeek, trainingMaxes: enrolled.trainingMaxes,
                            acceptedDeloads: enrolled.enrollment.acceptedDeloads)
     }

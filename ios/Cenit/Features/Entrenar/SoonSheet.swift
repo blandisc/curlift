@@ -61,13 +61,16 @@ enum SoonTopic: String, Identifiable {
 
 struct SoonSheet: View {
     let topic: SoonTopic
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         CenitSheetScreen(topic.title, subtitle: Text(verbatim: "Apple Watch"),
-                         background: CenitColor.background) {
+                         background: CenitColor.background, pinned: true) {
+            HoySheetClose { dismiss() }
+        } content: {
             topic.detail
                 .cenitText(.supporting)
                 .fixedSize(horizontal: false, vertical: true)
-        }
+        } footer: { EmptyView() }
     }
 }

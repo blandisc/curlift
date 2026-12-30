@@ -318,8 +318,8 @@ struct LocalizationTests {
         let sheet = source[start.lowerBound..<end.lowerBound]
         #expect(!sheet.localizedCaseInsensitiveContains("aprend"))
         let english = try #require(Bundle.main.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:)))
-        for key in ["Tu reloj marca la serie al soltar la pesa. Puede equivocarse: lo más seguro es marcarlas tú con «Hecha».",
-                    "Guarda cómo se mueve tu muñeca en cada serie, con las reps que anotas. Sirve para revisar el conteo si la compartes."] {
+        for key in ["El reloj marca la serie al soltar la pesa. Puede equivocarse.",
+                    "Guarda el movimiento de tu muñeca y tus reps para revisar el conteo."] {
             #expect(sheet.contains(key))
             let value = english.localizedString(forKey: key, value: key, table: nil)
             #expect(value != key && !value.localizedCaseInsensitiveContains("learn"))

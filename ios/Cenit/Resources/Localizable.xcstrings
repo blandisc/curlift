@@ -1,6 +1,366 @@
 {
   "sourceLanguage" : "es",
   "strings" : {
+    "Este archivo no contiene sesiones ni rutinas que se puedan importar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This file has no workouts or routines to import."
+          }
+        }
+      }
+    },
+    "Libras (lb)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pounds (lb)"
+          }
+        }
+      }
+    },
+    "Kilogramos (kg)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kilograms (kg)"
+          }
+        }
+      }
+    },
+    "Algunos pesos no indican la unidad. ¿En cuál los exportaste?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some weights have no unit. Which unit did you export them in?"
+          }
+        }
+      }
+    },
+    "Terminará «%@». Las rutinas que creó se quedarán sin días asignados. Tu historial se conserva." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” will end. Routines created by that program will lose their scheduled days. Your history will be kept."
+          }
+        }
+      }
+    },
+    "Tú decides qué cambios aplicar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You decide which changes to apply"
+          }
+        }
+      }
+    },
+    "Haz una pregunta o pide un cambio" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask a question or request a change"
+          }
+        }
+      }
+    },
+    "Quedó pendiente borrar un entrenamiento de Salud." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A workout is still pending deletion from Health."
+          }
+        }
+      }
+    },
+    "Revisa los cambios de Siri y de tu asistente" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review changes from Siri and your assistant"
+          }
+        }
+      }
+    },
+    "Revisa tu historial" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review your history"
+          }
+        }
+      }
+    },
+    "Programa, rutinas o historial" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Program, routines or history"
+          }
+        }
+      }
+    },
+    "Guardas lo que elegiste" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save what you selected"
+          }
+        }
+      }
+    },
+    "Guarda la rutina para aplicar los cambios" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save the routine to apply your changes"
+          }
+        }
+      }
+    },
+    "Se quita de tu historial y tus récords. Otra sesión usa ese entrenamiento, así que se queda en Salud." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removed from your history and records. Another session uses this workout, so it stays in Health."
+          }
+        }
+      }
+    },
+    "Se quitaron los permisos, pero no se pudo borrar la clave del Llavero." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permissions were revoked, but the key couldn’t be deleted from Keychain."
+          }
+        }
+      }
+    },
+    "Salud y privacidad" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health and privacy"
+          }
+        }
+      }
+    },
+    "Activado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On"
+          }
+        }
+      }
+    },
+    "No es consejo médico." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is not medical advice."
+          }
+        }
+      }
+    },
+    "Unidad" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unit"
+          }
+        }
+      }
+    },
+    "Pantalla encendida" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep screen on"
+          }
+        }
+      }
+    },
+    "Aumentar meta" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Increase goal"
+          }
+        }
+      }
+    },
+    "Reducir meta" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decrease goal"
+          }
+        }
+      }
+    },
+    "Días sugeridos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggested days"
+          }
+        }
+      }
+    },
+    "Sin discos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No plates"
+          }
+        }
+      }
+    },
+    "Press banca con mancuernas y agarre neutro en banco inclinado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incline dumbbell bench press with a neutral grip"
+          }
+        }
+      }
+    },
+    "Semanas activas: %lld de %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active weeks: %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Curlift · ejemplo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Curlift · example"
+          }
+        }
+      }
+    },
+    "Descanso · ejemplo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rest · example"
+          }
+        }
+      }
+    },
+    "No hay ejercicios para mostrar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No exercises to show."
+          }
+        }
+      }
+    },
+    "Aún no hay sesiones terminadas. El CSV solo incluye los encabezados." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No completed workouts yet. The CSV only contains column headings."
+          }
+        }
+      }
+    },
+    "Revisa el riesgo y marca la casilla. Toca «Crear como complemento» y luego «Continuar a Curlift»." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review the risk and check the box. Select “Create as plugin”, then “Continue to Curlift”."
+          }
+        }
+      }
+    },
+    "%@ También se borran las grabaciones de movimiento de este iPhone." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Motion recordings on this iPhone will also be deleted."
+          }
+        }
+      }
+    },
+    "Se conservaron el historial y la sesión en curso. Revisa las grabaciones e inténtalo de nuevo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your history and any active session were kept. Check your recordings and try again."
+          }
+        }
+      }
+    },
+    "No se completó el borrado. Revisa las grabaciones e inténtalo de nuevo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deletion was incomplete. Check your recordings and try again."
+          }
+        }
+      }
+    },
+    "Las copias que enviaste se conservan. No se puede deshacer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copies you sent will remain. This can’t be undone."
+          }
+        }
+      }
+    },
+    "Todas las de este iPhone, incluso las compartidas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All on this iPhone, including shared recordings"
+          }
+        }
+      }
+    },
     "%@ por sesión" : {
       "localizations" : {
         "en" : {
@@ -31,12 +391,12 @@
         }
       }
     },
-    "Los videos son de YouTube y Curlift usa los servicios de la API de YouTube. Al abrir un ejercicio con internet, tu iPhone pide la imagen de portada a Google; al reproducir, carga el reproductor de YouTube. Google recibe datos técnicos como tu dirección de internet (IP), tu aparato y lo que ves, y el reproductor puede guardar cookies o datos parecidos en tu iPhone. No le mandamos tus entrenamientos ni tus datos de Salud. Aplican la [Política de privacidad de Google](http://www.google.com/policies/privacy) y, al usar los videos, aceptas los [Términos de YouTube](https://www.youtube.com/t/terms)." : {
+    "Los videos son de YouTube y Curlift usa los servicios de la API de YouTube. Solo si aceptas los términos, tu iPhone pide la portada a Google al abrir un ejercicio con internet. Al reproducirlo, carga el reproductor de YouTube. Google recibe datos técnicos como tu dirección de internet (IP), tu aparato y lo que ves, y el reproductor puede guardar cookies o datos parecidos en tu iPhone. No le mandamos tus entrenamientos ni tus datos de Salud. Aplican la [Política de privacidad de Google](http://www.google.com/policies/privacy) y, al usar los videos, aceptas los [Términos de YouTube](https://www.youtube.com/t/terms)." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Videos come from YouTube and Curlift uses YouTube API Services. When you open an exercise while online, your iPhone requests the cover image from Google; when you play it, it loads the YouTube player. Google receives technical data such as your IP address, your device and what you watch, and the player may store cookies or similar data on your iPhone. We don't send it your workouts or Health data. The [Google Privacy Policy](http://www.google.com/policies/privacy) applies and, by using the videos, you agree to the [YouTube Terms of Service](https://www.youtube.com/t/terms)."
+            "value" : "Videos come from YouTube and Curlift uses YouTube API Services. Only after you accept the terms does your iPhone request a cover image from Google when you open an exercise online. Playing the video loads the YouTube player. Google receives technical data such as your IP address, your device and what you watch, and the player may store cookies or similar data on your iPhone. We don't send it your workouts or Health data. The [Google Privacy Policy](http://www.google.com/policies/privacy) applies and, by using the videos, you agree to the [YouTube Terms of Service](https://www.youtube.com/t/terms)."
           }
         }
       }
@@ -594,12 +954,12 @@
         }
       }
     },
-    "Primero compara callado; cuando acierta, te dice cuántas contó al marcar «Hecha»." : {
+    "Primero compara tus reps. Cuando acierta, muestra el conteo al tocar «Hecha»." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It compares quietly first; once it gets them right, it shows its count when you tap Done."
+            "value" : "It checks your reps first. Once accurate, it shows the count when you tap Done."
           }
         }
       }
@@ -1192,6 +1552,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Routines added: %lld"
+          }
+        }
+      }
+    },
+    "Ya no encontramos ese entrenamiento en Salud. Revisa los datos antes de registrar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We can’t find that workout in Health anymore. Review the details before logging."
           }
         }
       }
@@ -2146,12 +2516,12 @@
         }
       }
     },
-    "Emparejado significa que Curlift está instalado. Si falta una rutina o sesión, acerca el reloj al iPhone y abre Curlift en ambos. Sin conexión puedes usar la rutina que ya está en el reloj." : {
+    "Curlift está instalado. Si falta algo, abre la app en el reloj y el iPhone." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Paired means Curlift is installed. If a routine or session is missing, bring your watch near your iPhone and open Curlift on both. Offline, you can use the routine already on your watch."
+            "value" : "Curlift is installed. If anything is missing, open it on your watch and iPhone."
           }
         }
       }
@@ -2843,6 +3213,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Last 12 weeks. Each stack counts working sets, excluding warm-ups. The line marks your average."
+          }
+        }
+      }
+    },
+    "Cada pila cuenta series de trabajo sin calentamientos. La raya marca tu promedio." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each stack counts working sets, excluding warm-ups. The line marks your average."
           }
         }
       }
@@ -8972,12 +9352,12 @@
         }
       }
     },
-    "5/3/1 (por ahora, %@)" : {
+    "Porcentajes (por ahora, %@)" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "5/3/1 (for now, %@)"
+            "value" : "Percentages (for now, %@)"
           }
         }
       }
@@ -8992,86 +9372,76 @@
         }
       }
     },
-    "5/3/1 · % del Training Max" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "5/3/1 · % of Training Max"
-          }
-        }
-      }
-    },
-    "5/3/1 · %@ por ciclo" : {
+    "Porcentajes · %@ por ciclo" : {
       "comment" : "Con su incremento: +2.5 kg",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "5/3/1 · %@ per cycle"
+            "value" : "Percentages · %@ per cycle"
           }
         }
       }
     },
-    "5/3/1 · TM %@ · esta semana %@" : {
+    "TM %@ · esta semana %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "5/3/1 · TM %@ · %@ this week"
+            "value" : "TM %@ · %@ this week"
           }
         }
       }
     },
-    "5/3/1 · Training Max %@ · se queda: la AMRAP pedía %lld y salieron %lld" : {
+    "Training Max %@ · se queda: la AMRAP pedía %lld y salieron %lld" : {
       "comment" : "Programa: el TM no subió al cerrar el ciclo",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "5/3/1 · Training Max %@ · stays: the AMRAP needed %lld and you got %lld"
+            "value" : "Training Max %@ · stays: the AMRAP needed %lld and you got %lld"
           }
         }
       }
     },
-    "5/3/1 · Training Max **%@ · subió esta semana**" : {
+    "Training Max **%@ · subió esta semana**" : {
       "comment" : "Programa: el TM subió esta semana",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "5/3/1 · Training Max **%@ · went up this week**"
+            "value" : "Training Max **%@ · went up this week**"
           }
         }
       }
     },
-    "5/3/1 · Training Max **%@ · subió hoy**" : {
+    "Training Max **%@ · subió hoy**" : {
       "comment" : "Programa: el TM subió hoy",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "5/3/1 · Training Max **%@ · went up today**"
+            "value" : "Training Max **%@ · went up today**"
           }
         }
       }
     },
-    "5/3/1 · esta semana %@" : {
+    "Esta semana %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "5/3/1 · %@ this week"
+            "value" : "%@ this week"
           }
         }
       }
     },
-    "5/3/1: porcentajes por semana" : {
+    "Porcentajes por semana" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "5/3/1: percentages by week"
+            "value" : "Percentages by week"
           }
         }
       }
@@ -9126,12 +9496,12 @@
         }
       }
     },
-    "A Curlift le falta una parte de los permisos (si conectaste antes del 10 de noviembre, el de guardar tu peso). Tócalo abajo; lo que ya negaste se cambia en Salud: Perfil, Apps, Curlift." : {
+    "Faltan permisos para guardar datos. Si ya los negaste, abre Salud y toca tu perfil › Apps › Curlift." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Curlift is missing part of its access (if you connected before November 10, the one to save your weight). Tap below; anything you already denied is changed in Health: Profile, Apps, Curlift."
+            "value" : "Some write permissions are missing. If you already denied them, open Health and tap your profile › Apps › Curlift."
           }
         }
       }
@@ -11497,6 +11867,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "After each set"
+          }
+        }
+      }
+    },
+    "Admite iCloud Drive" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supports iCloud Drive"
           }
         }
       }
@@ -18119,12 +18499,72 @@
         }
       }
     },
-    "Cambiarla pone los discos, las barras y las mancuernas de siempre en esa unidad." : {
+    "Al cambiar, se usa el equipo estándar de la nueva unidad." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Changing it sets the usual plates, bars and dumbbells in that unit."
+            "value" : "Switching units restores standard equipment for the new unit."
+          }
+        }
+      }
+    },
+    "Pares por disco" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pairs per plate size"
+          }
+        }
+      }
+    },
+    "¿Cambiar de unidad?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch units?"
+          }
+        }
+      }
+    },
+    "Perderás tus ajustes de este equipo.\n%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You’ll lose your settings for this equipment.\n%@"
+          }
+        }
+      }
+    },
+    "Incrementos de máquina" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Machine increments"
+          }
+        }
+      }
+    },
+    "No se pudo abrir el correo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t open email"
+          }
+        }
+      }
+    },
+    "Abrir la guía" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open guide"
           }
         }
       }
@@ -21027,12 +21467,12 @@
         }
       }
     },
-    "Curlift lee tu pulso, tus calorías, tu peso y tu estatura, y guarda en Salud cada sesión (también las que registras a mano) con su esfuerzo, y el peso que anotas. Si el Apple Watch ya registró el entrenamiento, no se guarda otro." : {
+    "Curlift puede guardar sesiones, esfuerzo y peso. Solo lee los datos que permites en Salud. Si el reloj ya guardó la sesión, Curlift no la duplica." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Curlift reads your heart rate, calories, weight and height, and saves each session to Health (including the ones you log by hand) with its effort, and the weight you log. If your Apple Watch already recorded the workout, it doesn't save another."
+            "value" : "Curlift can save workouts, effort and weight. It only reads the data you allow in Health. If your watch already saved a workout, Curlift won’t duplicate it."
           }
         }
       }
@@ -21057,12 +21497,12 @@
         }
       }
     },
-    "Curlift no tiene permiso de Apple Salud: sin pulso en el descanso ni calorías, y tus sesiones no se guardan en Salud. Para darlo: abre Salud, toca tu perfil, Apps, Curlift, y enciende todo." : {
+    "Curlift no puede guardar sesiones en Salud. Para dar permiso, abre Salud y toca tu perfil › Apps › Curlift." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Curlift doesn’t have Apple Health access: no heart rate during rest, no calories, and your sessions aren’t saved to Health. To allow it: open Health, tap your profile, Apps, Curlift, and turn everything on."
+            "value" : "Curlift can’t save workouts to Health. To allow it, open Health and tap your profile › Apps › Curlift."
           }
         }
       }
@@ -21097,12 +21537,12 @@
         }
       }
     },
-    "Curlift todavía no está en tu Apple Watch. En la app Watch del iPhone, busca Curlift en Apps disponibles y toca Instalar. Cuando quede, aquí dirá «Emparejado»." : {
+    "En la app Watch del iPhone, busca Curlift en Apps disponibles y toca Instalar." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Curlift isn't on your Apple Watch yet. In the Watch app on your iPhone, find Curlift under Available Apps and tap Install. Once it's there, this will say “Paired”."
+            "value" : "In the Watch app on iPhone, find Curlift under Available Apps and tap Install."
           }
         }
       }
@@ -26527,13 +26967,13 @@
         }
       }
     },
-    "Bloqueado" : {
+    "Con el iPhone bloqueado" : {
       "comment" : "Ajustes: aviso con el iPhone bloqueado",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Locked"
+            "value" : "With iPhone locked"
           }
         }
       }
@@ -26560,13 +27000,12 @@
         }
       }
     },
-    "Falta leer o guardar algo" : {
-      "comment" : "Ajustes",
+    "Falta permiso para guardar datos" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Some data isn't read or saved"
+            "value" : "Missing permission to save data"
           }
         }
       }
@@ -26798,12 +27237,12 @@
         }
       }
     },
-    "No pudimos abrir el permiso de Apple Salud. Conéctala después en Tú › Ajustes › Apple Salud." : {
+    "No pudimos abrir el permiso de Apple Salud. Conéctala después en Ajustes › Apple Salud." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "We couldn't open the Apple Health permission. Connect it later in You › Settings › Apple Health."
+            "value" : "We couldn't open the Apple Health permission. Connect it later in Settings › Apple Health."
           }
         }
       }
@@ -27601,12 +28040,12 @@
         }
       }
     },
-    "Empareja un Apple Watch con este iPhone para contar tus series en la muñeca y medir el pulso del descanso." : {
+    "Empareja tu reloj con este iPhone para contar series y medir el pulso." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pair an Apple Watch with this iPhone to count your sets on your wrist and track your heart rate while you rest."
+            "value" : "Pair your watch with this iPhone to count sets and track heart rate."
           }
         }
       }
@@ -31293,6 +31732,16 @@
         }
       }
     },
+    "Falta el ejercicio de la fila %lld. No se puede guardar la rutina." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Row %lld is missing its exercise. The routine can’t be saved."
+          }
+        }
+      }
+    },
     "Faltan %lld para empezar" : {
       "localizations" : {
         "en" : {
@@ -31489,6 +31938,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Filter"
+          }
+        }
+      }
+    },
+    "Fin del descanso" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rest ends"
           }
         }
       }
@@ -32503,12 +32962,12 @@
         }
       }
     },
-    "Guarda cómo se mueve tu muñeca en cada serie, con las reps que anotas. Sirve para revisar el conteo si la compartes." : {
+    "Guarda el movimiento de tu muñeca y tus reps para revisar el conteo." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saves how your wrist moves in each set, with the reps you log. It helps check the count if you share it."
+            "value" : "Saves your wrist motion and logged reps so you can check the count."
           }
         }
       }
@@ -40991,12 +41450,12 @@
         }
       }
     },
-    "No pudimos abrir el permiso de Apple Salud. Sigue con «Ahora no» y conéctala después en Tú › Apple Salud." : {
+    "No pudimos abrir el permiso de Apple Salud. Sigue con «Ahora no» y conéctala después en Ajustes › Apple Salud." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "We couldn’t open the Apple Health permission. Continue with “Not now” and connect it later in You › Apple Health."
+            "value" : "We couldn’t open the Apple Health permission. Continue with “Not now” and connect it later in Settings › Apple Health."
           }
         }
       }
@@ -41703,12 +42162,12 @@
         }
       }
     },
-    "OpenAI lo confirma para Business, Enterprise y Edu" : {
+    "Busca Complementos en chatgpt.com" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OpenAI confirms Business, Enterprise and Edu"
+            "value" : "Look for Plugins on chatgpt.com"
           }
         }
       }
@@ -49701,12 +50160,12 @@
         }
       }
     },
-    "Se cambian en Tú › Gimnasio." : {
+    "Se cambian en Ajustes › Gimnasios y discos." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Change them in You › Gym."
+            "value" : "Change them in Settings › Gyms and plates."
           }
         }
       }
@@ -51395,6 +51854,16 @@
         }
       }
     },
+    "El %@ ya no está en el calendario de %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ is no longer on the schedule for %2$@."
+          }
+        }
+      }
+    },
     "Sin día" : {
       "localizations" : {
         "en" : {
@@ -51711,6 +52180,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Without relaxing, drive through the floor to stand."
+          }
+        }
+      }
+    },
+    "Sin rutina" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No routine"
           }
         }
       }
@@ -57153,12 +57632,12 @@
         }
       }
     },
-    "Tu proveedor no aceptó la clave. Revísala en Tú → Tu asistente." : {
+    "Tu proveedor no aceptó la clave. Revísala en Ajustes → Tu asistente." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your provider didn't accept the key. Check it in You → Your assistant."
+            "value" : "Your provider didn't accept the key. Check it in Settings → Your assistant."
           }
         }
       }
@@ -57173,12 +57652,12 @@
         }
       }
     },
-    "Tu proveedor rechazó la petición. Revisa el modelo en Tú → Tu asistente." : {
+    "Tu proveedor rechazó la petición. Revisa el modelo en Ajustes → Tu asistente." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your provider rejected the request. Check the model in You → Your assistant."
+            "value" : "Your provider rejected the request. Check the model in Settings → Your assistant."
           }
         }
       }
@@ -57224,12 +57703,12 @@
         }
       }
     },
-    "Tu reloj marca la serie al soltar la pesa. Puede equivocarse: lo más seguro es marcarlas tú con «Hecha»." : {
+    "El reloj marca la serie al soltar la pesa. Puede equivocarse." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your watch logs the set when you put the weight down. It can get it wrong: tapping “Done” yourself is safest."
+            "value" : "Your watch logs the set when you put the weight down. It can be wrong."
           }
         }
       }
@@ -66298,22 +66777,22 @@
         }
       }
     },
-    "Preparando la copia…" : {
+    "Aún no hay una copia confirmada." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Preparing the copy…"
+            "value" : "No copy confirmed yet."
           }
         }
       }
     },
-    "Copia al día: %@" : {
+    "Última copia: %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copy up to date: %@"
+            "value" : "Last copy: %@"
           }
         }
       }
@@ -66658,12 +67137,12 @@
         }
       }
     },
-    "Curlift guarda en línea una copia cifrada. %@, la empresa de %@, recibe lo que consulte. Los nombres de rutinas y ejercicios también salen. Salud, notas y fotos no." : {
+    "Curlift guarda una copia cifrada en línea. %@ recibe lo que consulte %@, incluidos nombres de rutinas y ejercicios. Con el historial puede recibir la hora y la duración de Apple Salud. No recibe pulso, calorías, notas ni fotos." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Curlift keeps an encrypted copy online. %1$@, maker of %2$@, gets what it looks up. Routine and exercise names go out too. Health data, notes and photos stay here."
+            "value" : "Curlift stores an encrypted copy online. %@ receives what %@ requests, including routine and exercise names. With history access, it may receive start times and durations from Apple Health. It gets no heart rate, calories, notes or photos."
           }
         }
       }
@@ -66778,12 +67257,12 @@
         }
       }
     },
-    "Pregúntale a Claude por tu plan y tu historial, o pídele un cambio. Nada cambia sin tu sí en Curlift." : {
+    "Pregunta por tu plan o historial. Tú apruebas cada cambio en Curlift." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ask Claude about your plan and your history, or ask for a change. Nothing changes without your yes in Curlift."
+            "value" : "Ask about your plan or history. You approve each change in Curlift."
           }
         }
       }
@@ -66798,12 +67277,12 @@
         }
       }
     },
-    "Solo Business, Enterprise y Edu" : {
+    "Desde chatgpt.com" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Only Business, Enterprise and Edu"
+            "value" : "On chatgpt.com"
           }
         }
       }
@@ -66818,12 +67297,12 @@
         }
       }
     },
-    "OpenAI solo lo permite en los planes Business, Enterprise y Edu, y desde la web." : {
+    "Funciona con ChatGPT Pro. En otros planes, depende de si aparece «Añadir servidor MCP personalizado»." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OpenAI only allows it on the Business, Enterprise and Edu plans, and from the web."
+            "value" : "Works with ChatGPT Pro. On other plans, it depends on whether you see “Add custom MCP server”."
           }
         }
       }
@@ -66838,12 +67317,12 @@
         }
       }
     },
-    "En chatgpt.com, abre Plugins, agrega un servidor MCP y pega esta dirección:" : {
+    "En chatgpt.com, abre Complementos › Añadir › «Añadir servidor MCP personalizado». Pega esta dirección:" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In chatgpt.com, open Plugins, add an MCP server and paste this address:"
+            "value" : "On chatgpt.com, open Plugins › Add › “Add custom MCP server”. Paste this address:"
           }
         }
       }
@@ -67268,12 +67747,12 @@
         }
       }
     },
-    "Escoge qué puede ver. Salud, notas y fotos no salen." : {
+    "El historial puede incluir hora y duración de Salud. Tus notas y fotos quedan fuera." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choose what it can see. Health, notes and photos never leave."
+            "value" : "History may include start times and durations from Health. Notes and photos stay private."
           }
         }
       }
@@ -67448,12 +67927,12 @@
         }
       }
     },
-    "Listo: 34 kilos por 10. Empieza tu descanso." : {
+    "Listo: %@ por 10. Empieza tu descanso." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Done: 34 kilos for 10. Your rest starts."
+            "value" : "Done: %@ for 10. Your rest starts."
           }
         }
       }
@@ -67768,12 +68247,12 @@
         }
       }
     },
-    "Sigue la serie %lld: 34 × 10" : {
+    "Sigue la serie %lld: %@ × 10" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Set %lld is next: 34 × 10"
+            "value" : "Set %lld is next: %@ × 10"
           }
         }
       }
@@ -68226,6 +68705,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Don’t connect"
+          }
+        }
+      }
+    },
+    "La carga sube salvo en las semanas de descarga: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The load increases except in deload weeks: %@."
+          }
+        }
+      }
+    },
+    "Pendiente" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pending"
+          }
+        }
+      }
+    },
+    "Cumple ambas condiciones o espera hasta %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meet both conditions or wait until %@"
+          }
+        }
+      }
+    },
+    "· el último, hoy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· latest today"
           }
         }
       }

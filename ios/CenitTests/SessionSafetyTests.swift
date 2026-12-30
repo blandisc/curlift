@@ -2,6 +2,7 @@ import Testing
 import Foundation
 import SwiftData
 import CenitCore
+import CenitMotion
 @testable import Cenit
 
 /// Anota los avisos del fin del descanso que la sesión programa y cancela.
@@ -245,6 +246,82 @@ struct SessionSafetyTests {
         #expect(!all.contains { $0.startedAt == emptyStart && $0.routineKey == Seed.pullKey })
     }
 
+    @Test func failedFinalSaveRestoresHistoryAndRecordings() throws {
+        let context = try makeContext()
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appending(path: "a.cenitmotion.json")
+        try Data([42]).write(to: file)
+        let archive = MotionRecordingArchive(folder: folder)
+        let before = try context.fetchCount(FetchDescriptor<Workout>())
+        var attempted = false
+        do {
+            try DataReset.eraseAll(in: context, recordings: archive) { _ in
+                attempted = true
+                throw CocoaError(.fileWriteOutOfSpace)
+            }
+            Issue.record("Se esperaba un error al guardar")
+        } catch {}
+        #expect(attempted)
+        #expect(try context.fetchCount(FetchDescriptor<Workout>()) == before)
+        #expect(try Data(contentsOf: file) == Data([42]))
+        #expect(!context.hasChanges)
+    }
+
+    @Test(arguments: [false, true])
+    func reopeningUsesTheSavedCatalog(saved: Bool) throws {
+        let context = try makeContext()
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        defer { try? fm.removeItem(at: root) }
+        let folder = root.appending(path: "original", directoryHint: .isDirectory)
+        let snapshot = root.appending(path: "interrupcion", directoryHint: .isDirectory)
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data([42]).write(to: folder.appending(path: "a.cenitmotion.json"))
+        let archive = MotionRecordingArchive(folder: folder)
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(true, forKey: "cenitDatosBorrados")
+        do {
+            try DataReset.eraseAll(in: context, defaults: defaults, recordings: archive) { database in
+                if saved { try database.save() }
+                // Estado en disco justo antes o después de guardar, sin ejecutar la limpieza.
+                try fm.copyItem(at: folder, to: snapshot)
+                if !saved { throw CocoaError(.fileWriteOutOfSpace) }
+            }
+        } catch let error as CocoaError where !saved && error.code == .fileWriteOutOfSpace {}
+        let reopened = MotionRecordingArchive(folder: snapshot)
+        let fresh = ModelContext(context.container)
+        try DataReset.recoverRecordings(in: fresh, recordings: reopened)
+        #expect(reopened.items().isEmpty == saved)
+        let count = try fresh.fetchCount(FetchDescriptor<Workout>())
+        #expect((count == 0) == saved)
+    }
+
+    @Test func failedEraseKeepsMinimizedSession() throws {
+        let context = try makeContext()
+        let app = AppModel(clock: TestClock(canvasToday))
+        app.start(try pushRoutine(context), context: context)
+        let model = try #require(app.session)
+        model.primaryAction()
+        app.minimize()
+        let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try Data().write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let archive = MotionRecordingArchive(folder: file)
+        let before = try context.fetchCount(FetchDescriptor<Workout>())
+        do {
+            try app.eraseAllData(context: context, recordings: archive)
+            Issue.record("Se esperaba un error de lectura")
+        } catch {}
+        #expect(app.session === model)
+        #expect(!model.isDiscarded)
+        #expect(model.session.logs.count == 1)
+        #expect(try context.fetchCount(FetchDescriptor<Workout>()) == before)
+    }
+
     // MARK: Borrar todos mis datos
 
     @Test("Borrar todo con una sesión abierta la descarta y vuelve a la bienvenida")
@@ -264,7 +341,7 @@ struct SessionSafetyTests {
         let defaults = try #require(UserDefaults(suiteName: suite))
         defaults.removePersistentDomain(forName: suite)
 
-        try app.eraseAllData(context: context, defaults: defaults)
+        try app.eraseAllData(context: context, defaults: defaults, recordings: emptyTestRecordings())
 
         #expect(model.isDiscarded)
         #expect(app.session == nil && !app.isSessionPresented)

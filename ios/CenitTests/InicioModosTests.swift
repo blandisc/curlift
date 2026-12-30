@@ -21,6 +21,26 @@ struct InicioModosTests {
                            reachable: HoyReachableRecord.pick(data: data, day: today, now: now))
     }
 
+    @Test("Las líneas caben solas y juntas, sin contar la meta")
+    func markFrames() {
+        let sets: [[Double]] = [[0, -12.5], [40, 40], [100, 105], [-5, -20, -10], [-8]]
+        let marks = sets.map { values in
+            HoyLiftMark(id: "", name: "", short: "", type: .empuje,
+                        points: values.map { .init(date: canvasToday, value: $0, said: "") }, possible: 500)
+        }
+        #expect(marks.map(\.spread) == [12.5, 1, 5, 15, 1])
+        for mark in marks {
+            for scale in [mark.spread, marks.map(\.spread).max() ?? 1] {
+                for height: CGFloat in [13, 36, 42] {
+                    let box = CGRect(x: 4, y: 6, width: 90, height: height)
+                    let line = mark.lineFrame(in: box, scale: scale)
+                    #expect(line.height / height <= 1 && line.minY >= box.minY && line.maxY <= box.maxY)
+                    if mark.low == mark.points.map(\.value).max() { #expect(line.midY == box.midY) }
+                }
+            }
+        }
+    }
+
     // MARK: Dónde va cada tarjeta
 
     nonisolated private static let plans: [HoyZonePlan] = [(366.0, 1.0), (311, 1), (366, 1.5), (608, 1), (430, 1.2)].flatMap { size in
@@ -54,6 +74,177 @@ struct InicioModosTests {
         #expect(plan.cell(week: plan.weeks - 1, day: 6).maxY <= plan.history - HoyZonePlan.side + 0.01)
     }
 
+    @Test("Una traba no cuenta: las piezas salen con lo que le falta a la hoja", arguments: [0, 40, 100, 300, 1000])
+    func retoma(ms: Int) {
+        let elapsed = Double(ms) / 1000
+        for step in stride(from: 0.0, through: 0.36, by: 0.04) {
+            let shown = HoyPaneOpening.spring.value(target: 1.0, time: step) / HoyPaneOpening.spring.value(target: 1.0, time: HoyPaneOpening.duration)
+            #expect(abs(HoyPaneOpening.drawn(at: shown) - step) < 0.005)
+        }
+        var clock = HoyPaneOpening.Clock()
+        clock.advance(to: elapsed)
+        #expect(clock.drawn <= 1.0 / 30)
+        let previous = clock.drawn
+        clock.advance(to: elapsed + 1.0 / 60)
+        #expect(abs(clock.drawn - previous - 1.0 / 60) < 0.0001)
+    }
+
+    @Test func elUltimoTramoNoCambiaElAlto() throws {
+        let pane = HoyPane(.history, from: nil, tile: "")
+        let rows = Array(1...50)
+        let title = HoyStageLayer.handleRoom + CenitButtonHeight.roundInRow
+        for limit: CGFloat in [320, 700, 1024] {
+            let first = pane.firstRows(rows, tallest: limit) { CGFloat($0 * 4) }
+            let height = title + CGFloat(first.reduce(0, +) * 4)
+            let last = try #require(first.last)
+            #expect(first.count < rows.count && height >= limit)
+            #expect(height - CGFloat(last * 4) < limit)
+        }
+        #expect(pane.firstRows([1], tallest: 700).count == 1)
+        pane.showsTail = true
+        #expect(pane.firstRows(rows, tallest: 700).count == rows.count)
+    }
+
+    @Test func agarrarAlRetomarYCerrar() throws {
+        let stage = HoyStage(), board = HoyBoard()
+        stage.resize(screen: CGSize(width: 390, height: 800), tallest: 700)
+        board.tiles["peso"] = .init(rect: CGRect(x: 10, y: 300, width: 180, height: 100), radius: 16)
+        stage.open(.weight, from: board, tile: "peso")
+        let pane = try #require(stage.top)
+        stage.launch(pane)
+        pane.launchedAt = CACurrentMediaTime() - 1
+        pane.shown.p = 0.04
+        stage.measured(pane, height: 420)
+        let turn = pane.turn
+        // La medida pone en marcha las piezas. La meta y el cuadro visible
+        // solo coinciden cuando el dedo detiene el viaje.
+        #expect(pane.p == 1)
+        #expect(pane.flight == 1)
+        #expect(!pane.showsTail)
+        #expect(pane.shown.p == 0.04)
+        #expect(pane.shown.flight == 0)
+        stage.hold(pane, 0)
+        #expect(pane.turn > turn)
+        #expect(pane.grab != nil)
+        #expect(!pane.showsTail)
+        #expect(pane.p == 0.04)
+        #expect(pane.flight == 0)
+        #expect(pane.pull == 0)
+        stage.close(pane)
+        stage.release(pane, velocity: -500)
+        #expect(pane.isClosing && pane.grab == nil && pane.p == 0 && pane.flight == 0)
+    }
+
+    @Test func recuperarCancelaEmpezar() async throws {
+        let stage = HoyStage(), board = HoyBoard()
+        stage.resize(screen: CGSize(width: 390, height: 800), tallest: 700)
+        stage.open(.routine("A"), from: board, tile: "A")
+        let pane = try #require(stage.top)
+        stage.measured(pane, height: 420)
+        pane.shown.p = 1
+        pane.shown.flight = 1
+        var started = false
+        stage.finish { started = true }
+        stage.reopen(pane)
+        #expect(stage.top === pane)
+        stage.close(pane)
+        pane.shown.p = 0
+        pane.shown.flight = 0
+        for _ in 0..<60 where !stage.panes.isEmpty { await HoyFrame.next() }
+        #expect(stage.panes.isEmpty)
+        #expect(!started)
+    }
+
+    @Test func detallesSinDesplazamiento() throws {
+        let stage = HoyStage()
+        stage.reduceMotion = true
+        stage.resize(screen: CGSize(width: 390, height: 800), tallest: 700)
+        stage.open(.weight, from: nil, tile: "peso")
+        let parent = try #require(stage.top)
+        stage.measured(parent, height: 360)
+        stage.replace(.panel(.body), from: parent, rect: .zero)
+        let pane = try #require(stage.top)
+        #expect(pane.isDetail)
+        stage.measured(pane, height: 420)
+        #expect(pane.start == stage.end(pane))
+        #expect(pane.journey == nil)
+        stage.close(pane)
+        #expect(pane.start == stage.end(pane))
+    }
+
+    @Test func cierreEnElPrimerCuadro() throws {
+        let stage = HoyStage(), board = HoyBoard()
+        stage.resize(screen: CGSize(width: 390, height: 800), tallest: 700)
+        board.tiles["peso"] = .init(rect: CGRect(x: 10, y: 300, width: 180, height: 100), radius: 16)
+        stage.open(.weight, from: board, tile: "peso")
+        let pane = try #require(stage.top)
+        stage.launch(pane)
+        pane.launchedAt = CACurrentMediaTime() - 1
+        stage.measured(pane, height: 420)
+        stage.close(pane)
+        let turn = pane.turn
+        #expect(pane.isClosing && pane.p == 0 && pane.flight == 0)
+        stage.reopen(pane)
+        #expect(stage.top === pane && pane.turn > turn && pane.p == 1 && pane.flight == 1)
+        pane.shown.p = 1
+        pane.shown.flight = 0.75
+        stage.close(pane)
+        #expect(pane.isClosing && pane.p == 1 && pane.flight == 0.75)
+        let gone = HoyPane(.weight, from: board, tile: "peso")
+        gone.isClosing = true
+        stage.reopen(gone)
+        #expect(gone.isClosing && gone.p == 0)
+    }
+
+    @Test func reabrirDuranteLaMedida() throws {
+        let stage = HoyStage(), board = HoyBoard()
+        stage.resize(screen: CGSize(width: 390, height: 800), tallest: 700)
+        board.tiles["peso"] = .init(rect: CGRect(x: 10, y: 300, width: 180, height: 100), radius: 16)
+        stage.open(.weight, from: board, tile: "peso")
+        let pane = try #require(stage.top)
+        stage.launch(pane)
+        pane.shown.p = 0.3
+        stage.close(pane)
+        stage.measured(pane, height: 420)
+        stage.reopen(pane)
+        #expect(!pane.measuring && pane.height == 420 && pane.flight == 1 && !pane.isClosing)
+    }
+
+    @Test func salidaAntesDeMedir() throws {
+        let stage = HoyStage(), board = HoyBoard()
+        stage.resize(screen: CGSize(width: 390, height: 800), tallest: 700)
+        board.tiles["sem"] = .init(rect: CGRect(x: 10, y: 300, width: 180, height: 100), radius: 16)
+        func piece(_ rect: CGRect, _ text: String) -> HoyBoard.Piece { .init(rect: rect, look: .words(HoyWords(text: text))) }
+        let names = ["t:sem", "k:sem"]
+        for (i, key) in names.enumerated() {
+            board.pieces[.init(tile: "sem", key: key)] = piece(CGRect(x: 20, y: 310 + i * 30, width: 50, height: 20), key)
+        }
+        stage.open(.week, from: board, tile: "sem")
+        let pane = try #require(stage.top)
+        stage.launch(pane)
+        #expect(pane.p == 1 && !pane.buildsContent && pane.measuring)
+        #expect(pane.journey?.trips.count == 2 && board.hidden.count == 2)
+        #expect(HoyPane.measured(head: 50, list: 300, foot: 0, needsFoot: true, tall: false, limit: 500) == 0)
+        for (i, key) in names.enumerated() {
+            pane.head.pieces[.init(tile: "", key: key)] = piece(CGRect(x: 20, y: 30 + i * 40, width: 50, height: 20), key)
+        }
+        pane.shown.p = 0.25
+        stage.measured(pane, height: 410)
+        #expect(pane.height == 410 && !pane.measuring)
+        #expect(pane.head.hidden.count == 2)
+        let trips = try #require(pane.journey?.trips)
+        #expect(Set(trips.map(\.id)) == Set(names))
+        #expect(trips.allSatisfy { $0.to.rect != $0.from.rect })
+        #expect(pane.flight == 1)
+        pane.shown.flight = 0.1
+        stage.hold(pane, 0)
+        #expect(abs(pane.flight - 0.1) < 0.001)
+        stage.release(pane, velocity: 600)
+        stage.close(pane)
+        stage.measured(pane, height: 300)
+        #expect(pane.p == 0 && pane.height == 410)
+    }
+
     @Test("El alto nunca brinca: entre un cuadro y el siguiente se mueve poco")
     func heightIsSmooth() {
         let plan = Self.plans[0], heights = (0...200).map { plan.boxes(CGFloat($0) / 200).height }
@@ -71,7 +262,47 @@ struct InicioModosTests {
         #expect(HoyQuickSlot<EmptyView>.share(0, isAbove: true) == (0, 0) && HoyQuickSlot<EmptyView>.share(0, isAbove: false) == (1, 1))
     }
 
+    @Test("Una, dos o seis lecturas caben incluso con una meta lejana")
+    func sparseCharts() {
+        for values: [Double] in [[-5], [0, 0], [-5, -20], [-8, -8, -8, -8, -8, -8], [-4, 0, -3, 1, 5, -2]] {
+            let points = values.enumerated().map { IndexPoint(date: canvasToday.addingTimeInterval(Double($0.offset)), value: $0.element) }
+            let range = HoyStrengthChart.bounds(values)
+            let chart = HoyChart(key: "", points: points.map { .init(date: $0.date, value: $0.value) }, ink: .primary,
+                                 goal: .init(date: canvasToday.addingTimeInterval(1000), value: 20), now: canvasToday,
+                                 number: { $0.formatted() }, index: .constant(nil))
+            let frame = chart.frame(300)
+            for point in points {
+                let y = HoyStrengthChart.y(point.value, low: range.lowerBound, high: range.upperBound, height: 140)
+                #expect((0...140).contains(y) && (0...300).contains(HoyStrengthChart.x(point, points, 300)))
+                if Set(values).count == 1 { #expect(abs(y - 70) < 0.001) }
+                #expect((frame.top...frame.base).contains(frame.y(point.value)))
+                #expect((frame.left...frame.right).contains(frame.x(point.date)))
+            }
+            if points.count > 1, let last = points.last {
+                #expect((frame.x(last.date) - frame.left) / (frame.right - frame.left) >= 2.0 / 3 - 0.0001)
+            }
+            #expect(frame.x(canvasToday.addingTimeInterval(1000)) == frame.right)
+        }
+    }
+
     // MARK: El dedo
+
+    @Test func soloAterrizaLaUltimaTarjeta() {
+        let motion = HoyDeckMotion()
+        var writes = [Int]()
+        let first = motion.interrupt()
+        motion.destination = 1
+        #expect(motion.front(0) == 1)
+        let second = motion.interrupt()
+        motion.destination = HoyDeckMotion.landing(at: motion.front(0), drag: 0.8, velocity: 0, count: 4)
+        motion.land(first) { writes.append($0) }
+        #expect(writes.isEmpty)
+        #expect(motion.front(0) == 2)
+        motion.land(second) { writes.append($0) }
+        motion.land(second) { writes.append($0) }
+        #expect(writes == [2])
+        #expect(motion.front(2) == 2)
+    }
 
     @Test("Soltar a medio camino va al modo más cercano, contando la velocidad")
     func landing() {
@@ -150,6 +381,25 @@ struct InicioModosTests {
         #expect(!HoyPanorama.seriesCounted(0).contains("suman más") && HoyPanorama.seriesCounted(12).contains("tus 12 series"))
     }
 
+    @Test("Banca y el nombre más largo comparten escala y el nombre cabe entero")
+    func markNames() throws {
+        let context = try makeContext()
+        let longest = try #require(Seed.catalog(in: context).all.values.map(\.localizedName).max { $0.count < $1.count })
+        let names = ["Banca", longest]
+        let labels = names.map { HoyWords(text: $0, style: .supporting, lines: 2) }
+        let widths = labels.map { UIHostingController(rootView: HoyWordsView(words: $0)).sizeThatFits(in: CGSize(width: 2000, height: 500)).width }
+        let layout = HoyMarkNames(longest: widths.max() ?? 0, available: 90, limit: 170)
+        #expect(layout.scale == CenitShrink.standard)
+        for label in labels {
+            let size = CGSize(width: layout.width / layout.scale, height: 500)
+            var full = label
+            full.lines = nil
+            let measured = UIHostingController(rootView: HoyWordsView(words: label)).sizeThatFits(in: size)
+            let needed = UIHostingController(rootView: HoyWordsView(words: full)).sizeThatFits(in: size)
+            #expect(measured.height == needed.height && measured.width <= size.width + 1)
+        }
+    }
+
     @Test("Tus marcas: hasta cuatro, sin repetir, con su serie más pesada de cada día y la de hoy primero")
     func marks() throws {
         let context = try makeContext(), panorama = try panorama(context), marks = panorama.marks
@@ -162,6 +412,52 @@ struct InicioModosTests {
         #expect(bench.points.map(\.value).max() == sets.map(\.weight).max())
     }
 
+    @Test("Peso abre en su ficha incluso mientras responde Salud", arguments: [true, false])
+    func weightWithoutReadings(loaded: Bool) throws {
+        let stage = HoyStage(), context = try makeContext()
+        stage.facts = HoyFacts(now: canvasToday, panorama: try panorama(context), series: HoySeries(goal: 10, rows: [], done: 0, ahead: 0),
+                               week: [], weight: nil, weightLoaded: loaded, inSession: false, routines: [], workouts: [],
+                               program: nil, programID: nil, todayKey: nil, next: nil)
+        var bodyOpened = false
+        stage.actions.body = { bodyOpened = true }
+        HoyZone.present(.weight, stage: stage, board: HoyBoard(), tile: "peso")
+        #expect(stage.top?.route == .weight && !bodyOpened)
+        let facts = try #require(stage.facts)
+        #expect(facts.canLogWeight == loaded)
+        guard loaded else { return }
+        let profile = UserProfile.current(in: context)
+        profile.bodyMassKilograms = nil
+        #expect(BodyWeightEditor.initial(today: nil, latest: nil, in: context) == nil)
+        profile.bodyMassKilograms = 90
+        try context.save()
+        for unit in [MassUnit.kilograms, .pounds] {
+            let initial = try #require(BodyWeightEditor.initial(today: nil, latest: nil, in: context))
+            let shown = BodyWeightEditor.shown(initial, unit: unit)
+            #expect(shown == (unit == .pounds ? 198.4 : 90))
+            let value = try #require(BodyWeightEditor.kilograms(shown, original: initial, unit: unit))
+            #expect(BodyWeightLog.record(value, now: canvasToday, in: context, health: nil) != nil)
+            let other = ModelContext(context.container)
+            #expect(BodyWeightLog.entry(on: canvasToday, in: other)?.kilograms == 90)
+            #expect(UserProfile.current(in: other).bodyMassKilograms == 90)
+        }
+    }
+
+    @Test func openDayReturnsToTraining() throws {
+        let stage = HoyStage(), context = try makeContext()
+        let day = WeekPlan.calendar.startOfDay(for: canvasToday)
+        let active = HoyPatchDay(date: day, state: .open(0.25), name: "Empuje B", isToday: true)
+        stage.facts = HoyFacts(now: canvasToday, panorama: try panorama(context), series: HoySeries(goal: 10, rows: [], done: 0, ahead: 0),
+                               week: [active], weight: nil, weightLoaded: true, inSession: true, routines: [], workouts: [],
+                               program: nil, programID: nil, todayKey: nil, next: nil)
+        var shown: [Date] = []
+        stage.actions.show = { shown.append($0) }
+        HoyZone.present(.day(day), stage: stage, board: HoyBoard(), tile: "day")
+        #expect(shown == [day] && stage.top == nil)
+        let yesterday = day.addingTimeInterval(-Self.day)
+        HoyZone.present(.day(yesterday), stage: stage, board: HoyBoard(), tile: "yesterday")
+        #expect(stage.top?.route == .day(yesterday))
+    }
+
     @Test("Un día sin peso anotado no entra a la gráfica como 0 kg")
     func noWeightIsNoPoint() throws {
         let context = try makeContext(), before = try #require(try panorama(context).marks.first { $0.id == "bench-press" })
@@ -169,6 +465,20 @@ struct InicioModosTests {
         for set in try context.fetch(FetchDescriptor<WorkoutSet>()) where set.exercise?.key == "bench-press" && set.workout?.persistentModelID == last.workoutID { set.weight = 0 }
         let after = try #require(try panorama(context).marks.first { $0.id == "bench-press" })
         #expect(after.points.count == before.points.count - 1 && after.points.allSatisfy { $0.value > 0 })
+    }
+
+    @Test("Solo hoy se empieza, solo en el pasado se registra")
+    func dayAction() {
+        for count in [-1, 0, 1] {
+            let date = canvasToday.addingTimeInterval(Double(count) * Self.day)
+            for empty in [true, false] {
+                let action = HoyDaySheet.action(date, now: canvasToday, empty: empty, planned: true)
+                #expect((action == .start) == (empty && count == 0))
+                #expect((action == .log) == (count < 0))
+                #expect((action == .preview) == (empty && count > 0))
+            }
+            #expect(HoyDaySheet.action(date, now: canvasToday, empty: true, planned: false) != .start)
+        }
     }
 
     @Test("En un día ya hecho, un ejercicio sin peso anotado dice «3 × 6», no «0 kg»")
@@ -227,6 +537,17 @@ struct InicioModosTests {
         #expect(panorama.weeks.last?.filter(\.isToday).count == 1)
         #expect(panorama.weeks.dropLast().joined().allSatisfy { !$0.isAhead && !$0.isToday })
         #expect(panorama.weeks.first?.contains { !$0.isEmpty } == true)
+    }
+
+    @Test("Las dos listas coinciden, también cuando hay empates")
+    func muscleOrder() throws {
+        let context = try makeContext()
+        let series = TrainingWeekData(now: canvasToday, routines: try context.fetch(FetchDescriptor<Routine>()), workouts: try context.fetch(FetchDescriptor<Workout>()), goals: .init()).series(light: [])
+        let facts = HoyFacts(now: canvasToday, panorama: try panorama(context), series: series, week: [], weight: nil, weightLoaded: true,
+                             inSession: false, routines: [], workouts: [], program: nil, programID: nil, todayKey: nil, next: nil)
+        let panel = HoySeriesPanel(series: series, now: canvasToday)
+        #expect(!facts.muscles.isEmpty && panel.ordered.map(\.id) == facts.muscles.map(\.id))
+        #expect(panel.ordered.map(\.total) == panel.ordered.map(\.total).sorted(by: >))
     }
 
     @Test("Las series de tus días suman lo mismo que el título, sin repetir la que ayuda")
@@ -362,10 +683,29 @@ struct InicioCreceTests {
         #expect(HoyPaneMotion.latest + HoyPaneMotion.clearing <= 1)
     }
 
-    @Test("La lista que sigue se desvanece arriba del pie; al llegar al final se ve completa")
+    @Test("Toda lista se desvanece si continúa y vuelve a verse completa al final")
     func listFades() {
+        #expect(HoyListFade.share(remaining: 100) == 1)
+        #expect(HoyListFade.share(remaining: HoyListFade.height / 2) == 0.5)
+        #expect(HoyListFade.share(remaining: 0) == 0)
+        #expect(HoyListFade.share(remaining: -20) == 0)
         #expect(HoyListFade.shown(500, bottom: 500, share: 1) == 0 && HoyListFade.shown(500 - HoyListFade.height, bottom: 500, share: 1) == 1)
         #expect(HoyListFade.shown(500, bottom: 500, share: 0) == 1)
+    }
+
+    @Test("El borde superior empieza limpio y se desvanece al mismo ritmo que el inferior")
+    func listTopFade() {
+        let window = CGRect(x: 0, y: 100, width: 320, height: 400)
+        let start = HoyListFade.Edges(bottom: 1)
+        #expect(start.shown(100, in: window) == 1)
+        let middle = HoyListFade.Edges(top: 1, bottom: 1)
+        let half = HoyListFade.height / 2
+        #expect(middle.shown(100, in: window) == 0)
+        #expect(middle.shown(100 + half, in: window) == 0.5)
+        #expect(middle.shown(500 - half, in: window) == 0.5)
+        #expect(middle.shown(300, in: window) == 1)
+        let end = HoyListFade.Edges(top: 1)
+        #expect(end.shown(500, in: window) == 1)
     }
 
     @Test("El pie de la hoja solo se ve cuando ya cabe completo: la orilla no corta su botón")
@@ -546,6 +886,29 @@ struct InicioCreceTests {
         #expect(board.ceiling(over: "otra") == nil)
     }
 
+    @Test("El nombre largo de la rutina cabe al abrir y volver, también con letra grande", arguments: [false, true])
+    func longRoutineName(large: Bool) throws {
+        let key = "rn:empuje-b", name = "Empuje pesado con énfasis en hombro"
+        let row = CGRect(x: 32, y: 300, width: 320, height: large ? 160 : 88)
+        let sheet = CGRect(x: 8, y: 120, width: 368, height: 500)
+        let first = CGRect(x: 76, y: 312, width: large ? 240 : 170, height: large ? 96 : 40)
+        let last = CGRect(x: 32, y: 148, width: 280, height: large ? 34 : 26)
+        let a = HoyWords(text: name, lines: large ? nil : 2)
+        let b = HoyWords(text: name, style: .sectionTitle)
+        let journey = HoyJourney(from: row, to: sheet, radius: 24,
+                                 start: [key: .init(rect: first, look: .words(a))],
+                                 end: [key: .init(rect: last, look: .words(b))])
+        let faults = journey.faults(to: sheet)
+        #expect(faults.isEmpty)
+        let trip = try #require(journey.trips.first)
+        for step in 0...200 {
+            let p = CGFloat(100 - abs(100 - step)) / 100
+            let box = trip.ink(p).insetBy(dx: -0.01, dy: -0.01)
+            let fits = trip.reads(p).allSatisfy { box.contains($0) }
+            #expect(fits, "Cuadro \(step)")
+        }
+    }
+
     @Test("El color de una rutina se encoge a un punto y se abre como barra debajo del nombre, sin pasarle por atrás", arguments: [60, 180, 250] as [CGFloat])
     func inkClearsTheName(width: CGFloat) throws {
         func ink(_ rect: CGRect) -> HoyBoard.Piece { .init(rect: rect, look: .figure(HoyFigure(fill: .orange))) }
@@ -605,6 +968,29 @@ struct InicioCreceTests {
         #expect(HoyPaneMotion.closes(p: 0.95, speed: 551) && !HoyPaneMotion.closes(p: 0.95, speed: 549))
         #expect(!HoyPaneMotion.closes(p: 0.4, speed: -300))
         #expect(HoyStage.held(p: 1, translation: -100, travel: 400) < 1.05 && HoyStage.held(p: 1, translation: 9_000, travel: 400) == 0.12)
+    }
+
+    @Test func detalleReemplazaSinApilar() throws {
+        let rect = CGRect(x: 72, y: 490, width: 140, height: 44)
+        for kind in [BentoSheet.strength, .body, .streak] {
+            let stage = HoyStage()
+            stage.open(.week, from: nil, tile: "week")
+            let first = try #require(stage.top)
+            first.p = 1
+            stage.replace(.panel(kind), from: first, rect: rect)
+            let detail = try #require(stage.top)
+            #expect(stage.panes.count == 1)
+            #expect(detail.route == .detail(.panel(kind)))
+            #expect(detail.board?.tiles[detail.tile]?.rect == rect)
+            stage.replace(.panel(.strength), from: first, rect: rect)
+            #expect(stage.top === detail)
+            if kind == .streak {
+                detail.p = 1
+                stage.replace(.date(canvasToday), from: detail, rect: rect)
+                #expect(stage.panes.count == 1)
+                #expect(stage.top?.previous === detail)
+            }
+        }
     }
 
     @Test("Dos toques seguidos no abren dos hojas, y una hoja puede abrir otra")
@@ -699,5 +1085,46 @@ struct InicioDuoCabeTests {
         }
         #expect(ends.count == 1)
         #expect((ends.first ?? .infinity) + HoyView.shortEdge <= 678)
+    }
+}
+
+extension InicioModosTests {
+    @Test("Las seis barras comparten base con letra normal y grande", arguments: [DynamicTypeSize.large, .xxxLarge])
+    func muscleBases(size: DynamicTypeSize) throws {
+        let regions: [MuscleRegion] = [.back, .arms, .shoulders, .legs, .chest, .core]
+        let done = [18.5, 11.5, 6, 19.5, 0, 3]
+        let ahead = [14.0, 18, 14, 0, 8.5, 0]
+        let rows = regions.enumerated().map { i, region in
+            HoySeries.Row(region: region, sources: [
+                .init(id: "done", name: "", day: canvasToday, sets: done[i], isDone: true),
+                .init(id: "ahead", name: "", day: canvasToday, sets: ahead[i], isDone: false)
+            ])
+        }
+        let board = HoyBoard()
+        let chart = HoyMuscleColumns(rows: rows, showsStatus: true, picked: .constant(nil))
+            .frame(width: 402).dynamicTypeSize(size).hoyBoard(board)
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let host = UIHostingController(rootView: chart)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+        host.view.layoutIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+        let bases = board.pieces.filter { $0.key.key.hasPrefix("co:") }.values.map(\.rect.maxY)
+        #expect(bases.count == 6)
+        let first = try #require(bases.min())
+        let last = try #require(bases.max())
+        #expect(last - first <= 0.5)
+    }
+
+    @Test func hojaBajoCamara() {
+        let size = CGSize(width: 466, height: 678)
+        for bottom: CGFloat in [0, 34] {
+            let height = HoySheetLimit.height(in: size, bottom: bottom, content: 2000)
+            let top = size.height - bottom - height - HoyStage.margin
+            #expect(top == HoyStageLayer.camera)
+            #expect(HoySheetLimit.height(in: size, bottom: bottom, content: 150) == 150)
+        }
     }
 }

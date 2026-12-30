@@ -285,6 +285,8 @@
 		82CEE7AB477826F3220A81A5 /* SessionSafetyUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFD25994FFF04D826C533599 /* SessionSafetyUITests.swift */; };
 		832E559A6B7598474C1E3CBE /* BodyWeightModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A62934468300092D859EDC4 /* BodyWeightModels.swift */; };
 		854913372CEF1710E27E1FB2 /* TuView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 334DC2F7E7E05EA3608D9097 /* TuView.swift */; };
+		EC70553C4D981684BFF64725 /* SettingsAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = C840317141FCD5AAD14E7DFF /* SettingsAccount.swift */; };
+		A4F0553C4D981684BFF64725 /* SettingsMosaic.swift in Sources */ = {isa = PBXBuildFile; fileRef = A440317141FCD5AAD14E7DFF /* SettingsMosaic.swift */; };
 		85EF0F6059B8DB7226D0CE2E /* HealthBackfill.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBE32062274F68FE3AAC6054 /* HealthBackfill.swift */; };
 		860F7CC5844AB98E6FC6D712 /* SaludIntegracionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4BE410E70DF26D8292F9B42 /* SaludIntegracionTests.swift */; };
 		861D03C13E04138905EC8DA9 /* CenitDesign in Frameworks */ = {isa = PBXBuildFile; productRef = B538902CD9F911734EE06C41 /* CenitDesign */; };
@@ -711,6 +713,8 @@
 		3277BC5A7654EF21052FD80A /* LibraryCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryCatalog.swift; sourceTree = "<group>"; };
 		32A6B1A23B8AA6B0757F7A7A /* StoreRecovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreRecovery.swift; sourceTree = "<group>"; };
 		334DC2F7E7E05EA3608D9097 /* TuView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TuView.swift; sourceTree = "<group>"; };
+		C840317141FCD5AAD14E7DFF /* SettingsAccount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsAccount.swift; sourceTree = "<group>"; };
+		A440317141FCD5AAD14E7DFF /* SettingsMosaic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsMosaic.swift; sourceTree = "<group>"; };
 		33F44A56CF2488FDCB06E701 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		35525108790C7EBFCC59FCB6 /* articulado-incline-push-up.heic */ = {isa = PBXFileReference; path = "articulado-incline-push-up.heic"; sourceTree = "<group>"; };
 		35A57AE4FFA795CAC225B385 /* GuideToday.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideToday.swift; sourceTree = "<group>"; };
@@ -1910,6 +1914,8 @@
 				48B5BD87EA64223F66DFC3A8 /* TuDemo.swift */,
 				E28472CCA9827971529F9364 /* TuSheets.swift */,
 				334DC2F7E7E05EA3608D9097 /* TuView.swift */,
+				C840317141FCD5AAD14E7DFF /* SettingsAccount.swift */,
+				A440317141FCD5AAD14E7DFF /* SettingsMosaic.swift */,
 			);
 			path = Tu;
 			sourceTree = "<group>";
@@ -2656,6 +2662,8 @@
 				9767EC10FF82D92F711929E4 /* TuDemo.swift in Sources */,
 				3AAC70F62F6DA388B4C6CBE7 /* TuSheets.swift in Sources */,
 				854913372CEF1710E27E1FB2 /* TuView.swift in Sources */,
+				EC70553C4D981684BFF64725 /* SettingsAccount.swift in Sources */,
+				A4F0553C4D981684BFF64725 /* SettingsMosaic.swift in Sources */,
 				D8F421E1E7327316D75DD3AF /* WatchCountingSheet.swift in Sources */,
 				1CF48D4097247C1EC66DBF7A /* WatchHealthRequests.swift in Sources */,
 				49771E1B0FDD1175C70CFB4D /* WatchLink.swift in Sources */,
@@ -3087,7 +3095,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2612.29.1;
+				CURRENT_PROJECT_VERSION = 2612.30.1;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_NS_ASSERTIONS = NO;
@@ -3152,7 +3160,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2612.29.1;
+				CURRENT_PROJECT_VERSION = 2612.30.1;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_STRICT_OBJC_MSGSEND = YES;

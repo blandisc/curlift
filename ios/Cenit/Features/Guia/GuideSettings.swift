@@ -29,7 +29,7 @@ struct GuideSettings: GuidePiece {
         case "on": warmsUp.toggle()
         case "tg": switches.formSymmetricDifference([key.arg])
         case "bor": asksErase = true
-        case "nob": asksErase = false
+        case "nob", "cierra": asksErase = false
         default: return false
         }
         return true
@@ -66,7 +66,7 @@ struct GuideSettings: GuidePiece {
                         Circle().strokeBorder(isHere ? CenitColor.label : CenitColor.tertiaryLabel, lineWidth: isHere ? size * Self.rim : CenitStroke.hairline)
                             .frame(width: size, height: size)
                             .frame(height: Self.plate)
-                        Text(verbatim: GuideText.kilograms(plate)).cenitText(.chartLabel, numeric: true).lineLimit(1).minimumScaleFactor(CenitShrink.tight)
+                        Text(verbatim: GuideText.digits(GuideText.pounds ? [55, 45, 35, 25, 10, 5, 2.5][index] : plate)).cenitText(.chartLabel, numeric: true).lineLimit(1).minimumScaleFactor(CenitShrink.tight)
                     }
                     .frame(maxWidth: .infinity)
                     .guideTap("placa:\(GuideKeyNumber.text(plate))", stage)
@@ -75,11 +75,11 @@ struct GuideSettings: GuidePiece {
             }
             HStack {
                 VStack(alignment: .leading, spacing: CenitSpacing.line) {
-                    Text("Te tocan \(GuideText.mass(82.5))").cenitFont(.rowTitle)
+                    Text("Te tocan \(GuideText.pounds ? GuideText.shown(180) : GuideText.mass(82.5))").cenitFont(.rowTitle)
                     Text("Con tus discos se arma").cenitText(.meta)
                 }
                 Spacer(minLength: CenitSpacing.item)
-                Text(verbatim: "\(GuideText.kilograms(weight)) kg").cenitFont(.dataNumber).contentTransition(.numericText())
+                Text(verbatim: GuideText.pounds ? GuideText.shown(smallest <= 1.25 ? 180 : smallest <= 2.5 ? 185 : 175) : GuideText.mass(weight)).cenitFont(.dataNumber).contentTransition(.numericText())
             }
         }
     }
@@ -171,14 +171,14 @@ struct GuideSettings: GuidePiece {
             GuideTitle(title: Text("Exportar"), detail: Text("\(214) sesiones en CSV"))
             Grid(alignment: .leading, horizontalSpacing: CenitSpacing.group, verticalSpacing: CenitSpacing.group) {
                 GridRow {
-                    Text("Fecha"); Text("Ejercicio"); Text(verbatim: "kg"); Text("Reps")
+                    Text("Fecha"); Text("Ejercicio"); Text(verbatim: GuideText.symbol); Text("Reps")
                 }
                 .cenitText(.meta)
                 ForEach(reps.indices, id: \.self) { index in
                     GridRow {
                         Text(verbatim: "23/12")
                         Text(verbatim: name).lineLimit(1).minimumScaleFactor(CenitShrink.tight)
-                        Text(verbatim: "34")
+                        Text(verbatim: GuideText.number(34))
                         Text(verbatim: "\(reps[index])")
                     }
                     .cenitFont(.supporting, numeric: true)
@@ -382,7 +382,7 @@ struct GuideChat: GuidePiece {
         let rows = [(Text("Rutinas y planes"), Text("Qué te toca y cuándo")), (Text("Historial y récords"), Text("Fechas, ejercicios, pesos y reps")),
                     (Text("Proponer cambios"), Text("Cada uno espera tu sí en Curlift"))]
         return VStack(alignment: .leading, spacing: CenitSpacing.group) {
-            GuideTitle(title: Text("Claude y ChatGPT"), detail: Text("Escoge qué puede ver. Salud, notas y fotos no salen."))
+            GuideTitle(title: Text("Claude y ChatGPT"), detail: Text("El historial puede incluir hora y duración de Salud. Tus notas y fotos quedan fuera."))
             ForEach(rows.indices, id: \.self) { index in
                 MonoToggle(rows[index].0, subtitle: rows[index].1, isOn: Binding(get: { allowed.contains(index) }, set: { _ in stage.tap("per:\(index)") }))
                     .frame(minHeight: CenitButtonHeight.row)

@@ -73,7 +73,7 @@ public struct CapsuleButtonStyle: ButtonStyle {
     public var role: CapsuleButtonRole
     public var size: CapsuleButtonSize
     public var fullWidth: Bool
-    /// Con letra de accesibilidad puede usar dos renglones en vez de cortarse con «…» ("Aplicar el cambio").
+    /// Puede usar dos renglones en vez de cortarse con «…» ("Aplicar el cambio").
     public var wraps: Bool
 
     @Environment(\.isEnabled) private var isEnabled
@@ -116,17 +116,16 @@ private struct CapsuleLook: ViewModifier {
     var isOff = false
     var wraps = false
 
-    @Environment(\.dynamicTypeSize) private var typeSize
-
     func body(content: Content) -> some View {
         content
             .cenitFont(size.textStyle, weight: .semibold, numeric: true)
-            // Siempre en una línea: si no cabe, la letra encoge un poco antes que partirse.
-            .lineLimit(wraps && typeSize.isAccessibilitySize ? 2 : 1)
+            .lineLimit(wraps ? 2 : 1)
+            .fixedSize(horizontal: false, vertical: wraps)
             .minimumScaleFactor(CenitShrink.standard)
             .multilineTextAlignment(.center)
             .foregroundStyle(foreground)
             .padding(.horizontal, size.horizontalPadding)
+            .padding(.vertical, wraps && size == .primary ? CenitSpacing.xxs : 0)
             .frame(maxWidth: fullWidth ? .infinity : nil)
             .frame(minHeight: size.height)
             .background(background, in: Capsule())
@@ -222,6 +221,7 @@ public enum RoundIconButtonSize: String, CaseIterable, Sendable {
 
 /// `ButtonStyle` redondo con icono, relleno gris del sistema.
 public struct RoundIconButtonStyle: ButtonStyle {
+    var sheetClose = false
     public var size: RoundIconButtonSize
     public var role: CapsuleButtonRole
 
@@ -233,6 +233,7 @@ public struct RoundIconButtonStyle: ButtonStyle {
     }
 
     public func makeBody(configuration: Configuration) -> some View {
+        let inset = sheetClose ? CenitButtonHeight.selectorInset(size.diameter) : CenitButtonHeight.touchInset(size.diameter)
         configuration.label
             .labelStyle(.iconOnly)
             .cenitFont(size.iconStyle, weight: .semibold)
@@ -243,7 +244,7 @@ public struct RoundIconButtonStyle: ButtonStyle {
             .background(role == .primary ? AnyShapeStyle(CenitColor.primaryAction) : AnyShapeStyle(CenitFill()), in: Circle())
             // Se ve de 40 o 32, pero se toca en 44 × 44 sin mover nada alrededor (cerrar, pausar la sesión, las opciones de
             // un ejercicio). Lo trae el botón, no la pantalla.
-            .cenitTouchTarget(size.diameter)
+            .padding(inset).contentShape(Rectangle()).padding(-inset)
             .cenitPressed(configuration.isPressed)
             .opacity(isEnabled ? 1 : CenitAlpha.disabled)
     }
@@ -273,10 +274,12 @@ public struct RoundIconButton: View {
     }
 
     public var body: some View {
-        Button(action: action) {
+        var style = RoundIconButtonStyle(size: size, role: role)
+        style.sheetClose = systemImage == CenitSymbol.close
+        return Button(action: action) {
             Label { title } icon: { Image(systemName: systemImage) }
         }
-        .buttonStyle(.cenitRound(size, role: role))
+        .buttonStyle(style)
     }
 }
 

@@ -84,6 +84,76 @@ struct ImportarTests {
         #expect(try count(Routine.self, context) == routines)
     }
 
+    @Test func backToSameTextKeepsDecisions() async throws {
+        let context = try makeContext()
+        let model = ImportModel(step: .ai, importer: PlanImporter(freeText: nil), library: { LibraryExercise.all(in: context) })
+        await model.read(ImportDemo.cenit1Answer)
+        let day = try #require(model.review?.days.first)
+        let item = try #require(day.items.first)
+        model.review?.create(item.id, name: "Press propio")
+        model.review?.rename(day.id, "Lunes")
+        model.review?.applyEditor(item.id, count: 2, reps: 9, seconds: 45, weight: 61)
+        let edited = try #require(model.review)
+        #expect(edited.days[0].items[0].resolution == .create("Press propio"))
+        #expect(edited.days[0].items[0].exercise.workingSets.count == 2)
+        model.back()
+        #expect(model.step == .ai && model.pastedText == ImportDemo.cenit1Answer)
+        await model.read(model.pastedText)
+        #expect(model.step == .review && model.review == edited)
+    }
+
+    @Test func historySwitchOnlyChangesSessions() throws {
+        let model = ImportModel(step: .file, importer: PlanImporter(freeText: nil), library: { [] })
+        model.pick(fileNamed: "strong.csv", contents: ImportDemo.strongCSV(), unit: .kilograms)
+        model.reviewFile()
+        let day = try #require(model.review?.days.first)
+        let item = try #require(day.items.first)
+        model.review?.rename(day.id, "Espalda")
+        model.review?.create(item.id, name: "Remo propio")
+        let edited = try #require(model.review)
+        #expect(edited.plan.history.count == 214)
+        for enabled in [false, true] {
+            model.back()
+            #expect(model.step == .file)
+            model.bringHistory = enabled
+            model.reviewFile()
+            let current = try #require(model.review)
+            #expect(model.step == .review && current.days == edited.days)
+            #expect(current.plan.history == (enabled ? edited.plan.history : []))
+        }
+    }
+
+    @Test func cancellingExerciseDiscardsIdentityAndSets() throws {
+        let model = ImportModel(step: .review, importer: PlanImporter(freeText: nil), library: { [] })
+        let original = try review(context: makeContext())
+        model.review = original
+        let item = try #require(original.days.first?.items.first)
+        // Igual que la hoja, se edita una copia y se cierra sin pulsar Listo.
+        var draft = try #require(model.review)
+        draft.create(item.id, name: "Sin guardar")
+        draft.applyEditor(item.id, count: 1, reps: 12, seconds: 45, weight: 22)
+        #expect(draft.days[0].items[0].exercise.workingSets.count == 1)
+        #expect(draft.days[0].items[0].resolution == .create("Sin guardar"))
+        #expect(model.review == original)
+    }
+
+    @Test func emptyDayDoesNotShiftProgramKeys() throws {
+        let context = try makeContext()
+        var plan = try Cenit1.read(ImportDemo.cenit1Answer)
+        try #require(plan.routines.count == 3)
+        plan.program?.dayIDs = plan.routines.reversed().map(\.id)
+        var edited = ImportReview(plan: plan, library: LibraryExercise.all(in: context))
+        for item in edited.days[1].items { edited.remove(item.id) }
+        for item in edited.days.flatMap(\.items) where item.needsDecision { edited.accept(item.id) }
+        try #require(edited.canSave)
+        let sink = PendingProgramSink()
+        let saved = try ImportSaver(context: context, programSink: sink, now: canvasToday)
+            .save(edited, options: ImportSaveOptions(routines: true, history: false, program: true))
+        #expect(saved.routines.map(\.name) == [edited.days[0].displayName, edited.days[2].displayName])
+        #expect(sink.received.count == 1)
+        #expect(sink.received.first?.routineKeys == saved.routines.reversed().map(\.key))
+    }
+
     @Test func importedPlanWithWeeksBecomesTheActiveProgram() throws {
         let context = try makeContext()
         var review = try review(context: context)
@@ -173,10 +243,21 @@ struct ImportarTests {
         #expect(review.canSave)
     }
 
+    @Test func replacingPickedFileChangesScrollTarget() {
+        let model = ImportModel(step: .file, importer: PlanImporter(freeText: nil), library: { [] })
+        #expect(model.fileResult == nil)
+        for name in ["strong.csv", "otro.csv"] {
+            model.pick(fileNamed: name, contents: ImportDemo.strongCSV(), unit: .kilograms)
+            #expect(model.fileResult == .picked(name))
+        }
+        model.pick(fileNamed: "incorrecto.csv", contents: "archivo ilegible")
+        #expect(model.fileResult != nil && model.file == nil)
+    }
+
     @Test func csvSourceAndSelectionStayConsistent() {
         let model = ImportModel(step: .file, importer: PlanImporter(freeText: nil), library: { [] })
         model.fromApp = .hevy
-        model.pick(fileNamed: "workouts.csv", contents: ImportDemo.strongCSV())
+        model.pick(fileNamed: "workouts.csv", contents: ImportDemo.strongCSV(), unit: .kilograms)
         #expect(model.expectedApp == .hevy)
         #expect(model.fromApp == .strong)
         #expect(model.canReviewFile)
@@ -198,7 +279,7 @@ struct ImportarTests {
         let context = try makeContext()
         let model = ImportModel(step: .file, importer: PlanImporter(freeText: nil), library: { LibraryExercise.all(in: context) })
         let rows = (1...3).map { "2026-0\($0)-05 08:00:00,Rara,Zumbido lunar,1,40,8" }
-        model.pick(fileNamed: "strong.csv", contents: (["Date,Workout Name,Exercise Name,Set Order,Weight,Reps"] + rows).joined(separator: "\n"))
+        model.pick(fileNamed: "strong.csv", contents: (["Date,Workout Name,Exercise Name,Set Order,Weight,Reps"] + rows).joined(separator: "\n"), unit: .kilograms)
         model.reviewFile()
         var review = try #require(model.review)
         for item in review.days.flatMap(\.items) { review.create(item.id, name: "Zumbido con mancuerna") }
@@ -213,7 +294,7 @@ struct ImportarTests {
         let context = try makeContext()
         let workouts = try count(Workout.self, context)
         let model = ImportModel(step: .file, importer: PlanImporter(freeText: nil), library: { LibraryExercise.all(in: context) })
-        model.pick(fileNamed: "strong_workouts.csv", contents: ImportDemo.strongCSV())
+        model.pick(fileNamed: "strong_workouts.csv", contents: ImportDemo.strongCSV(), unit: .kilograms)
         let file = try #require(model.file)
         #expect(file.summary.workouts == 214)
         #expect(file.summary.exercises == 38)
@@ -334,6 +415,8 @@ struct ImportarTests {
     @Test func englishCatalogHasTheImportTexts() throws {
         let bundle = try #require(Bundle.main.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:)))
         func en(_ key: String) -> String { bundle.localizedString(forKey: key, value: "∅", table: nil) }
+        #expect(en("Revisa tu historial") == "Review your history")
+        #expect(en("Programa, rutinas o historial") == "Program, routines or history")
         #expect(en("Revisa tu plan") == "Review your plan")
         #expect(en("Importar plan") == "Import plan")
         #expect(en("Copiar instrucciones") == "Copy instructions")
@@ -360,6 +443,14 @@ struct ImportarLayoutTests {
         let flow = { ImportFlowView(model: demo.makeImportModel(context: context)).modelContainer(context.container) }
         let wide = try renderer.render(flow(), name: demo.rawValue)
         #expect(wide.size == RegularWidthTests.size)
+        if demo == .importarArchivoElegido {
+            let empty = DemoScreen.importarArchivo.makeImportModel(context: context)
+            empty.pick(fileNamed: "strong_workouts.csv", contents: "Date,Workout Name,Exercise Name,Set Order,Weight,Reps")
+            let notice = try renderer.render(ImportFlowView(model: empty).modelContainer(context.container), name: "importar-sin-datos")
+            let pixels = try #require(wide.cgImage?.dataProvider?.data)
+            let emptyPixels = try #require(notice.cgImage?.dataProvider?.data)
+            #expect(!CFEqual(pixels, emptyPixels))
+        }
         _ = try renderer.render(flow(), name: "\(demo.rawValue)-oscuro", style: .dark)
         let ax3 = try renderer.render(flow().dynamicTypeSize(.accessibility3), name: "\(demo.rawValue)-ax3",
                                       size: CGSize(width: 402, height: 1600), regular: false)
@@ -423,7 +514,7 @@ struct ImportarSinRepetirTests {
 
     private func importHistory(_ csv: String, context: ModelContext) throws -> ImportSaveResult {
         let model = ImportModel(step: .file, importer: PlanImporter(freeText: nil), library: { LibraryExercise.all(in: context) })
-        model.pick(fileNamed: "export.csv", contents: csv)
+        model.pick(fileNamed: "export.csv", contents: csv, unit: .kilograms)
         model.bringRoutines = false
         model.reviewFile()
         var review = try #require(model.review)
@@ -632,5 +723,193 @@ extension ImportarSinRepetirTests {
             Issue.record("El recuento cambió sin pedir otra revisión")
         } catch ImportDuplicates.ValidationError.historyChanged {}
         #expect(try workouts(context) == before + 2)
+    }
+}
+
+extension ImportarTests {
+    private static let dayA = """
+    {"formato":"cenit-1","nombre":"Plan A","semanas":4,"dias":[{"nombre":"A","ejercicios":[
+    {"nombre":"Plancha","series":3,"segundos":45},{"nombre":"Press banca","series":4,"peso_kg":60,"reps":6},
+    {"nombre":"Sentadilla","detalle":[{"reps":6,"peso_kg":40},{"reps":4,"peso_kg":50}]}]}]}
+    """
+
+    private func programReview(_ context: ModelContext) throws -> ImportReview {
+        var plan = try review(Self.dayA, context: context)
+        for (item, key) in zip(plan.days[0].items, ["plank", "bench-press", "squat"]) {
+            try #require(plan.entry(key) != nil)
+            plan.choose(item.id, key: key)
+        }
+        return plan
+    }
+
+    @Test(arguments: [false, true])
+    func replacingProgramRequiresTheCurrentRun(paused: Bool) throws {
+        let context = try makeFreshContext()
+        let catalog = try #require(ProgramCatalog.program("fuerza-3"))
+        let active = ProgramStore.start(catalog, context: context, now: firstDayToday)
+        if paused { ProgramStore.setPaused(true, active, context: context, now: firstDayToday) }
+        let plan = try programReview(context)
+        let saver = ImportSaver(context: context, programSink: EnrollingProgramSink(now: firstDayToday))
+        let before = try count(Routine.self, context)
+        let options = ImportSaveOptions(program: true)
+        do {
+            _ = try saver.save(plan, options: options)
+            Issue.record("Se sustituyó el programa sin preguntar")
+        } catch let warning as ProgramReplacement {
+            #expect(warning.runID == active.runID)
+            #expect(warning.name == catalog.name.resolved(english: AppLanguage.isEnglish))
+        }
+        #expect(!context.hasChanges)
+        let reopened = ModelContext(context.container)
+        #expect(try count(Routine.self, reopened) == before)
+        #expect(ProgramStore.active(in: reopened)?.runID == active.runID)
+        _ = try saver.save(plan, options: ImportSaveOptions(program: false))
+        let routinesOnly = ModelContext(context.container)
+        #expect(try count(Routine.self, routinesOnly) == before + 1)
+        #expect(ProgramStore.active(in: routinesOnly)?.runID == active.runID)
+        let other = ProgramStore.start(catalog, context: context, now: firstDayToday)
+        var confirmed = options
+        confirmed.replacingRunID = active.runID
+        #expect(throws: ProgramReplacement.self) { try saver.save(plan, options: confirmed) }
+        confirmed.replacingRunID = other.runID
+        let result = try saver.save(plan, options: confirmed)
+        let after = ModelContext(context.container)
+        #expect(try count(Routine.self, after) == before + 2)
+        #expect(ProgramStore.active(in: after)?.runID == result.programKey)
+        #expect(try after.fetch(FetchDescriptor<Routine>()).filter { $0.key.hasPrefix("fuerza-3-") }.allSatisfy { $0.weekdays.isEmpty })
+    }
+
+    @Test func firstImportedSessionKeepsReviewedSets() throws {
+        let context = try makeFreshContext()
+        let result = try ImportSaver(context: context, programSink: EnrollingProgramSink(now: firstDayToday))
+            .save(programReview(context), options: ImportSaveOptions(program: true))
+        let opened = ModelContext(context.container)
+        let routine = try #require(try opened.fetch(FetchDescriptor<Routine>()).first)
+        #expect(routine.key == result.routines.first?.key)
+        let plan = try #require(ProgramStore.sessionPlan(for: routine, now: firstDayToday))
+        #expect(plan.week == 1)
+        #expect(plan.day.exercises.first?.seconds == 45)
+        #expect(plan.day.exercises[1].startWeight == 60)
+        let model = ActiveGym.$scope.withValue(ActiveGym.Box(.standard(for: .kilograms))) {
+            SessionModel(routine: routine, context: opened, clock: FixedClock(now: firstDayToday))
+        }
+        let sets = model.session.exercises.map { $0.sets.filter(\.kind.isWorking) }
+        #expect(sets == [Array(repeating: .timed(seconds: 45), count: 3), Array(repeating: .work(60, reps: 6), count: 4),
+                         [.work(40, reps: 6), .work(50, reps: 4)]])
+    }
+
+    @Test func mixedProgramKeepsTimedLoadAfterTraining() throws {
+        let context = try makeFreshContext()
+        var review = try review("""
+        {"formato":"cenit-1","nombre":"Mixto","semanas":4,"dias":[{"nombre":"A","ejercicios":[
+        {"nombre":"Press banca","detalle":[{"segundos":30,"peso_kg":20},{"reps":6,"peso_kg":40}]}]}]}
+        """, context: context)
+        review.choose(review.days[0].items[0].id, key: "bench-press")
+        let result = try ImportSaver(context: context, programSink: EnrollingProgramSink(now: firstDayToday))
+            .save(review, options: ImportSaveOptions(program: true))
+        let routine = try #require(result.routines.first)
+        let later = firstDayToday.addingTimeInterval(86400)
+        let done = PastSession.logForgotten(routine: routine, start: firstDayToday, minutes: 30, now: later, context: context)
+        let plan = Planner.plan(for: routine, history: TrainingHistory(workouts: [done]), now: later)
+        let sets = try #require(plan.exercises.first?.sets)
+        #expect(sets.map(\.kind) == [.timed, .normal])
+        #expect(sets.first == .timed(seconds: 30, weight: 20))
+    }
+
+    private static let header = "Date,Workout Name,Exercise Name,Set Order,Weight,Reps"
+    private static let push = "\n2026-11-02 20:00:00,Push,Bench Press,1,100,6"
+
+    @Test(arguments: [false, true])
+    func strongPoundsAreIndependentOfDisplayUnit(blankColumn: Bool) async throws {
+        let container = try makeFreshContext().container
+        let csv = Self.header + (blankColumn ? ",Weight Unit" : "") + Self.push + (blankColumn ? "," : "")
+        for display in [MassUnit.kilograms, .pounds] {
+            try await WeightDisplay.$scope.withValue(WeightDisplay.Box(display)) {
+                let context = ModelContext(container)
+                let model = ImportModel(step: .file, library: { LibraryExercise.all(in: context) })
+                model.pick(fileNamed: "strong.csv", contents: csv)
+                #expect(!model.canReviewFile && model.file == nil)
+                model.chooseFileUnit(.pounds)
+                await model.fileTask?.value
+                model.bringRoutines = false
+                model.reviewFile()
+                let history = try #require(model.review?.plan.history)
+                let split = try ImportDuplicates.split(history, in: context)
+                #expect(split.new == (display == .kilograms ? 1 : 0))
+                let result = try #require(try model.save(context: context, programSink: PendingProgramSink(), asProgram: false,
+                                                         now: canvasToday, reviewedNewSessions: split.new))
+                #expect(result.workouts.count == split.new)
+                let reopened = ModelContext(container)
+                #expect(try count(Workout.self, reopened) == 1)
+                let kg = try #require(try reopened.fetch(FetchDescriptor<Workout>()).first?.sortedSets.first?.weight)
+                #expect(abs(kg - 45.359237) < 0.000001)
+            }
+        }
+    }
+
+    @Test func leavingFileStepIgnoresLateCSV() async throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: url) }
+        try (Self.header + Self.push).write(to: url, atomically: true, encoding: .utf8)
+        let model = ImportModel(step: .file, library: { [] })
+        model.pick(url)
+        let first = try #require(model.fileTask)
+        model.back()
+        await first.value
+        #expect(model.fileResult == nil && model.step == .origin)
+        model.go(.file)
+        model.pick(url)
+        await model.fileTask?.value
+        #expect(model.needsFileUnit)
+        model.chooseFileUnit(.pounds)
+        let second = try #require(model.fileTask)
+        model.fromApp = .hevy
+        await second.value
+        #expect(model.fromApp == .hevy && model.fileResult == nil)
+    }
+
+    @Test func emptyThenValidFileResetsChoicesOnlyOnPick() throws {
+        let context = try makeFreshContext()
+        let model = ImportModel(step: .file, library: { LibraryExercise.all(in: context) })
+        model.pick(fileNamed: "a.csv", contents: Self.header)
+        #expect(model.fileError != nil && !model.canReviewFile)
+        let csv = Self.header + ",Weight Unit" + Self.push + ",kg"
+        model.pick(fileNamed: "a.csv", contents: csv)
+        #expect(model.fileError == nil && model.canReviewFile && model.bringHistory && model.bringRoutines)
+        model.bringRoutines = false
+        model.reviewFile()
+        model.back()
+        #expect(!model.bringRoutines && model.bringHistory)
+        model.reviewFile()
+        _ = try model.save(context: context, programSink: PendingProgramSink(), asProgram: false, now: canvasToday)
+        let reopened = ModelContext(context.container)
+        #expect(try count(Workout.self, reopened) == 1)
+        #expect(try count(Routine.self, reopened) == 0)
+    }
+
+    @Test func closingAfterDetailedCreationOffersTheSavedExercise() throws {
+        let context = try makeFreshContext()
+        let model = ImportModel(step: .review, library: { LibraryExercise.all(in: context) })
+        model.review = try review("""
+        {"formato":"cenit-1","nombre":"Plan","dias":[{"nombre":"A","ejercicios":[{"nombre":"Zyxwv 987","series":3,"reps":6}]}]}
+        """, context: context)
+        let id = try #require(model.review?.days.first?.items.first?.id)
+        var form = ExerciseDraft()
+        form.name = "Zyxwv 987"
+        let created = form.insert(in: context)
+        try context.save()
+        model.review?.include(created.libraryValue, for: id)
+        let question = try #require(model.review?.days.first?.items.first)
+        #expect(question.needsDecision && question.suggestedKey == created.key)
+        model.review?.accept(id)
+        #expect(model.review?.newExerciseNames == [])
+        model.review?.create(id, name: " ZYXWV 987 ")
+        #expect(model.review?.resolution(forName: form.name) == .library(created.key))
+        _ = try model.save(context: context, programSink: PendingProgramSink(), asProgram: false, now: canvasToday)
+        let reopened = ModelContext(context.container)
+        #expect(try reopened.fetch(FetchDescriptor<Exercise>()).filter { ExerciseDraft.matches(form.name, exercise: $0) }.count == 1)
+        let item = try #require(try reopened.fetch(FetchDescriptor<Routine>()).first?.sortedItems.first)
+        #expect(item.exercise?.key == created.key)
+        #expect(item.specs.map(\.reps) == [6, 6, 6])
     }
 }

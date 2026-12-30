@@ -351,9 +351,7 @@ public struct DayColumns: View {
 
 // MARK: - Columnas por semana
 
-/// Las series de las últimas semanas: columnas en gris medio, la última semana completa en el color de la etiqueta con
-/// su valor, la semana en curso con contorno punteado y el promedio como raya punteada. Tocar una columna muestra su
-/// valor.
+/// En las pilas de rayas, la semana en curso muestra su valor. Tocar otra revela también el suyo.
 public struct WeekColumns: View {
     public enum State: Hashable, Sendable { case past, highlight, current }
 
@@ -388,9 +386,13 @@ public struct WeekColumns: View {
     static let radius: CGFloat = 4
     /// Lo que queda arriba para el valor de la columna resaltada.
     static let valueRoom: CGFloat = 18
-    /// Las rayitas de las semanas pasadas y de la en curso, más tenues que la resaltada.
+    /// Las rayitas de las semanas pasadas.
     static let pastTicks = 0.45
-    static let currentTicks = 0.7
+
+    /// La escala se aplica una sola vez, incluso a las semanas vacías.
+    public static func plotHeight(_ value: Double, scale: Double) -> CGFloat {
+        (height - valueRoom) * CGFloat(min(1, max(0, value / max(1, scale))))
+    }
 
     public init(weeks: [Week], average: Double?, axis: [Text] = [], previous: [Double]? = nil, ticks: Bool = false,
                 selection: Binding<Int?>) {
@@ -419,7 +421,7 @@ public struct WeekColumns: View {
                 }
                 if let average, average > 0 {
                     GeometryReader { proxy in
-                        let y = proxy.size.height - (proxy.size.height - Self.valueRoom) * CGFloat(min(1, average / scale))
+                        let y = proxy.size.height - Self.plotHeight(average, scale: scale)
                         Path { path in
                             path.move(to: CGPoint(x: 0, y: y))
                             path.addLine(to: CGPoint(x: proxy.size.width, y: y))
@@ -448,7 +450,7 @@ public struct WeekColumns: View {
 
     /// Una semana del periodo anterior: solo su contorno punteado, más angosto, detrás de la de ahora.
     private func ghost(_ value: Double) -> some View {
-        let height = max(2, (Self.height - Self.valueRoom) * CGFloat(min(1, value / scale)))
+        let height = Self.plotHeight(value, scale: scale)
         return RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
             .strokeBorder(CenitColor.Progress.strong.color, style: StrokeStyle(lineWidth: 1, dash: [2, 2]))
             .frame(height: height)
@@ -458,10 +460,10 @@ public struct WeekColumns: View {
     }
 
     private func column(_ week: Week) -> some View {
-        let height = max(2, (Self.height - Self.valueRoom) * CGFloat(min(1, week.value / scale)))
+        let height = Self.plotHeight(week.value, scale: scale)
         let shape = UnevenRoundedRectangle(topLeadingRadius: Self.radius, bottomLeadingRadius: CenitRadius.tick, bottomTrailingRadius: CenitRadius.tick,
                                            topTrailingRadius: Self.radius, style: .continuous)
-        let showsValue = week.state == .highlight || selection == week.id
+        let showsValue = (ticks ? week.state == .current : week.state == .highlight) || selection == week.id
         return VStack(spacing: CenitSpacing.inline) {
             if showsValue {
                 Text(verbatim: week.valueText)
@@ -472,22 +474,25 @@ public struct WeekColumns: View {
                     .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             }
             if ticks {
-                // Rayitas: lo resaltado o elegido en su color lleno; lo demás, más tenue; la semana en curso, a media luz.
-                let unit = TickStack.unit(for: scale)
-                let color = CenitColor.Topic.weekly.color
-                    .opacity(week.state == .highlight || selection == week.id ? 1 : week.state == .current ? Self.currentTicks : Self.pastTicks)
-                TickStack(count: Int((week.value / Double(unit)).rounded(.up)), top: Int((scale / Double(unit)).rounded(.up)),
-                          height: height, color: color)
-            } else {
-            Group {
-                switch week.state {
-                case .past: shape.fill(selection == week.id ? CenitColor.label : CenitColor.Chart.muted.color)
-                case .highlight: shape.fill(CenitColor.label)
-                case .current:
-                    shape.strokeBorder(CenitColor.secondaryLabel, style: StrokeStyle(lineWidth: CenitStroke.hairline, dash: [3, 3]))
+                // La unidad solo determina la textura. La pila llena exactamente su altura.
+                let count = Int((week.value / Double(TickStack.unit(for: scale))).rounded(.up))
+                VStack(spacing: TickStack.gap) {
+                    ForEach(0..<count, id: \.self) { _ in
+                        Capsule().fill(CenitColor.Topic.muscles.color)
+                    }
                 }
-            }
-            .frame(height: height)
+                .frame(height: height)
+                .opacity(showsValue ? 1 : Self.pastTicks)
+            } else {
+                Group {
+                    switch week.state {
+                    case .past: shape.fill(selection == week.id ? CenitColor.label : CenitColor.Chart.muted.color)
+                    case .highlight: shape.fill(CenitColor.label)
+                    case .current:
+                        shape.strokeBorder(CenitColor.secondaryLabel, style: StrokeStyle(lineWidth: CenitStroke.hairline, dash: [3, 3]))
+                    }
+                }
+                .frame(height: height)
             }
         }
         .frame(maxWidth: .infinity)

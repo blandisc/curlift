@@ -92,8 +92,9 @@ struct LibraryView: View {
             header(data)
         } content: {
             VStack(alignment: .leading, spacing: CenitSpacing.group) {
-                SegmentedCapsule(selection: $shelf, options: LibraryShelf.allCases.map { .init($0, title: $0.title) })
-                    .onChange(of: shelf) { query = "" }
+                SegmentedCapsule(selection: Binding(get: { shelf }, set: { value in
+                    if value != shelf { query = ""; shelf = value }
+                }), options: LibraryShelf.allCases.map { .init($0, title: $0.title) })
                 switch shelf {
                 case .programs:
                     LibraryPrograms(need: $need, query: query, activeID: activePrograms.first?.programID) { program = ProgramTarget(program: $0) }
@@ -428,7 +429,11 @@ private struct GroupList<Row: View>: View {
                 ExerciseFilterBar(filter: $filter, showsZone: false)
                 VStack(alignment: .leading, spacing: 0) {
                     if items.isEmpty {
-                        CenitEmptyState(systemImage: "magnifyingglass", title: Text("Nada con ese nombre"))
+                        if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !filter.isEmpty {
+                            CenitEmptyState(title: Text("Ningún ejercicio con esos filtros"), message: Text("Quita uno para ver más"))
+                        } else {
+                            CenitEmptyState(systemImage: "magnifyingglass", title: Text("Nada con ese nombre"))
+                        }
                         ClearLibraryFilters(filter: $filter)
                     } else {
                         if items.contains(where: \.isMine) {

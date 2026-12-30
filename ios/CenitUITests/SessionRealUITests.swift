@@ -401,11 +401,7 @@ final class SessionRealUITests: XCTestCase {
         for _ in 0..<6 where !you.isHittable { app.swipeDown() }
         XCTAssertTrue(you.waitForExistence(timeout: 5))
         you.tap()
-        let settings = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Ajustes'")).firstMatch
-        XCTAssertTrue(settings.waitForExistence(timeout: 5), "Tú no se abrió")
-        journey("29-tu-hoja")
-        scrollTo(settings, in: app)
-        settings.tap()
+        XCTAssertTrue(app.buttons["ajustes.cerrar"].firstMatch.waitForExistence(timeout: 5))
         journey("30-ajustes")
         app.swipeUp()
         journey("31-ajustes-abajo")
@@ -418,6 +414,7 @@ final class SessionRealUITests: XCTestCase {
             sleep(1)
         }
         XCTAssertFalse(grabber.exists, "La hoja de Tú no se cerró")
+        XCTAssertTrue(app.buttons["ajustes.cerrar"].firstMatch.waitForNonExistence(timeout: 5))
 
         // 9. Rápido abre una sesión; con ella abierta, empezar otra rutina pregunta.
         goTab("Entrenar", in: app)

@@ -203,7 +203,7 @@ struct SetWeightRuler: View {
                     .fixedSize()
                 Text(SessionText.rulerCaption(kind, assisted: assisted))
                     .cenitText(.meta).frame(maxWidth: .infinity)
-                    .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(CenitShrink.standard)
+                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 CapsuleButton(verbatim: MassText.number(kind.step, sign: true), role: .outline, size: .compact) { onNudge(1) }
                     .fixedSize()
             }
@@ -214,6 +214,7 @@ struct SetWeightRuler: View {
 
 /// La fila de reps, con el rango objetivo.
 struct SetRepsRow: View {
+    @State private var count = 5
     let reps: Int
     let range: ClosedRange<Int>?
     var target: Int?
@@ -221,13 +222,19 @@ struct SetRepsRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: CenitSpacing.item) {
-            RepsPicker(values: RepsPicker.values(around: reps), selected: reps, target: range) { onSet($0) }
+            RepsPicker(values: RepsPicker.values(around: reps, count: count), selected: reps, target: range) { onSet($0) }
+                .onGeometryChange(for: Int.self) { proxy in
+                    // Conserva el centro y deja al menos 44 pt por opción, además del espacio entre ellas.
+                    let gap = CenitSpacing.inline
+                    let slots = Int((proxy.size.width + gap) / (CenitButtonHeight.minTapTarget + gap)) // diseño: libre — capacidad de la fila de reps
+                    return max(1, min(9, slots.isMultiple(of: 2) ? slots - 1 : slots))
+                } action: { count = $0 }
                 .sensoryFeedback(.selection, trigger: reps)
             Group {
                 if let range {
-                    Text("Objetivo \(range.lowerBound) a \(range.upperBound) · los puntos marcan el rango")
+                    TrainingSummaryText(String(localized: "Objetivo \(range.lowerBound) a \(range.upperBound) · los puntos marcan el rango"))
                 } else if let target {
-                    Text("Objetivo \(target) reps")
+                    TrainingSummaryText(String(localized: "Objetivo \(target) reps"))
                 }
             }
             .cenitText(.meta)
@@ -249,17 +256,30 @@ struct SetKeypad: View {
     var body: some View {
         VStack(spacing: CenitSpacing.item) {
             NumberPad(onKey: onKey)
-            HStack(spacing: CenitSpacing.item) {
-                // El paso en la unidad que se muestra: "−2.5" / "+2.5" en kilos, "−5" / "+5" en libras, "−5 s" / "+5 s".
-                nudge(-1)
-                nudge(1)
-                if let onSameAsPrevious {
-                    CapsuleButton("Igual que la anterior", role: .outline, size: .compact, action: onSameAsPrevious)
-                        .layoutPriority(1)
+            if let onSameAsPrevious {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: CenitSpacing.item) {
+                        steps
+                        CapsuleButton("Igual que la anterior", role: .outline, size: .compact, action: onSameAsPrevious)
+                    }
+                    VStack(spacing: CenitSpacing.item) {
+                        steps
+                        Button("Igual que la anterior", action: onSameAsPrevious)
+                            .buttonStyle(.cenitCapsule(.outline, size: .compact, fullWidth: true, wraps: true))
+                    }
                 }
+            } else {
+                steps
             }
         }
         .padding(.top, CenitSpacing.item)
+    }
+
+    private var steps: some View {
+        HStack(spacing: CenitSpacing.item) {
+            nudge(-1)
+            nudge(1)
+        }
     }
 
     private func nudge(_ direction: Int) -> some View {

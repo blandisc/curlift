@@ -106,7 +106,7 @@ public struct CenitWeekStrip: View {
 
     public var body: some View {
         HStack(spacing: Self.gap) {
-            ForEach(days) { day in column(day) }
+            ForEach(days) { day in column(day).modifier(InsideReel()) }
         }
         .background(alignment: .leading) { band }
         .modifier(WeekSwipe(onSwipe: onSwipe))
@@ -294,4 +294,35 @@ extension CenitWeekStrip {
         .padding()
         .cenitScreenBackground()
         .onTapGesture { selected = (selected + 1) % 7 }
+}
+
+// MARK: - El carrete
+
+private let reelSpace = "cenit.week.reel"
+
+extension EnvironmentValues {
+    @Entry fileprivate var weekReelWidth: CGFloat?
+}
+
+public extension View {
+    /// El carrete de semanas que se ve. Los días que quedan fuera de su ancho ni se tocan ni se leen.
+    func cenitWeekReel(width: CGFloat) -> some View {
+        environment(\.weekReelWidth, width).coordinateSpace(.named(reelSpace))
+    }
+}
+
+private struct InsideReel: ViewModifier {
+    @Environment(\.weekReelWidth) private var width
+    @State private var isOutside = false
+
+    func body(content: Content) -> some View {
+        content
+            .allowsHitTesting(!isOutside)
+            .accessibilityHidden(isOutside)
+            .onGeometryChange(for: Bool.self) { [width] geometry in
+                guard let width else { return false }
+                let middle = geometry.frame(in: .named(reelSpace)).midX
+                return middle < 0 || middle > width
+            } action: { isOutside = $0 }
+    }
 }

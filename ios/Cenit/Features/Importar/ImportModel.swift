@@ -34,15 +34,35 @@ final class ImportModel {
     var fromApp: CSVApp = .strong {
         didSet {
             guard oldValue != fromApp else { return }
+            cancelFileRead()
+            pendingFile = nil
             file = nil
             fileError = nil
             expectedApp = nil
         }
     }
+    var focusEditor = false
     var pastedText = ""
+    private var reviewedText: String?
     var readState: ReadState = .idle
     var file: PickedFile?
     var fileError: PlanReadError?
+    private var pendingFile: (name: String, contents: String)?
+    private(set) var fileTask: Task<Void, Never>?
+    var needsFileUnit: Bool { pendingFile != nil }
+
+    enum FileResult: Equatable {
+        case needsUnit(String)
+        case picked(String)
+        case failed(PlanReadError)
+    }
+
+    var fileResult: FileResult? {
+        if let pendingFile { return .needsUnit(pendingFile.name) }
+        if let file { return .picked(file.name) }
+        return fileError.map(FileResult.failed)
+    }
+
     var bringHistory = true
     var bringRoutines = true
     var review: ImportReview?
@@ -76,6 +96,7 @@ final class ImportModel {
     // MARK: Navegar
 
     func go(_ step: Step) {
+        cancelFileRead()
         readingID = nil
         if isReading { readState = .idle }
         if step == .review { reviewSource = self.step == .review ? reviewSource : self.step }
@@ -84,6 +105,7 @@ final class ImportModel {
 
     /// "Atrás": de la revisión al paso de donde vino; de IA o archivo al origen.
     func back() {
+        cancelFileRead()
         readingID = nil
         if isReading { readState = .idle }
         switch step {
@@ -99,6 +121,15 @@ final class ImportModel {
 
     /// Lee lo pegado: primero el bloque cenit-1 y si no hay, texto libre con Foundation Models.
     func read(_ text: String) async {
+        if text == reviewedText, reviewSource == .ai, let previous = review {
+            if previous.exerciseCount == 0 {
+                review = ImportReview(plan: previous.plan, library: previous.library)
+            }
+            readState = .idle
+            pastedText = text
+            go(.review)
+            return
+        }
         let id = UUID()
         readingID = id
         pastedText = text
@@ -109,6 +140,7 @@ final class ImportModel {
         readingID = nil
         switch outcome {
         case .plan(let plan):
+            reviewedText = text
             readState = .idle
             review = ImportReview(plan: plan, library: library())
             go(.review)
@@ -121,19 +153,78 @@ final class ImportModel {
 
     // MARK: Desde otra app
 
-    func pick(fileNamed name: String, contents text: String) {
+    private func cancelFileRead() {
+        fileTask?.cancel()
+        fileTask = nil
+    }
+
+    func pick(_ url: URL) {
+        readFile {
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            let text = (try? String(contentsOf: url, encoding: .utf8)) ?? (try? String(contentsOf: url, encoding: .isoLatin1)) ?? ""
+            return (url.lastPathComponent, text)
+        }
+    }
+
+    func chooseFileUnit(_ unit: MassUnit?) {
+        guard let pendingFile else { return }
+        guard let unit else { self.pendingFile = nil; return }
+        readFile(unit: unit) { pendingFile }
+    }
+
+    /// SwiftData se consulta aquí. Leer el archivo y analizarlo, incluso al confirmar la unidad, va fuera de la pantalla.
+    private func readFile(unit: MassUnit? = nil, load: @escaping @Sendable () -> (String, String)) {
+        cancelFileRead()
+        let entries = library()
+        fileTask = Task {
+            let (name, text, result) = await Task.detached {
+                let (name, text) = load()
+                return (name, text, Self.parse(name, text, unit: unit, library: entries))
+            }.value
+            guard !Task.isCancelled else { return }
+            fileTask = nil
+            apply(result, name: name, contents: text)
+        }
+    }
+
+    /// Los ejemplos y las pruebas ya tienen el contenido en memoria.
+    func pick(fileNamed name: String, contents text: String, unit: MassUnit? = nil) {
+        cancelFileRead()
+        apply(Self.parse(name, text, unit: unit, library: library()), name: name, contents: text)
+    }
+
+    nonisolated private static func parse(_ name: String, _ text: String, unit: MassUnit?,
+                                          library: [LibraryExercise]) -> Result<PickedFile, PlanReadError> {
         do {
-            // Strong no siempre dice la unidad: sin columna, es la que la persona usa en Cénit.
-            let plan = try CSVImport.read(text, unitIsPounds: WeightDisplay.unit == .pounds, library: library())
-            guard let summary = CSVImport.summary(of: plan) else { throw PlanReadError.unknownCSV }
-            let expected = fromApp
-            fromApp = summary.app
-            expectedApp = expected == summary.app ? nil : expected
-            file = PickedFile(name: name, plan: plan, summary: summary)
-            fileError = nil
+            let plan = try CSVImport.read(text, unitIsPounds: unit.map { $0 == .pounds }, library: library)
+            guard let summary = CSVImport.summary(of: plan) else { return .failure(.unknownCSV) }
+            guard !plan.history.isEmpty || !plan.routines.isEmpty else { return .failure(.emptyCSV) }
+            return .success(PickedFile(name: name, plan: plan, summary: summary))
         } catch {
-            file = nil
-            fileError = (error as? PlanReadError) ?? .unknownCSV
+            return .failure(error)
+        }
+    }
+
+    private func apply(_ result: Result<PickedFile, PlanReadError>, name: String, contents text: String) {
+        pendingFile = nil
+        file = nil
+        fileError = nil
+        expectedApp = nil
+        bringHistory = false
+        bringRoutines = false
+        switch result {
+        case .success(let picked):
+            let expected = fromApp
+            fromApp = picked.summary.app
+            expectedApp = expected == fromApp ? nil : expected
+            bringHistory = !picked.plan.history.isEmpty
+            bringRoutines = !picked.plan.routines.isEmpty
+            file = picked
+        case .failure(.missingWeightUnit):
+            pendingFile = (name, text)
+        case .failure(let error):
+            fileError = error
         }
     }
 
@@ -148,15 +239,22 @@ final class ImportModel {
         var plan = file.plan
         if !bringRoutines { plan.routines = [] }
         if !bringHistory { plan.history = [] }
-        review = ImportReview(plan: plan, library: library())
+        if reviewSource == .file, review?.plan.routines == plan.routines, (review?.exerciseCount ?? 0) > 0 {
+            review?.updateHistory(plan.history)
+        } else {
+            reviewedText = nil
+            review = ImportReview(plan: plan, library: library())
+        }
         go(.review)
     }
 
     // MARK: Guardar
 
-    func save(context: ModelContext, programSink: any ProgramSink, asProgram: Bool, now: Date, reviewedNewSessions: Int? = nil) throws -> ImportSaveResult? {
+    func save(context: ModelContext, programSink: any ProgramSink, asProgram: Bool, now: Date, reviewedNewSessions: Int? = nil,
+              replacingRunID: String? = nil) throws -> ImportSaveResult? {
         guard let review, review.canSave else { return nil }
-        let options = ImportSaveOptions(routines: !review.days.isEmpty, history: !review.plan.history.isEmpty, program: asProgram, reviewedNewSessions: reviewedNewSessions)
+        let options = ImportSaveOptions(routines: !review.days.isEmpty, history: !review.plan.history.isEmpty, program: asProgram,
+                                        reviewedNewSessions: reviewedNewSessions, replacingRunID: replacingRunID)
         return try ImportSaver(context: context, programSink: programSink, now: now).save(review, options: options)
     }
 }

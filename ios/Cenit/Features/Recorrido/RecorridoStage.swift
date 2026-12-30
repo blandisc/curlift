@@ -429,6 +429,7 @@ struct RecorridoStage: View {
                              reps: session.draftReps, note: firstNote(weightless: weightless, reserve: spec.targetRPE.map { Int(Self.allOut - $0) }), strongNote: true,
                              onWeight: { step in count { nudge(session, step) } }, onReps: { step in count { session.stepReps(by: step) } },
                              onHow: { sheet = .how(exercise.exerciseID) })
+                .disabled(logged)
         }
     }
 
@@ -692,11 +693,14 @@ struct RecorridoStage: View {
         if let session {
             if logged {
                 CapsuleButton(fullWidth: true, action: {}) { Label { Text("Anotada") } icon: { Image(systemName: "checkmark") } }
+                    .allowsHitTesting(false)
+                    .accessibilityRemoveTraits(.isButton)
             } else if session.needsWeight {
                 CapsuleButton("Elige el peso", fullWidth: true, action: {}).disabled(true).accessibilityIdentifier("recorrido.eligePeso")
             } else {
                 let weightless = session.currentExercise.flatMap { session.info(for: $0) }?.isBodyweight == true
                 CapsuleButton(verbatim: done(weightless ? nil : MassText.string(session.draftWeight), session.draftReps), fullWidth: true) {
+                    guard !logged else { return }
                     logged = true
                     onFirstSet()
                 }

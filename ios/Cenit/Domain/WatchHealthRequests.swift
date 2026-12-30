@@ -115,3 +115,137 @@ final class WatchHealthRequests {
         }
     }
 }
+
+/// El archivo se publica antes de borrar en SwiftData. Un cierre entre ambos pasos deja la fila
+/// original en disco, y en ese caso jamás se ejecuta el borrado de Salud.
+@MainActor @Observable
+final class HealthDeletionQueue {
+    static let shared = HealthDeletionQueue(file: URL.applicationSupportDirectory.appendingPathComponent("cenit-health-deletes.json"))
+
+    struct Item: Codable {
+        let session: PersistentIdentifier
+        let id: UUID
+        let start: Date
+        let end: Date
+    }
+
+    private let file: URL?
+    private var items: [Item] = []
+    private var running: Set<UUID> = []
+    private(set) var failed = false
+    private var unreadable = false
+
+    init(file: URL?) {
+        self.file = file
+        load()
+    }
+
+    /// Si el archivo está protegido o no se pudo leer, nunca sobrescribirlo con una cola vacía.
+    private func load() {
+        guard let file else { return }
+        do {
+            items = try JSONDecoder().decode([Item].self, from: Data(contentsOf: file))
+            unreadable = false
+        } catch CocoaError.fileReadNoSuchFile {
+            unreadable = false
+        } catch {
+            unreadable = true
+            failed = true
+            SaveProblems.current.report(error, target: nil, origin: #fileID)
+        }
+    }
+
+    /// Ni un fallo al leer ni una referencia de otra sesión permiten borrar en Salud.
+    static func isExclusive(_ id: UUID, to workout: Workout?, in context: ModelContext) -> Bool {
+        guard let references = try? references(to: id, in: context) else { return false }
+        guard let workout else { return references.isEmpty }
+        return references == [workout.persistentModelID]
+    }
+
+    private static func references(to id: UUID, in context: ModelContext) throws -> [PersistentIdentifier] {
+        // No traer las fotos de meses de sesiones. Comparar como UUID admite también las letras en minúsculas.
+        var linked = FetchDescriptor<Workout>(predicate: #Predicate { $0.healthWorkoutID != nil })
+        linked.propertiesToFetch = [\.healthWorkoutID]
+        return try context.fetch(linked).compactMap {
+            $0.healthWorkoutID.flatMap(UUID.init(uuidString:)) == id ? $0.persistentModelID : nil
+        }
+    }
+
+    func enqueue(_ item: Item) -> Bool {
+        if unreadable { load() }
+        guard !unreadable, !items.contains(where: { $0.id == item.id }) else { return false }
+        return persist(items + [item])
+    }
+
+    func cancel(_ id: UUID) {
+        _ = persist(items.filter { $0.id != id })
+    }
+
+    private func persist(_ next: [Item]) -> Bool {
+        do {
+            if let file {
+                try JSONEncoder().encode(next).write(to: file, options: [.atomic, .completeFileProtection])
+            }
+            items = next
+            if items.isEmpty { failed = false }
+            return true
+        } catch {
+            SaveProblems.current.report(error, target: nil, origin: #fileID)
+            return false
+        }
+    }
+
+    /// Un almacén restaurado o de demostración no puede autorizar una operación del anterior.
+    private func sameStore(_ item: Item, in context: ModelContext) -> Bool {
+        guard let store = item.session.storeIdentifier else { return false }
+        if #available(iOS 27, macOS 27, *) {
+            return context.container.configurationName(forStoreIdentifier: store) != nil
+        }
+        // En iOS 26 el catálogo y las sesiones comparten el único almacén.
+        var exercises = FetchDescriptor<Exercise>()
+        exercises.fetchLimit = 1
+        return (try? context.fetchIdentifiers(exercises).first?.storeIdentifier) == store
+    }
+
+    func retry(in context: ModelContext, health: any HealthSource, watch: (any WatchHealthChannel)? = WatchLink.shared,
+               requests: WatchHealthRequests = .shared) async {
+        if unreadable { load() }
+        for item in items {
+            let id = item.id
+            guard items.contains(where: { $0.id == id }), sameStore(item, in: context), running.insert(id).inserted else { continue }
+            defer { running.remove(id) }
+            let range = HealthWorkoutRange(start: item.start, end: item.end, activeDuration: item.end.timeIntervalSince(item.start))
+            let owner = await health.owner(of: id, range: range)
+            guard safe(item, in: context) else { continue }
+            switch owner {
+            case .cenit(id):
+                if await health.removeWorkout(id, range: range) { cancel(id) }
+                else { failed = true }
+            case .cenitWatch(let info) where info.id == id:
+                guard let watch, watch.canAskWatch else { failed = true; continue }
+                // La cola del reloj conserva el pendiente y el aviso hasta que llega la respuesta.
+                if !requests.pending.contains(where: { $0.request.workoutUUID == id && $0.request.action == .delete }) {
+                    requests.ask(WatchHealthRequest(workoutUUID: id, start: info.start, end: info.end, action: .delete), via: watch)
+                }
+                cancel(id)
+            default:
+                failed = true
+            }
+        }
+    }
+
+    private func safe(_ item: Item, in context: ModelContext) -> Bool {
+        let fresh = ModelContext(context.container)
+        let session = item.session
+        let original = FetchDescriptor<Workout>(predicate: #Predicate { $0.persistentModelID == session })
+        guard let count = try? fresh.fetchCount(original),
+              let saved = try? Self.references(to: item.id, in: fresh),
+              let current = try? Self.references(to: item.id, in: context) else { failed = true; return false }
+        guard count == 0, saved.isEmpty, current.isEmpty else {
+            // Quedó la sesión original o se volvió a ligar el entrenamiento. La autorización caducó.
+            cancel(item.id)
+            return false
+        }
+        return true
+    }
+}

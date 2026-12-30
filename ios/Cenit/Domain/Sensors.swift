@@ -99,8 +99,14 @@ struct HealthWorkoutRange: Hashable, Sendable {
     /// El peso del perfil (Tú), por si Salud no tiene peso: sirve para estimar las calorías.
     var bodyMassKilograms: Double?
 
+    /// Al leer la sesión ya ligada, el intervalo por sí solo no elige otra actividad.
+    var linkedID: UUID?
     /// La identidad del entrenamiento en Salud (`HKMetadataKeySyncIdentifier`): volver a guardarlo lo reemplaza.
-    var syncIdentifier: String { "cenit.workout.\(Int((start.timeIntervalSince1970 * 1000).rounded()))" }
+    var manualID: UUID?
+    var syncIdentifier: String {
+        if let manualID { return "cenit.workout.\(manualID.uuidString)" }
+        return "cenit.workout.\(Int((start.timeIntervalSince1970 * 1000).rounded()))"
+    }
 
     /// Las pausas para Salud: las que se conocen y, si el tiempo activo dice que hubo más, el resto en una pausa al final
     /// (así la duración de Salud es la de la sesión, sin pausas).

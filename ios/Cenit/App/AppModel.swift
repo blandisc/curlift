@@ -5,6 +5,7 @@ import CenitDesign
 import CenitImport
 import CenitActivity
 import CenitConnect
+import CenitMotion
 
 /// Las dos pestañas del dock: Entrenar (la principal: el escenario de hoy, Cómo vas y tus rutinas) y Biblioteca. Progreso
 /// ya no es pestaña (opción B, "hoy primero, progreso a un toque"): Tu progreso se empuja dentro de Entrenar desde Cómo vas.
@@ -344,15 +345,13 @@ final class AppModel {
         }
     }
 
-    /// "Borrar todos mis datos": primero se cierra la sesión abierta (sin guardar), su Live Activity, el aviso del descanso
-    /// y lo que estaba pendiente de preguntar; después se borra todo y la app vuelve a la bienvenida.
-    func eraseAllData(context: ModelContext, defaults: UserDefaults = .standard) throws {
-        if let session {
-            session.discard()
-            close()
-        }
+    /// La sesión y sus avisos siguen vivos hasta confirmar el borrado completo.
+    func eraseAllData(context: ModelContext, defaults: UserDefaults = .standard, recordings: MotionRecordingArchive) throws {
+        let finishSession = session?.afterDataReset()
+        try DataReset.eraseAll(in: context, defaults: defaults, recordings: recordings)
+        finishSession?()
+        close()
         endEverythingLive()
-        try DataReset.eraseAll(in: context, defaults: defaults)
         RecorridoModel.forget(defaults)
         walkthroughHandoff = nil
         landing = nil

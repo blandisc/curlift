@@ -188,12 +188,23 @@ struct HealthRecoveryTests {
         let adding = Task { await model.add() }
         while !model.isWorking { await Task.yield() }
         #expect(store.drafts.isEmpty && model.isReading)
+        #expect(model.operation == .add)
+        model.toggle(model.missing[0])
+        #expect(model.selected.count == 1)
         await model.add()
         store.waits = false
         await reading.value
         await adding.value
         #expect(!model.isWorking && !model.isReading)
         #expect(store.drafts.count == 1 && workouts[0].healthWorkoutID == nil && model.result?.added == 1)
+
+        store.waits = true
+        let undoing = Task { await model.undo() }
+        for _ in 0..<200 where !store.isWaiting { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(model.operation == .undo)
+        store.waits = false
+        await undoing.value
+        #expect(model.operation == nil && model.recovered == 0)
     }
 
     @Test("Los que Cénit ya tenía en Salud se anotan y no se quedan en la lista")

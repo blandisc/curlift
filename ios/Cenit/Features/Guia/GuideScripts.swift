@@ -120,7 +120,7 @@ extension GuideScript {
     @MainActor
     private static func tricks(_ topic: String) -> GuideScript? {
         switch topic {
-        case "teclado": .init(.empuje, GuideSession(), [.init(800, .hold("teclado"), step: 0), .init(500, "tec:3", step: 1), .init(200, "tec:6"), .init(500, "tecok")])
+        case "teclado": .init(.empuje, GuideSession(), [.init(800, .hold("teclado"), step: 0), .init(500, GuideText.pounds ? "tec:8" : "tec:3", step: 1), .init(200, GuideText.pounds ? "tec:0" : "tec:6"), .init(500, "tecok")])
         case "deslizar": .init(.empuje, GuideSession(), [.init(800, .drag("reps", 0, -74), step: 0), .init(500, .drag("reps", 0, 98))])
         case "dobletoque": .init(.empuje, GuideWatch(side: .doubleTap), [.init(900, "pellizco", step: 0), .init(2200, "pellizco", step: 1)])
         case "siri": .init(.tiron, GuideOutside(face: .siri), [.init(800, "di:1", step: 0), .init(1500, "di:2", step: 1)])
@@ -128,7 +128,7 @@ extension GuideScript {
         case "arrastradia": .init(.empuje, GuideToday(), [.init(800, .hold("alza:2"), step: 0), .init(700, "dia:4", step: 1)])
         case "superserie": .init(.empuje, GuideSession(), [.init(700, "hoja:menu", step: 0), .init(800, "super"), .init(800, "hecha", step: 1), .init(900, "hecha")])
         case "banca": .init(.empuje, GuideSession(isBench: true), [.init(1100, "hecha", step: 0), .init(2000, "saltar")])
-        case "discos": .init(.empuje, GuideSession(exercise: .bench, weight: 80, reps: 8, hasBarbell: true),
+        case "discos": .init(.empuje, GuideSession(exercise: .bench, weight: GuideText.load(80), reps: 8, hasBarbell: true),
                              [.init(1000, step: 0), .init(600, "kg:1", step: 1), .init(500, "kg:1"), .init(500, "kg:1")])
         case "calentar": .init(.empuje, GuideSettings(face: .warmup), [.init(900, "on", step: 0), .init(1500, step: 1)])
         case "repetir": .init(.empuje, GuideHistory(sheet: .session), [.init(900, "abre:menu", step: 0), .init(900, "repite", step: 1)])

@@ -2,8 +2,6 @@ import SwiftUI
 import CenitCore
 import CenitDesign
 
-// El control de la parte elegida («Señálalo»): una tarjeta debajo de tu próxima serie.
-
 /// Lo que suena, vibra o llega al terminar el descanso.
 struct RestEndAlerts: Hashable {
     var sound: Bool
@@ -13,7 +11,7 @@ struct RestEndAlerts: Hashable {
     /// Con Manual no hay fin: nada avisa.
     var isManual: Bool
 
-    var arrivesLocked: Bool { locked && permission != .denied && permission != .notAsked }
+    var arrivesLocked: Bool { locked && permission == .allowed && !isManual }
 
     /// «Suena y vibra», «Avisa bloqueado», «No te avisa».
     var short: String {
@@ -27,18 +25,10 @@ struct RestEndAlerts: Hashable {
         }
     }
 
-    /// Lo mismo, completo.
-    var summary: String {
-        switch (sound, vibration, arrivesLocked) {
-        case (true, true, true): String(localized: "Suena y vibra, también con el iPhone bloqueado o en otra app.")
-        case (true, false, true): String(localized: "Suena, también con el iPhone bloqueado o en otra app.")
-        case (false, true, true): String(localized: "Vibra, también con el iPhone bloqueado o en otra app.")
-        case (true, true, false): String(localized: "Suena y vibra con Curlift abierto.")
-        case (true, false, false): String(localized: "Suena con Curlift abierto.")
-        case (false, true, false): String(localized: "Vibra con Curlift abierto.")
-        case (false, false, true): String(localized: "Solo te llega un aviso con el iPhone bloqueado o en otra app.")
-        case (false, false, false): String(localized: "Nada te avisa al terminar.")
-        }
+    /// La cabecera dice qué suena o vibra, y su pastilla, si también bloqueado. Solo se explica cuando es lo único que llega.
+    var summary: String? {
+        guard arrivesLocked, !sound, !vibration else { return nil }
+        return String(localized: "Solo te llega un aviso con el iPhone bloqueado o en otra app.")
     }
 
     /// Lo que pide permiso: quiere avisar con el iPhone bloqueado y iOS todavía no deja.
@@ -63,45 +53,6 @@ enum RestHelp {
             return String(localized: "Cuenta hacia arriba. Tú decides cuándo seguir.")
         }
     }
-}
-
-/// La tarjeta del control. Lo de adentro cambia con la parte; la tarjeta es una sola y se ajusta a lo que trae.
-struct SettingsControlCard<Content: View>: View {
-    let part: SettingsPart
-    @ViewBuilder let content: Content
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: CenitSpacing.cardGap) { content }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .cenitSwap(part, reduceMotion: reduceMotion)
-            .padding(CenitSpacing.cardPadding)
-            .frame(maxWidth: .infinity, alignment: .topLeading)
-            .clipShape(RoundedRectangle(cornerRadius: CenitRadius.card, style: .continuous))
-            .cenitRaisedCard()
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("ajustes.control")
-    }
-}
-
-/// El título de un control, con su botón a la derecha.
-struct SettingsControlTitle<Trailing: View>: View {
-    let title: Text
-    @ViewBuilder let trailing: Trailing
-
-    var body: some View {
-        CenitAdaptiveRow(spacing: CenitSpacing.item, stackedSpacing: CenitSpacing.item) {
-            title.cenitFont(.rowTitle).frame(maxWidth: .infinity, alignment: .leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-            trailing
-        }
-        .frame(minHeight: CenitButtonHeight.filter)
-    }
-}
-
-extension SettingsControlTitle where Trailing == EmptyView {
-    init(_ title: Text) { self.init(title: title) { EmptyView() } }
 }
 
 extension View {
@@ -134,13 +85,6 @@ struct RestControl: View {
     @State private var fixedSeconds = 120
 
     var body: some View {
-        SettingsControlTitle(title: Text("Descanso")) {
-            // Sin movimiento no hay nada que repetir: el dibujo ya lo dice todo quieto.
-            if !reduceMotion {
-                RoundIconButton(Text("Ver el ejemplo acelerado"), systemImage: "arrow.clockwise", size: .inRow) { example.play() }
-            }
-        }
-        detail.cenitSwap(example.mode, reduceMotion: reduceMotion)
         ReadableOptions(selection: Binding(get: { example.mode }, set: { pick($0) }), options: [
             .init(.automatic, title: Text(LocalizedStringResource("Automático (opción)", defaultValue: "Auto",
                                                                   comment: "Ajustes: una de cuatro opciones en un renglón; que sea corta"))),
@@ -158,6 +102,11 @@ struct RestControl: View {
         .cenitSwap(example.mode, reduceMotion: reduceMotion)
         .onAppear { remember() }
         .onChange(of: example.setting) { remember() }
+        detail.cenitSwap(example.mode, reduceMotion: reduceMotion)
+        if !reduceMotion {
+            Button("Ver el ejemplo acelerado") { example.play() }
+                .buttonStyle(.cenitCapsule(.secondary, size: .compact, wraps: true))
+        }
     }
 
     private func remember() { if case .fixed(let seconds) = example.setting { fixedSeconds = seconds } }
@@ -201,7 +150,7 @@ private struct RestChoices: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: CenitSpacing.item))
+        let layout = typeSize >= .xxxLarge ? AnyLayout(VStackLayout(spacing: CenitSpacing.item))
             : AnyLayout(EqualRow(spacing: CenitSpacing.item))
         layout {
             ForEach(RestSample.choices, id: \.self) { choice in
@@ -227,7 +176,7 @@ private struct RestChoices: View {
         }
     }
 
-    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: SettingsNextSetCard.zoneRadius, style: .continuous) }
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: CenitRadius.row, style: .continuous) }
 }
 
 /// Lo que tiene que pasar en «Por pulso»: las dos cosas, y se ve cuál falta.
@@ -282,37 +231,42 @@ struct AlertControl: View {
     let allow: () -> Void
     let test: () -> Void
 
+
+    private var testButton: some View {
+        Button("Probar", action: test)
+            .buttonStyle(.cenitCapsule(.secondary, size: .compact, wraps: true))
+            .accessibilityIdentifier("ajustes.alert.probar")
+            .disabled(!sound && !vibration && !alerts.arrivesLocked)
+            .accessibilityHint(Text("Termina el descanso del ejemplo con tus avisos"))
+    }
+
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         if alerts.isManual {
-            SettingsControlTitle(Text("Al terminar", comment: "Ajustes: qué te avisa al terminar el descanso"))
             Text("Tu descanso es Manual: cuenta hacia arriba y no te avisa.").cenitText(.supporting)
                 .fixedSize(horizontal: false, vertical: true)
         } else {
-            SettingsControlTitle(title: Text("Al terminar", comment: "Ajustes: qué te avisa al terminar el descanso")) {
-                Button("Probar", action: test)
-                    .buttonStyle(.cenitCapsule(.secondary, size: .filter))
-                    .disabled(!sound && !vibration && !alerts.arrivesLocked)
-                    .accessibilityHint(Text("Termina el descanso del ejemplo con tus avisos"))
-            }
+            testButton
             if alerts.needsPermission {
                 PermissionNote(text: alerts.permission == .denied ? Text("Tu iPhone no deja que Curlift te avise.")
                                    : Text("Con el iPhone bloqueado, falta tu permiso para avisarte."), allow: allow)
             }
-            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: CenitSpacing.item))
+            let layout = typeSize >= .xxxLarge ? AnyLayout(VStackLayout(spacing: CenitSpacing.item))
                 : AnyLayout(EqualRow(spacing: CenitSpacing.item))
             layout {
                 Toggle(isOn: $sound) { PillLabel(title: Text("Sonido"), systemImage: "speaker.wave.2", rung: rung.sound) }
                 Toggle(isOn: $vibration) { PillLabel(title: Text("Vibración"), systemImage: "iphone.radiowaves.left.and.right", rung: rung.vibration) }
-                Toggle(isOn: $locked) { PillLabel(title: Text("Bloqueado"), systemImage: "lock.iphone", rung: rung.locked) }
-                    .toggleStyle(PillToggleStyle(isWaiting: alerts.needsPermission))
+                Toggle(isOn: $locked) { PillLabel(title: Text("Con el iPhone bloqueado"), systemImage: "lock.iphone", rung: rung.locked) }
+                    .toggleStyle(PillToggleStyle(isWaiting: !alerts.arrivesLocked))
                     .accessibilityLabel(Text("Aviso con el iPhone bloqueado"))
             }
             .toggleStyle(PillToggleStyle())
-            Text(alerts.summary).cenitText(.supporting).fixedSize(horizontal: false, vertical: true)
-                .cenitSwap(alerts, reduceMotion: reduceMotion)
+            if let summary = alerts.summary {
+                Text(summary).cenitText(.supporting).fixedSize(horizontal: false, vertical: true)
+                    .cenitSwap(summary, reduceMotion: reduceMotion)
+            }
         }
     }
 }
@@ -324,7 +278,7 @@ struct PillToggleStyle: ToggleStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
-        let shape = RoundedRectangle(cornerRadius: SettingsNextSetCard.zoneRadius, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: CenitRadius.row, style: .continuous)
         let isLit = configuration.isOn && !isWaiting
         Button {
             withAnimation(CenitMotion.animation(CenitMotion.tick, reduceMotion: reduceMotion)) { configuration.isOn.toggle() }
@@ -374,22 +328,27 @@ struct PermissionNote: View {
         }
         .padding(CenitSpacing.group)
         .background(CenitColor.caution.opacity(CenitAlpha.tint),
-                    in: RoundedRectangle(cornerRadius: SettingsNextSetCard.zoneRadius, style: .continuous))
+                    in: RoundedRectangle(cornerRadius: CenitRadius.row, style: .continuous))
     }
 }
 
 /// El botón de lo que falta atender: ámbar lleno.
 struct AttentionButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .cenitFont(.chip)
+        configuration.label.attentionLabel()
+            .opacity(configuration.isPressed ? CenitAlpha.pressed : 1)
+    }
+}
+
+extension View {
+    func attentionLabel() -> some View {
+        cenitFont(.chip)
             .foregroundStyle(CenitColor.Progress.onAdvance.color)
             .padding(.horizontal, CenitSpacing.controlPadding)
             .padding(.vertical, CenitSpacing.inline)
             .frame(minHeight: CenitButtonHeight.filter)
             .background(CenitColor.caution, in: Capsule())
             .cenitTouchTarget(height: CenitButtonHeight.filter)
-            .opacity(configuration.isPressed ? CenitAlpha.pressed : 1)
     }
 }
 
@@ -459,38 +418,5 @@ struct RestAlertSample: View {
         })
         .accessibilityElement(children: .combine)
         .accessibilityAction(.escape, close)
-    }
-}
-
-// MARK: - Los de un interruptor y las unidades
-
-/// Un interruptor con lo que pasa ahora escrito al lado.
-struct SwitchControl: View {
-    let title: Text
-    let detail: Text
-    @Binding var isOn: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: CenitSpacing.inline) {
-            MonoToggle(title.fontWeight(.semibold), isOn: $isOn)
-                .frame(minHeight: CenitButtonHeight.minTapTarget)
-            detail.cenitText(.supporting)
-                .fixedSize(horizontal: false, vertical: true)
-                .cenitSwap(isOn, reduceMotion: reduceMotion)
-        }
-    }
-}
-
-struct UnitsControl: View {
-    @Binding var unit: MassUnit
-
-    var body: some View {
-        SettingsControlTitle(Text("Unidades"))
-        SegmentedCapsule(selection: $unit, options: [.init(MassUnit.kilograms, title: Text("Kilos")), .init(MassUnit.pounds, title: Text("Libras"))])
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-            .accessibilityLabel(Text("Unidades"))
-        Text("10 kg equivalen a unas 22 lb. Cambia cómo ves los pesos. Tu historial y el equipo de tu gimnasio se conservan.")
-            .cenitText(.supporting).fixedSize(horizontal: false, vertical: true)
     }
 }

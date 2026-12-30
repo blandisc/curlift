@@ -93,11 +93,36 @@ struct ConnectorSettingsTests {
         try settings.saveKey("sk-abcdef1234567890")
         try settings.setAllowed(.history, true)
         settings.useForInsights = true
-        settings.disconnect()
+        #expect(settings.disconnect())
         #expect(settings.status == .off)
         #expect(secrets.accounts.isEmpty)
         #expect(settings.ledger.allowed(for: "deepseek").isEmpty)
         #expect(!settings.useForInsights)
+    }
+
+    @Test("Si falla el borrado, revoca los permisos y permite reintentar con el mismo proveedor")
+    func retryDisconnect() throws {
+        let secrets = InMemorySecretStore()
+        let storage = InMemoryConnectorConfigStorage()
+        let settings = makeSettings(FakeProviderServer(), secrets: secrets, storage: storage)
+        settings.select(.deepseek)
+        try settings.saveKey("ejemplo")
+        try settings.setAllowed(.history, true)
+        settings.allowHealth()
+        settings.useForInsights = true
+        secrets.failAll(with: .keychain(-1))
+        #expect(!settings.disconnect())
+        #expect(settings.keychainError == .keychain(-1))
+        #expect(settings.ledger.allowed(for: "deepseek").isEmpty)
+        #expect(storage.load()?.selected == .deepseek)
+        #expect(storage.load()?.useForInsights == false)
+        secrets.failAll(with: nil)
+        #expect(settings.hasKey())
+        #expect(settings.status == .needsConsent)
+        #expect(settings.disconnect())
+        #expect(settings.keychainError == nil)
+        #expect(secrets.accounts.isEmpty)
+        #expect(settings.status == .off)
     }
 
     @Test("Otro: URL y modelo propios; solo HTTPS; su clave y permisos aparte")

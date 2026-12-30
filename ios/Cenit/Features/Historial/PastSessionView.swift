@@ -22,6 +22,8 @@ struct PastSessionView: View {
     @State private var sheet: PastSessionSheet?
     /// Lo que se hace al cerrar el menú (las hojas no se apilan: primero se cierra una y luego se abre la otra).
     @State private var pending: PastSessionAction?
+    private enum DeleteRequest { case session, lastSet, blank }
+    @State private var request: DeleteRequest?
     @State private var confirmingDelete = false
     @State private var confirmingEmpty = false
     /// Se cerró Editar y la sesión sigue sin series (una registrada vacía a la que no se le agregó nada).
@@ -37,12 +39,17 @@ struct PastSessionView: View {
     @State private var modelInsight: InsightText?
 
     var body: some View {
+        if workout.modelContext != nil, !workout.isDeleted { content }
+    }
+
+    private var content: some View {
         let summary = displayedSummary
+        let range = PastSession.healthRange(of: workout)
         let bodyweight = PastSession.bodyweightIDs(of: workout)
         let pairs = PastSession.pairIDs(of: workout)
         let origins = PastSession.watchOrigins(of: workout)
         let insightInput = WorkoutInsightInput(summary: summary, previous: PastSession.previous(of: workout, all: workouts))
-        FinView(summary: summary, routineKey: workout.routineKey, mode: .past, effort: workout.effort,
+        return FinView(summary: summary, routineKey: workout.routineKey, mode: .past, effort: workout.effort,
                 trace: report?.trace ?? [], zones: report?.zones,
                 bodyweightIDs: bodyweight, pairIDs: pairs,
                 watchSlots: PastSession.watchSlots(origins),
@@ -85,19 +92,41 @@ struct PastSessionView: View {
                           confirm: Text(PastSession.deleteConfirm(removal)), cancel: Text("Conservar la sesión"), onConfirm: delete)
             // Una sesión sin series contaría como día entrenado.
             .cenitConfirm(isPresented: $confirmingEmpty, title: Text("Era la última serie"),
-                          message: Text("¿Borrar también la sesión? Si la dejas, queda en tu historial sin series."),
-                          confirm: Text("Borrar la sesión"), cancel: Text("Dejarla vacía"), onConfirm: delete)
+                          message: emptyMessage(Text("¿Borrar también la sesión? Si la dejas, queda en tu historial sin series.")),
+                          confirm: Text(PastSession.deleteConfirm(removal)), cancel: Text("Dejarla vacía"), onConfirm: delete)
             .cenitConfirm(isPresented: $confirmingBlank, title: Text("La sesión está vacía"),
-                          message: Text("¿Borrarla? Si la dejas, cuenta como un día entrenado sin series."),
-                          confirm: Text("Borrar la sesión"), cancel: Text("Dejarla vacía"), onConfirm: delete)
+                          message: emptyMessage(Text("¿Borrarla? Si la dejas, cuenta como un día entrenado sin series.")),
+                          confirm: Text(PastSession.deleteConfirm(removal)), cancel: Text("Dejarla vacía"), onConfirm: delete)
             .onAppear(perform: openDemo)
             .onChange(of: sheet) { _, shown in if shown == .edit { editWasOpen = true } }
-            .task(id: workout.startedAt) { report = await PastSession.healthReport(of: workout) }
-            .task(id: workout.startedAt) { removal = await PastSession.removalPlan(of: workout) }
+            .task(id: range) {
+                report = nil
+                let result = await HealthServices.health.report(for: range)
+                if !Task.isCancelled { report = result }
+            }
+            .task(id: request) {
+                guard let request else { return }
+                let plan = await PastSession.removalPlan(of: workout)
+                guard !Task.isCancelled else { return }
+                self.request = nil
+                guard sheet == nil else { return }
+                removal = plan
+                switch request {
+                case .session: confirmingDelete = true
+                case .lastSet: confirmingEmpty = true
+                case .blank: confirmingBlank = true
+                }
+            }
             .task(id: insightInput) {
                 modelInsight = nil
-                modelInsight = await InsightServices.current.workoutSummary(insightInput)
+                let result = await InsightServices.current.workoutSummary(insightInput)
+                if !Task.isCancelled { modelInsight = result }
             }
+    }
+
+    private func emptyMessage(_ message: Text) -> Text {
+        guard removal != .nothing else { return message }
+        return Text("\(message)\n\n\(Text(PastSession.deleteMessage(removal)))")
     }
 
     /// El resumen guardado; si el entrenamiento no guardó cifras de Salud (el reloj sincronizó después), las de Salud.
@@ -118,7 +147,7 @@ struct PastSessionView: View {
     private func setEffort(_ level: EffortLevel) {
         guard workout.effort != level else { return }
         workout.effort = level
-        context.saveOrReport()
+        guard context.saveOrReport() else { return }
         let workout = workout
         Task { @MainActor in await PastSession.updateHealthEffort(of: workout) }
     }
@@ -132,7 +161,7 @@ struct PastSessionView: View {
         editWasOpen = false
         guard let action = pending else {
             // Editar se cerró con la sesión sin ninguna serie.
-            if closedEdit, !workout.isDeleted, PastSession.isEmpty(workout) { confirmingBlank = true }
+            if closedEdit, !workout.isDeleted, PastSession.isEmpty(workout) { request = .blank }
             return
         }
         pending = nil
@@ -140,20 +169,13 @@ struct PastSessionView: View {
         case .repeatSession: repeatSession()
         case .edit: sheet = .edit
         case .share: sheet = .share
-        case .delete: confirmingDelete = true
-        case .emptied: confirmingEmpty = true
+        case .delete: request = .session
+        case .emptied: request = .lastSet
         }
     }
 
-    /// Primero se sale de la pantalla y después se borra: así ninguna vista lee un entrenamiento ya borrado.
     private func delete() {
-        let workout = workout
-        let context = context
-        onDeleted()
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(400))
-            PastSession.delete(workout, context: context)
-        }
+        if PastSession.delete(workout, context: context, plan: removal) { onDeleted() }
     }
 
     /// `-cenitScreen sesion-pasada-menu`: abre con la hoja ··· arriba.
@@ -191,10 +213,12 @@ struct PastSessionMenu: View {
     let date: String
     let shareText: String
     var onAction: (PastSessionAction) -> Void
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        CenitSheetScreen {
-            SheetHeader(Text(title), subtitle: Text(date))
+        CenitSheetScreen(Text(title), subtitle: Text(date), pinned: true) {
+            HoySheetClose { dismiss() }
+        } content: {
             VStack(spacing: 0) {
                 ActionRow(systemImage: "arrow.counterclockwise", title: Text("Repetir esta sesión"),
                           subtitle: Text("Empieza hoy con los mismos ejercicios")) { onAction(.repeatSession) }
@@ -205,7 +229,7 @@ struct PastSessionMenu: View {
                 ActionRow(systemImage: "trash", title: Text("Borrar la sesión"), subtitle: Text("Se quita de tu historial y tus récords"),
                           role: .destructive) { onAction(.delete) }
             }
-        }
+        } footer: { EmptyView() }
     }
 }
 
@@ -225,9 +249,11 @@ struct PastSetsSheet: View {
 
     @Environment(\.modelContext) private var context
     @Query(sort: \Workout.startedAt) private var workouts: [Workout]
+    @Environment(AppModel.self) private var app
+    @Environment(\.dismiss) private var dismiss
+    @State private var confirmingDiscard = false
     @State private var editing: SetRef?
-    /// La serie recién agregada (su hoja lo dice).
-    @State private var added: SetRef?
+    @State private var addition: PastSession.Addition?
     /// Agregar ejercicio abierto.
     @State private var addingExercise = false
     /// El ejercicio que se va a borrar (pregunta antes).
@@ -238,7 +264,9 @@ struct PastSetsSheet: View {
 
     var body: some View {
         Group {
-            if let ref = editing, let exercise = summary.exercises.first(where: { $0.slot == ref.slot }),
+            if let addition {
+                newSetEditor(addition)
+            } else if let ref = editing, let exercise = summary.exercises.first(where: { $0.slot == ref.slot }),
                let set = exercise.sets.first(where: { $0.ref == ref }) {
                 editor(ref: ref, exercise: exercise, set: set)
             } else {
@@ -256,9 +284,13 @@ struct PastSetsSheet: View {
 
     /// La sesión con sus series para tocar una (sin una abierta).
     private var list: some View {
-        CenitSheetScreen(fit: .large, background: CenitColor.background) {
-            SheetHeader(Text("Editar sesión"), subtitle: shownExercises.isEmpty ? Text("Agrega lo que hiciste")
-                                                  : Text("Toca una serie para corregirla"))
+        CenitSheetScreen(Text("Editar sesión"),
+                         subtitle: shownExercises.isEmpty ? Text("Agrega lo que hiciste") : Text("Toca una serie para corregirla"),
+                         fit: .large, background: CenitColor.background, showsFooter: timeChanged, pinned: true) {
+            HoySheetClose {
+                if timeChanged { confirmingDiscard = true } else { dismiss() }
+            }
+        } content: {
             if corrected != nil {
                 Text("Serie actualizada en Curlift. Los pesos y las repeticiones no se envían a Salud.")
                     .cenitText(.supporting)
@@ -274,11 +306,22 @@ struct PastSetsSheet: View {
                         addSetRow(exercise)
                     }
                 }
+                // Borrar la última serie cierra la hoja. Primero se resuelve la hora del pie.
+                .disabled(timeChanged)
             }
             ActionRow(systemImage: "plus", title: Text("Agregar ejercicio"), subtitle: Text("De tu biblioteca o uno nuevo")) {
                 addingExercise = true
             }
+            .disabled(timeChanged)
+        } footer: {
+            if timeChanged {
+                Button("Guardar hora", action: saveTime)
+                    .buttonStyle(.cenitCapsule(.secondary, size: .compact))
+            }
         }
+        .interactiveDismissDisabled(timeChanged)
+        .cenitConfirm(isPresented: $confirmingDiscard, title: Text("¿Descartar los cambios?"),
+                      confirm: Text("Descartar"), cancel: Text("Seguir editando")) { dismiss() }
     }
 
     /// Los ejercicios con alguna serie hecha, en el orden de la sesión.
@@ -308,10 +351,7 @@ struct PastSetsSheet: View {
     /// "+ Agregar serie": otra igual a la última, y se abre su hoja para corregirla.
     private func addSetRow(_ exercise: ExerciseSummary) -> some View {
         Button {
-            if let ref = PastSession.addSet(to: exercise.slot, of: workout, context: context) {
-                added = ref
-                editing = ref
-            }
+            addition = PastSession.draftSet(to: exercise.slot, of: workout)
         } label: {
             HStack(spacing: CenitSpacing.group) {
                 Image(systemName: "plus").cenitIcon(.inRow).accessibilityHidden(true)
@@ -334,18 +374,26 @@ struct PastSetsSheet: View {
             loadCatalog: { SessionStore.catalog(in: context, history: TrainingHistory(context: context, before: start)) },
             excluded: Set(shownExercises.map(\.exerciseID)), type: workout.trainingType,
             subtitle: last.map { String(localized: "Va después de \($0)") } ?? String(localized: "El primero de esta sesión"),
-            onAdd: { addExercise(key: $0) },
+            onAdd: { addition = PastSession.draftExercise(key: $0, of: workout, context: context) },
             onCreate: { draft in
                 guard draft.canSave else { return }
-                addExercise(key: draft.create(in: context).key)
+                addition = PastSession.draftExercise(draft, of: workout)
             })
             .trainingType(workout.trainingType)
     }
 
-    private func addExercise(key: String) {
-        guard let ref = PastSession.addExercise(key: key, to: workout, context: context) else { return }
-        added = ref
-        editing = ref
+    private func newSetEditor(_ draft: PastSession.Addition) -> some View {
+        let spec = draft.spec
+        let title = spec.kind == .warmup ? Text("Calentamiento \(draft.number)") : Text("Serie \(draft.number)")
+        return DoneSetEditor(title: title, subtitle: Text("\(draft.name) · nueva"),
+                             weight: spec.weight, reps: spec.reps ?? 0, effort: nil, kind: spec.kind, seconds: spec.seconds,
+                             side: spec.side, isBodyweight: draft.bodyweight, isPair: draft.pair,
+                             pairPerSide: PairedDumbbells.bothHandsPerLeg.contains(draft.key), loadKind: draft.load, repRange: nil, large: true,
+                             onSave: { change in
+                                 guard let ref = PastSession.saveAddition(draft, change: change, to: workout, context: context) else { return }
+                                 corrected = ref
+                                 addition = nil
+                             }, onDelete: { addition = nil })
     }
 
     private func deleteExercise(_ slot: String) {
@@ -370,9 +418,9 @@ struct PastSetsSheet: View {
                 timeRow(Text("Empezó"), selection: Binding(get: { shownStart }, set: { moved in
                     let duration = shownEnd.timeIntervalSince(shownStart)
                     start = moved
-                    end = min(moved.addingTimeInterval(duration), max(moved, Date.now))
-                }), range: Date.distantPast...Date.now)
-                timeRow(Text("Terminó"), selection: Binding(get: { shownEnd }, set: { end = $0 }), range: shownStart...max(shownStart, Date.now))
+                    end = min(moved.addingTimeInterval(duration), max(moved, app.clock.now))
+                }), range: Date.distantPast...app.clock.now)
+                timeRow(Text("Terminó"), selection: Binding(get: { shownEnd }, set: { end = $0 }), range: shownStart...max(shownStart, app.clock.now))
             }
             Text(PastSession.durationLine(from: shownStart, to: shownEnd))
                 .cenitText(.meta, numeric: true)
@@ -382,11 +430,6 @@ struct PastSetsSheet: View {
                     .cenitFont(.meta, weight: .semibold)
                     .foregroundStyle(CenitColor.Progress.due.color)
                     .fixedSize(horizontal: false, vertical: true)
-            }
-            if timeChanged {
-                Button("Guardar hora", action: saveTime)
-                    .buttonStyle(.cenitCapsule(.secondary, size: .compact))
-                    .padding(.top, CenitSpacing.item)
             }
         }
     }
@@ -400,8 +443,7 @@ struct PastSetsSheet: View {
     }
 
     private func timeRow(_ title: Text, selection: Binding<Date>, range: ClosedRange<Date>) -> some View {
-        CenitAdaptiveRow(spacing: CenitSpacing.item) {
-            title.cenitFont(.bodyText).frame(maxWidth: .infinity, alignment: .leading)
+        HistoryField(label: title) {
             DatePicker(selection: selection, in: range, displayedComponents: [.date, .hourAndMinute]) { title }
                 .labelsHidden()
         }
@@ -413,19 +455,23 @@ struct PastSetsSheet: View {
         let workout = workout
         let context = context
         let before = PastSession.setTime(of: workout, start: shownStart, end: shownEnd, context: context)
+        guard let before else { return }
         start = nil
         end = nil
-        guard let before else { return }
         Task { @MainActor in await PastSession.updateHealthTime(of: workout, from: before, context: context) }
+    }
+
+    static func setTitle(_ set: SetSummary, in exercise: ExerciseSummary) -> String {
+        let warmup = set.kind == .warmup
+        let number = exercise.sets.count { $0.ref.index <= set.ref.index && ($0.kind == .warmup) == warmup }
+        return warmup ? String(localized: "Calentamiento \(number)") : String(localized: "Serie \(number)")
     }
 
     private func row(exercise: ExerciseSummary, set: SetSummary) -> some View {
         Button { editing = set.ref } label: {
             HStack(spacing: CenitSpacing.group) {
-                CenitAdaptiveRow {
-                    Text(set.kind == .warmup ? String(localized: "Calentamiento \(set.ref.index + 1)") : String(localized: "Serie \(set.ref.index + 1)"))
-                        .cenitFont(.bodyText)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                let title = Text(Self.setTitle(set, in: exercise))
+                HistoryField(label: title) {
                     HStack(spacing: WatchCountedGlyph.spacing) {
                         if origins[set.ref] != nil { WatchCountedGlyph() }
                         Text(value(set, exercise: exercise))
@@ -457,8 +503,8 @@ struct PastSetsSheet: View {
         let stored = PastSession.workoutSet(for: ref, in: workout)
         let load = stored?.exercise?.loadKind ?? .barbell
         let subtitle = origins[ref].map { Text(PastSession.watchLine($0)) }
-            ?? (added == ref ? Text("\(exercise.name) · nueva") : Text("\(exercise.name) · hecha"))
-        return DoneSetEditor(title: Text("Serie \(ref.index + 1)"), subtitle: subtitle,
+            ?? Text("\(exercise.name) · hecha")
+        return DoneSetEditor(title: Text(Self.setTitle(set, in: exercise)), subtitle: subtitle,
                              weight: set.performance?.weight ?? 0, reps: set.performance?.reps ?? 0,
                              effort: stored?.rpe.map { EffortLevel(rpe: $0) }, kind: set.kind, seconds: set.seconds,
                              dropSegments: stored?.dropSegments ?? [], side: stored?.side ?? .both,
@@ -468,12 +514,13 @@ struct PastSetsSheet: View {
                              onSave: { change in
                                  guard PastSession.editSet(ref, of: workout, change, context: context) else { return }
                                  corrected = ref
-                                 added = nil
                                  editing = nil
                              },
                              onDelete: {
                                  let last = summary.exercises.flatMap(\.sets).filter { $0.status == .done }.count <= 1
                                  PastSession.deleteSet(ref, of: workout, context: context)
+                                 corrected = nil
+                                 editing = nil
                                  if last { onEmptied() }
                              })
             .id(ref)

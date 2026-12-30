@@ -48,32 +48,43 @@ struct MobilitySheet: View {
                 .sensoryFeedback(.success, trigger: finished) { _, new in new }
                 .onChange(of: finished) { _, done in if done { runningSince = nil; banked = total } }
         }
-        .cenitTallSheet(twoHeights: false)
     }
 
     private func content(elapsed: TimeInterval, index: Int, finished: Bool) -> some View {
         let step = Self.steps[index]
         let left = finished ? 0 : Self.stepSeconds - Int(elapsed) % Self.stepSeconds
-        return VStack(alignment: .leading, spacing: CenitSpacing.sheetGap) {
-            SheetHeader(Text("Movilidad"),
-                        subtitle: Text("Cinco movimientos de dos minutos. Sin equipo; no cuenta como entrenamiento."))
-            VStack(alignment: .leading, spacing: CenitSpacing.item) {
+        return HoySheetScreen(title: Text("Movilidad"),
+                              subtitle: Text("Cinco movimientos de dos minutos. Sin equipo; no cuenta como entrenamiento.")) {
+            let timer = Text(verbatim: SessionText.clock(TimeInterval(left)))
+                .cenitFont(.sessionNumber, rounded: true)
+                .contentTransition(reduceMotion ? .identity : .numericText(countsDown: true))
+                .accessibilityLabel(Text("Quedan \(SessionText.clock(TimeInterval(left))) de este paso"))
+            let heading = VStack(alignment: .leading, spacing: CenitSpacing.inline) {
                 Text(finished ? String(localized: "Listo") : String(localized: "Paso \(index + 1) de \(Self.steps.count)"))
                     .cenitText(.meta, weight: .semibold)
                 Text(finished ? String(localized: "Diez minutos de movilidad hechos.") : step.name)
                     .cenitFont(.displayTitle)
                     .fixedSize(horizontal: false, vertical: true)
                     .contentTransition(.opacity)
+            }
+            VStack(alignment: .leading, spacing: CenitSpacing.item) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: CenitSpacing.group) {
+                        heading.fixedSize()
+                        Spacer(minLength: 0)
+                        timer.fixedSize()
+                    }
+                    VStack(alignment: .leading, spacing: CenitSpacing.item) {
+                        heading
+                        timer
+                    }
+                }
                 if !finished {
                     Text(step.cue).cenitFont(.bodyText).foregroundStyle(CenitColor.secondaryLabel)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .accessibilityElement(children: .combine)
-            Text(verbatim: SessionText.clock(TimeInterval(left)))
-                .cenitFont(.sessionNumber, rounded: true)
-                .contentTransition(reduceMotion ? .identity : .numericText(countsDown: true))
-                .accessibilityLabel(Text("Quedan \(SessionText.clock(TimeInterval(left))) de este paso"))
             // Los cinco pasos: lleno lo hecho, el actual a la mitad de su avance.
             HStack(spacing: CenitSpacing.inline) {
                 ForEach(Self.steps) { item in
@@ -99,6 +110,7 @@ struct MobilitySheet: View {
                     }
                 }
             }
+        } footer: {
             if finished {
                 CapsuleButton("Cerrar", fullWidth: true) { dismiss() }
             } else if runningSince == nil {
@@ -110,11 +122,5 @@ struct MobilitySheet: View {
                 }
             }
         }
-        .padding(.horizontal, CenitSpacing.sheetMargin)
-        .padding(.top, CenitSpacing.sheetTop)
-        .padding(.bottom, CenitSpacing.sheetGap)
-        .frame(maxHeight: .infinity, alignment: .top)
-        .foregroundStyle(CenitColor.label)
-        .background(CenitColor.background.ignoresSafeArea())
     }
 }

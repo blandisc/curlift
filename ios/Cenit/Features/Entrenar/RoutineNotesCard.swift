@@ -134,6 +134,7 @@ struct RoutineNoteSheet: View {
     /// La que ya estaba. Con ella, guardar sin texto la quita; sin ella no hay qué guardar.
     let written: String
     @State private var text: String
+    @State private var saveFailed = false
 
     @Environment(AppModel.self) private var app
     @Environment(\.modelContext) private var context
@@ -151,13 +152,16 @@ struct RoutineNoteSheet: View {
     }
 
     var body: some View {
-        CenitSheetScreen(Text("Tu nota"), subtitle: Text("Se queda con \(name). Solo tú la ves.")) {
+        TrainingNoteSheet(subtitle: Text("Se queda con \(name). Solo tú la ves."), changed: text != written) {
             NoteField(text: $text, prompt: Text("El asiento en el 4, sin rebotar abajo"))
+            if saveFailed { Text("No se pudo guardar tu último cambio.").cenitText(.supporting) }
         } footer: {
             Button {
-                RoutineNotes.write(text, for: routineKey, in: context, now: app.now)
-                context.saveOrReport()
-                dismiss.closingKeyboard()
+                // La nota puede crearse o borrarse. Solo se revierte su propia edición.
+                let edit = ModelContext(context.container)
+                RoutineNotes.write(text, for: routineKey, in: edit, now: app.now)
+                saveFailed = !SaveProblems.current.saveDraft(edit) { edit.rollback() }
+                if !saveFailed { dismiss.closingKeyboard() }
             } label: { Text("Guardar mi nota") }
                 .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true))
                 .disabled(!Self.canSave(text, over: written))

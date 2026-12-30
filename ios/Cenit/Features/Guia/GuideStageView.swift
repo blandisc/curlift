@@ -17,6 +17,11 @@ private struct GuideHeight: PreferenceKey {
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
+private struct GuidePanelHeight: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
 extension EnvironmentValues {
     /// Un ensayo escondido para medir: no dice dónde están sus botones ni mueve sus figuras.
     @Entry var guideRehearses = false
@@ -67,6 +72,7 @@ struct GuideStageView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var tallest: CGFloat = 0
+    @State private var panelHeight: CGFloat = 0
 
     static let dragStart: CGFloat = 4
     /// Lo que se asoma arriba de una hoja.
@@ -76,16 +82,19 @@ struct GuideStageView: View {
     private static let glow = (reach: CGFloat(1.1), alpha: 0.2)
 
     private var margin: CGFloat { CenitSpacing.cardPadding }
+    // En Pruébalo la hoja ya se desplaza. Deja crecer la pieza sin achicar sus botones.
+    private var stageHeight: CGFloat { player.mode == .free ? max(height, tallest + 2 * margin, panelHeight + Self.peek) : height }
     private var stage: GuideStage { GuideStage(player: player, tone: player.script.tone, isStill: isStill) }
 
     /// El ancho sale de su lugar de este momento, nunca de uno guardado: guardado, al cerrar el Duo la pieza se quedaba con el de abierto.
     var body: some View {
         GeometryReader { place in
-            drawing(width: place.size.width)
-                .frame(width: place.size.width, height: height)
+            drawing(width: place.size.width, height: stageHeight)
+                .frame(width: place.size.width, height: stageHeight)
                 .onChange(of: place.size.width, initial: true) { _, wide in player.width = wide - 2 * margin }
         }
-        .frame(height: height)
+        .frame(height: stageHeight)
+        .onPreferenceChange(GuidePanelHeight.self) { [panelHeight = $panelHeight] in panelHeight.wrappedValue = $0 }
         .allowsHitTesting(!isStill)
         .accessibilityHidden(isStill)
         // Es un dibujo de la app a escala: con letra más grande sus piezas se cortan, y la explicación de abajo ya crece.
@@ -97,13 +106,18 @@ struct GuideStageView: View {
             player.reduceMotion = reduceMotion
             player.start()
         }
+        .onChange(of: reduceMotion) { _, reduced in
+            player.reduceMotion = reduced
+            if reduced, player.isAuto { player.stop(); player.start() }
+        }
         .onDisappear { player.stop() }
         .onChange(of: scenePhase) { _, phase in
+            player.reduceMotion = reduceMotion
             if phase == .active { player.start() } else { player.stop() }
         }
     }
 
-    private func drawing(width: CGFloat) -> some View {
+    private func drawing(width: CGFloat, height: CGFloat) -> some View {
         let room = max(0, height - 2 * margin), inner = max(0, width - 2 * margin)
         let scale = tallest > room && tallest > 0 ? max(Self.smallest, room / tallest) : 1
         return ZStack {
@@ -114,8 +128,10 @@ struct GuideStageView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .scaleEffect(scale)
                     .frame(width: inner, height: room)
+                    .allowsHitTesting(!player.piece.showsSheet)
                     .accessibilityHidden(player.piece.showsSheet)
-                GuideSheetLayer(isOpen: player.piece.showsSheet, scene: player.piece.sheetScene, width: width, room: height - Self.peek) { AnyView(Self.sheet(player.piece, stage)) }
+                GuideSheetLayer(isOpen: player.piece.showsSheet, scene: player.piece.sheetScene, width: width, room: height - Self.peek,
+                                canGrow: player.mode == .free, onClose: { stage.tap("cierra") }) { AnyView(Self.sheet(player.piece, stage)) }
             }
         }
         .frame(maxWidth: .infinity)
@@ -128,7 +144,7 @@ struct GuideStageView: View {
             .accessibilityHidden(true)
         }
         .background(alignment: .top) { if inner > 0 { rehearsal(width: inner) } }
-        .clipped()
+        .clipShape(RoundedRectangle(cornerRadius: CenitRadius.card, style: .continuous))
         .contentShape(Rectangle())
     }
 
@@ -190,15 +206,23 @@ private struct GuideSheetLayer<Content: View>: View {
     let scene: String
     let width: CGFloat
     let room: CGFloat
+    let canGrow: Bool
+    let onClose: () -> Void
     @ViewBuilder let content: Content
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            CenitColor.scrim.opacity(isOpen ? 1 : 0).allowsHitTesting(false).zIndex(0)
+            CenitColor.scrim.opacity(isOpen ? 1 : 0)
+                .contentShape(Rectangle())
+                .onTapGesture(perform: onClose)
+                .allowsHitTesting(isOpen)
+                .accessibilityHidden(true)
+                .zIndex(0)
             if isOpen {
                 // Encima de lo oscurecido también mientras baja: sin su lugar fijo, al cerrarse se oscurecía ella.
-                GuideSheetPanel(scene: scene, width: width, room: room) { content }
+                GuideSheetPanel(scene: scene, width: width, room: room, canGrow: canGrow) { content }
+                    .accessibilityAction(.escape, onClose)
                     .zIndex(1)
                     .transition(.asymmetric(insertion: .identity, removal: reduceMotion ? .identity : .move(edge: .bottom)))
             }
@@ -211,6 +235,7 @@ private struct GuideSheetPanel<Content: View>: View {
     let scene: String
     let width: CGFloat
     let room: CGFloat
+    let canGrow: Bool
     @ViewBuilder let content: Content
     @State private var natural: CGFloat = 0
     @State private var isUp = false
@@ -219,7 +244,7 @@ private struct GuideSheetPanel<Content: View>: View {
     private static var smallest: CGFloat { 0.58 }
 
     var body: some View {
-        let scale = natural > room && natural > 0 ? max(Self.smallest, room / natural) : 1
+        let scale = !canGrow && natural > room && natural > 0 ? max(Self.smallest, room / natural) : 1
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: CenitSpacing.group) { content }.guideScene(scene)
         }
@@ -233,6 +258,7 @@ private struct GuideSheetPanel<Content: View>: View {
             guard !isUp else { return }
             withAnimation(reduceMotion ? nil : CenitMotion.settle) { isUp = true }
         }
+        .preference(key: GuidePanelHeight.self, value: canGrow ? natural : 0)
         .scaleEffect(scale, anchor: .bottom)
         .frame(width: width, height: natural * scale, alignment: .bottom)
         .offset(y: isUp ? 0 : room)
@@ -528,7 +554,20 @@ struct GuideBar: View {
 
 enum GuideText {
     static func clock(_ seconds: Double) -> String { SessionText.clock(max(0, seconds.rounded())) }
-    static func kilograms(_ value: Double) -> String { value.formatted(.number.precision(.fractionLength(0...2))) }
-    /// Los ejemplos de la guía van en kilos, con su unidad: «34 kg».
-    static func mass(_ value: Double) -> String { MassText.string(value, unit: .kilograms) }
+    static var pounds: Bool { WeightDisplay.unit == .pounds }
+    static var symbol: String { MassText.symbol() }
+
+    /// Cargas de ejemplo en múltiplos de cinco libras. El peso corporal conserva décimas.
+    static func load(_ kg: Double) -> Double {
+        pounds ? (WeightDisplay.unit.value(kg) / 5).rounded() * 5 : kg
+    }
+
+    static func body(_ kg: Double) -> String {
+        WeightDisplay.unit.value(kg).formatted(.number.precision(.fractionLength(0...1)))
+    }
+
+    static func digits(_ value: Double) -> String { value.formatted(.number.precision(.fractionLength(0...2))) }
+    static func number(_ kg: Double) -> String { digits(load(kg)) }
+    static func shown(_ value: Double) -> String { "\(digits(value)) \(symbol)" }
+    static func mass(_ kg: Double) -> String { shown(load(kg)) }
 }

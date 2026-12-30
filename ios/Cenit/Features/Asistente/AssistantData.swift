@@ -34,6 +34,7 @@ struct AssistantChangeText {
     var calendar: Calendar = .autoupdatingCurrent
     /// Lo que toca se calcula una vez por texto: con años de historial, una por propuesta se nota.
     fileprivate let memo = PlanMemo()
+    var hasCalculatedPlan: Bool { memo.plan != nil }
     fileprivate var proposals: AssistantProposals { AssistantProposals(context: context, now: now) }
 
     @MainActor
@@ -69,6 +70,22 @@ struct AssistantChangeText {
     }
 
     // MARK: Hoy y quedaría
+
+    /// El mosaico anticipa la misma depuración que hace la lista al abrir, sin modificar el registro.
+    func canReview(_ change: AgentChange) -> Bool {
+        guard change.actor.isAgent, change.status == .proposed else { return false }
+        guard AssistantProposals.isAssistant(change.actor) else { return true }
+        guard !proposals.isOld(change.date) else { return false }
+        if let sets = proposals.setsChange(change) {
+            // Mismo orden que AssistantPlan.rows, sin consultar sesiones ni calcular cargas.
+            let items = sets.routine.sortedItems.filter { $0.exercise != nil }
+            return items.indices.contains(sets.position)
+        }
+        return change.edits.contains { edit in
+            guard case .update(let entity, "weekdays", .array, .array) = edit else { return false }
+            return entity.kind == "routine"
+        }
+    }
 
     /// «Hoy» se calcula en este momento, con la progresión: es lo que de verdad te tocaría sin el cambio.
     func compare(_ change: AgentChange) -> AssistantChangeRow.Compare? {
@@ -372,7 +389,7 @@ final class AssistantModel {
         // Lo de Claude y ChatGPT caduca a los 7 días también sin internet, y si su rutina ya no está, sobra. Lo que ya te toca
         // igual se enseña y lo contesta la persona: contestarlo solo dejaría adivinar, probando pesos, el que tu esfuerzo te puso.
         for change in log.pending() where AssistantProposals.isAssistant(change.actor) {
-            guard proposals.isOld(change.date) || text.compare(change) == nil else { continue }
+            guard !text.canReview(change) else { continue }
             proposals.drop(change.id)
             link.resolved(change.id, .discarded)
         }

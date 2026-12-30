@@ -68,9 +68,9 @@ struct GuideProgress: GuidePiece {
             VStack(alignment: .leading, spacing: CenitSpacing.inline) {
                 (isBody ? Text("Tu peso") : Text(lift.name)).cenitFont(.rowTitle)
                 HStack(alignment: .firstTextBaseline, spacing: CenitSpacing.inline) {
-                    Text(verbatim: GuideText.kilograms(values[selected])).cenitFont(.stageNumber).contentTransition(.numericText())
+                    Text(verbatim: isBody ? GuideText.body(values[selected]) : GuideText.number(values[selected])).cenitFont(.stageNumber).contentTransition(.numericText())
                         .foregroundStyle(!isBody && isLast ? CenitColor.Topic.record : CenitColor.label)
-                    Text(verbatim: "kg").cenitText(.supporting)
+                    Text(verbatim: GuideText.symbol).cenitText(.supporting)
                 }
                 (isLast ? Text("Hoy") : Text("Hace \(values.count - 1 - selected) semanas")).cenitText(.meta, numeric: true)
             }
@@ -94,9 +94,9 @@ struct GuideProgress: GuidePiece {
     }
 
     private static var marks: [Mark] {
-        [Mark(exercise: .bench, now: "92.5 × 6", before: "90 × 6", when: Text("Hoy")),
-         Mark(exercise: .squat, now: "112.5 × 5", before: "110 × 5", when: Text("Ayer")),
-         Mark(exercise: .pulldown, now: "64 × 10", before: "61 × 10", when: Text("Hace \(2) semanas"))]
+        [Mark(exercise: .bench, now: "\(GuideText.number(92.5)) × 6", before: "\(GuideText.number(90)) × 6", when: Text("Hoy")),
+         Mark(exercise: .squat, now: "\(GuideText.number(112.5)) × 5", before: "\(GuideText.number(110)) × 5", when: Text("Ayer")),
+         Mark(exercise: .pulldown, now: "\(GuideText.number(64)) × 10", before: "\(GuideText.number(61)) × 10", when: Text("Hace \(2) semanas"))]
     }
 
     private func records(_ stage: GuideStage) -> some View {
@@ -146,9 +146,9 @@ struct GuideProgress: GuidePiece {
             GuideTitle(title: Text(GuideExercise.shoulder.name), detail: Text("Baja una semana para volver a subir."))
             GuideLine(values: values, color: stage.tone.color, selected: values.count - 1).frame(height: Self.smallChart)
             HStack(spacing: CenitSpacing.item) {
-                step(Text("Ahora"), "26 kg", isOn: !isLight)
-                step(Text("7 días"), "22 kg", isOn: isLight)
-                step(Text("Después"), "26 kg", isOn: false)
+                step(Text("Ahora"), GuideText.mass(26), isOn: !isLight)
+                step(Text("7 días"), GuideText.mass(22), isOn: isLight)
+                step(Text("Después"), GuideText.mass(26), isOn: false)
             }
             GuideButton(isLight ? Text("Quitar semana ligera") : Text("Empezar semana ligera"), "ligera", stage, role: isLight ? .secondary : .primary)
         }
@@ -177,7 +177,7 @@ struct GuideProgress: GuidePiece {
             GuideButton(Text("Cerrar"), "cierra", stage, role: .secondary)
         } else if isLogging {
             GuideTitle(title: Text("Anotar peso"))
-            GuideStepperRow(title: Text("Hoy"), value: "\(GuideText.kilograms(logged)) kg", key: "pb", stage: stage)
+            GuideStepperRow(title: Text("Hoy"), value: "\(GuideText.body(logged)) \(GuideText.symbol)", key: "pb", stage: stage)
             GuideButton(Text("Guardar"), "guarda", stage)
         }
     }
@@ -192,7 +192,7 @@ struct GuideHistory: GuidePiece {
     var sheet: Sheet?
     var month: [GuideRoutine?] = Self.december
     var isEditing = false
-    var weight = 32.0
+    var weight = GuideText.load(32)
     var isRepeated = false
     var showsText = false
 
@@ -207,7 +207,7 @@ struct GuideHistory: GuidePiece {
         case "abre": sheet = Sheet(rawValue: key.arg.components(separatedBy: ":")[0]); isEditing = false; return sheet != nil
         case "cierra": sheet = nil; isEditing = false
         case "edita": sheet = .session; isEditing = true
-        case "kg": weight = max(0, weight + key.value * 2)
+        case "kg": weight = max(0, weight + key.value * (GuideText.pounds ? 5 : 2))
         case "registra": sheet = nil; month[Self.forgotten] = .legs
         case "repite": isRepeated = true
         case "forma": showsText = key.arg == "1"
@@ -237,13 +237,13 @@ struct GuideHistory: GuidePiece {
                 GuideTitle(title: GuideRoutine.push.name, detail: Text("\(52) min · \(18) series"))
                 RoundIconButton(Text("Opciones de la sesión"), systemImage: "ellipsis") { stage.tap("abre:menu") }.guideSpot("abre:menu")
             }
-            GuideRow(Text(GuideExercise.dumbbellPress.name), detail: Text(verbatim: "\(GuideText.kilograms(weight)) × 10 · \(GuideText.kilograms(weight)) × 10"),
+            GuideRow(Text(GuideExercise.dumbbellPress.name), detail: Text(verbatim: "\(GuideText.digits(weight)) × 10 · \(GuideText.digits(weight)) × 10"),
                      figure: .dumbbellPress)
             if isEditing {
-                GuideStepperRow(title: Text("Peso"), value: "\(GuideText.kilograms(weight)) kg", key: "kg", stage: stage)
+                GuideStepperRow(title: Text("Peso"), value: GuideText.shown(weight), key: "kg", stage: stage)
                 GuideButton(Text("Listo"), "cierra", stage)
             } else {
-                GuideRow(Text(GuideExercise.shoulder.name), detail: Text(verbatim: "22 × 10 · 22 × 9"), figure: .shoulder)
+                GuideRow(Text(GuideExercise.shoulder.name), detail: Text(verbatim: "\(GuideText.number(22)) × 10 · \(GuideText.number(22)) × 9"), figure: .shoulder)
             }
         case .menu:
             GuideTitle(title: GuideRoutine.push.name)
@@ -266,8 +266,8 @@ struct GuideHistory: GuidePiece {
             if showsText {
                 VStack(alignment: .leading, spacing: CenitSpacing.inline) {
                     GuideRoutine.push.name.cenitFont(.bodyText)
-                    Text("\(52) min · \(18) series").cenitFont(.bodyText)
-                    Text(verbatim: "\(String(localized: GuideExercise.dumbbellPress.name)): 34 × 10").cenitFont(.bodyText)
+                    TrainingSummaryText(String(localized: "\(52) min · \(18) series")).cenitFont(.bodyText)
+                    Text(verbatim: "\(String(localized: GuideExercise.dumbbellPress.name)): \(GuideText.number(34)) × 10").cenitFont(.bodyText)
                 }
                 .padding(CenitSpacing.cardPadding)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -276,7 +276,7 @@ struct GuideHistory: GuidePiece {
                 HStack(alignment: .bottom) {
                     VStack(alignment: .leading, spacing: CenitSpacing.inline) {
                         GuideRoutine.push.name.cenitFont(.sectionTitle)
-                        Text("\(52) min · \(18) series").cenitText(.supporting, numeric: true)
+                        TrainingSummaryText(String(localized: "\(52) min · \(18) series")).cenitText(.supporting, numeric: true)
                         Label { Text("\(2) récords") } icon: { Image(systemName: "trophy.fill") }
                             .cenitFont(.supporting, weight: .semibold).foregroundStyle(CenitColor.Topic.record)
                     }

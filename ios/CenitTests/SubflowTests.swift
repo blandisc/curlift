@@ -4,6 +4,7 @@ import SwiftData
 import CenitCore
 import CenitDesign
 import CenitActivity
+import CenitMotion
 @testable import Cenit
 
 /// Anota lo que la sesión le manda a la Live Activity.
@@ -66,11 +67,60 @@ struct SessionSubflowTests {
         #expect(model.isResting && model.session.logs.count == 1)
     }
 
-    @Test func twoTapsCannotSkipRestAndLogTheNextSet() {
+    @Test(arguments: [false, true])
+    func miniBarDoubleTap(startInRest: Bool) throws {
+        let model = try pushSession(makeContext(), clock: TestClock(canvasToday))
+        if startInRest { model.primaryAction() }
+        let bar = SessionBar(model: model, onOpen: {})
+        bar.miniBar.onDone()
+        bar.miniBar.onDone()
+        #expect(model.isResting == !startInRest)
+        #expect(model.session.logs.count == 1)
+    }
+
+    @Test func twoTapsCannotSkipRestAndLogTheNextSet() throws {
+        let model = try pushSession(makeContext(), clock: TestClock(canvasToday))
         let first = ContinuousClock().now
-        #expect(SessionView.acceptsPrimaryTap(at: first, after: nil))
-        #expect(!SessionView.acceptsPrimaryTap(at: first.advanced(by: .milliseconds(100)), after: first))
-        #expect(SessionView.acceptsPrimaryTap(at: first.advanced(by: .milliseconds(400)), after: first))
+        model.primaryTap(at: first)
+        #expect(model.isResting && model.session.logs.count == 1)
+        model.primaryTap(at: first.advanced(by: .milliseconds(100)))
+        model.primaryTap(at: first.advanced(by: .milliseconds(350)))
+        #expect(model.isResting && model.session.logs.count == 1)
+        model.primaryTap(at: first.advanced(by: .milliseconds(500)))
+        #expect(!model.isResting && model.session.logs.count == 1)
+    }
+
+    @Test func leavingRestProtectsOnlyTheFirstHalfSecond() throws {
+        let model = try pushSession(makeContext(), clock: TestClock(canvasToday))
+        let first = ContinuousClock.now
+        model.primaryTap(at: first)
+        let exit = first.advanced(by: .seconds(2))
+        model.primaryTap(at: exit)
+        model.primaryTap(at: exit.advanced(by: .milliseconds(350)))
+        #expect(model.session.logs.count == 1)
+        model.primaryTap(at: exit.advanced(by: .milliseconds(500)))
+        #expect(model.session.logs.count == 2)
+    }
+
+    @Test(arguments: [0.0, 1.0, 1.1, 120.0])
+    func automaticRestEnd(late: Double) throws {
+        let clock = TestClock(canvasToday)
+        let model = try pushSession(makeContext(), clock: clock)
+        // Por tiempo: el de pulso no tiene una hora fija de término. Va antes de marcar la serie, que es cuando se decide.
+        model.applyRest(.fixed(seconds: 120), scope: .thisSet)
+        model.primaryAction()
+        let remaining = try #require(model.restStatus?.remaining)
+        clock.advance(remaining + late)
+        let before = ContinuousClock.now
+        model.tick()
+        let after = ContinuousClock.now
+        #expect(!model.isResting)
+        model.primaryTap(at: before.advanced(by: .milliseconds(250)))
+        if late <= 1 {
+            #expect(model.session.logs.count == 1)
+            model.primaryTap(at: after.advanced(by: .milliseconds(300)))
+        }
+        #expect(model.session.logs.count == 2)
     }
 
     @Test func estimatesAndRestScopesExplainTheirOrigin() {
@@ -541,5 +591,264 @@ struct SessionActivityTests {
         #expect(!app.isSessionPresented)
         app.open(try #require(URL(string: "cenit://sesion")))
         #expect(app.isSessionPresented)
+    }
+}
+
+@MainActor
+@Suite("Sesión guardada y retomada")
+struct SavedSessionTests {
+    private struct NoPulse: HeartRateSource {
+        func heartRate(at date: Date, restStartedAt: Date?) -> Double? { nil }
+        func peak(restStartedAt: Date?) -> Double? { nil }
+    }
+
+    private let clock = TestClock(canvasToday)
+    private let container: ModelContainer
+
+    init() throws {
+        container = try CenitSchema.makeContainer(inMemory: true)
+    }
+
+    private func start(_ sets: [SetSpec], timed: Bool = false) throws -> SessionModel {
+        let context = ModelContext(container)
+        let press = Exercise(key: "press", name: "Press", nameEN: "Press", muscle: .chest, load: .machine)
+        let plank = Exercise(key: "plank", name: "Plancha", nameEN: "Plancha", muscle: .core, load: .bodyweight, isBodyweight: true)
+        plank.measure = .time
+        let carry = Exercise(key: "carry", name: "Paseo", nameEN: "Carry", muscle: .core, load: .dumbbells)
+        carry.measure = .weightAndTime
+        for exercise in [press, plank, carry] { context.insert(exercise) }
+        let routine = Routine(key: "test", name: "Test", nameEN: "Test", type: .full, estimatedMinutes: 5)
+        context.insert(routine)
+        let item = RoutineExercise(order: 0, exercise: timed ? carry : press)
+        context.insert(item)
+        item.routine = routine
+        for (index, spec) in sets.enumerated() {
+            let set = RoutineSet(order: index, spec: spec)
+            context.insert(set)
+            set.item = item
+        }
+        Preferences.current(in: context).suggestedWarmup = false
+        try context.save()
+        let other = ModelContext(container)
+        let saved = try #require(try other.fetch(FetchDescriptor<Routine>()).first)
+        return SessionModel(routine: saved, context: other, clock: clock, heartRate: NoPulse(), livePulse: true)
+    }
+
+    private func workout(_ context: ModelContext) throws -> Workout {
+        try #require(try context.fetch(FetchDescriptor<Workout>()).first)
+    }
+
+    private func resume() throws -> SessionModel {
+        let context = ModelContext(container)
+        let saved = try workout(context)
+        return try #require(SessionModel(resuming: saved, context: context, clock: clock))
+    }
+
+    @Test(arguments: WeightUnit.allCases, [true, false])
+    func mixedShortcut(unit: WeightUnit, timedFirst: Bool) throws {
+        try WeightDisplay.$scope.withValue(WeightDisplay.Box(unit)) {
+            let model = try start(Array(repeating: .work(20, reps: 8), count: 2))
+            let first = try #require(model.current)
+            model.setKind(.timed, for: SetRef(slot: first.slot, index: timedFirst ? 0 : 1))
+            model.primaryAction()
+            model.skipRest()
+            model.openKeypad()
+            #expect(!model.hasPreviousSet)
+            model.sameAsPrevious()
+            model.primaryAction()
+            let context = ModelContext(container)
+            let sets = try workout(context).sortedSets
+            #expect(sets.map(\.weight) == [20, 20])
+            #expect(sets.map(\.seconds) == (timedFirst ? [45, nil] : [nil, 45]))
+        }
+    }
+
+    @Test(arguments: WeightUnit.allCases)
+    func timedPlan(unit: WeightUnit) throws {
+        try WeightDisplay.$scope.withValue(WeightDisplay.Box(unit)) {
+            let loads = (unit == .kilograms ? [20.0, 10.0] : [40.0, 20.0]).map(unit.kilograms)
+            let model = try start(loads.map { .timed(seconds: 45, weight: $0) }, timed: true)
+            model.primaryAction()
+            model.skipRest()
+            #expect(model.draftLoad == loads[1])
+            model.primaryAction()
+            let context = ModelContext(container)
+            let sets = try workout(context).sortedSets
+            #expect(sets.map(\.weight) == loads)
+            #expect(sets.map(\.seconds) == [45, 45])
+        }
+    }
+
+    @Test func timedShortcutCopiesSecondsAndLoadSeparately() throws {
+        let model = try start([.timed(seconds: 35, weight: 20), .timed(seconds: 45, weight: 10)], timed: true)
+        model.primaryAction()
+        model.skipRest()
+        model.openKeypad()
+        #expect(model.hasPreviousSet)
+        model.draftLoad = 12
+        model.sameAsPrevious()
+        model.primaryAction()
+        let context = ModelContext(container)
+        let last = try #require(try workout(context).sortedSets.last)
+        #expect(last.seconds == 35 && last.weight == 20)
+    }
+
+    @Test func shortenEndsRest() throws {
+        let model = try start(Array(repeating: .work(20, reps: 8), count: 3))
+        model.applyRest(.fixed(seconds: 120), scope: .thisSet)
+        model.primaryAction()
+        clock.advance(110)
+        model.tick()
+        let before = ContinuousClock.now
+        model.extendRest(by: -30)
+        let after = ContinuousClock.now
+        #expect(!model.isResting)
+        model.primaryTap(at: before.advanced(by: .milliseconds(350)))
+        #expect(try workout(ModelContext(container)).sortedSets.count == 1)
+        model.primaryTap(at: after.advanced(by: .milliseconds(500)))
+        #expect(try workout(ModelContext(container)).sortedSets.count == 2)
+    }
+
+    @Test func miniBarAsksDuringAutomaticBlock() throws {
+        let model = try start([.work(20, reps: 8), .work(0, reps: 8)])
+        model.applyRest(.fixed(seconds: 120), scope: .thisSet)
+        model.primaryAction()
+        var opened = false
+        let bar = SessionBar(model: model, onOpen: { opened = true }).miniBar
+        clock.advance(120)
+        model.tick()
+        bar.onDone()
+        #expect(opened && model.editor == .keypad)
+        #expect(try workout(ModelContext(container)).sortedSets.count == 1)
+    }
+
+    @Test(arguments: [5.0, 6.0, 15.0])
+    func fallbackAlert(late: Double) throws {
+        let model = try start([.work(20, reps: 8), .work(20, reps: 8)])
+        model.applyRest(.defaultRecovery, scope: .thisSet)
+        model.primaryAction()
+        #expect(model.restStatus?.phase == .fallbackCounting && model.restStatus?.remaining == 120)
+        clock.advance(120 + late)
+        model.tick()
+        #expect(model.readyCount == (late <= 5 ? 1 : 0))
+        let saved = try resume()
+        #expect(!saved.isResting && saved.session.logs.count == 1)
+    }
+
+    @Test(arguments: [false, true])
+    func stoppedTime(restart: Bool) throws {
+        let model = try start(Array(repeating: .timed(seconds: 45), count: 3), timed: true)
+        model.primaryAction()
+        model.skipRest()
+        model.startStopwatch()
+        clock.advance(23)
+        model.stopStopwatch()
+        clock.advance(600)
+        let back = try resume()
+        #expect(!back.isStopwatchRunning && back.draftWeight == 23 && back.currentSpec?.seconds == 45)
+        if restart {
+            back.startStopwatch()
+            clock.advance(7)
+        }
+        back.primaryAction()
+        let next = try resume()
+        #expect(next.draftWeight == 45)
+        let context = ModelContext(container)
+        #expect(try workout(context).sortedSets.map(\.seconds) == [45, restart ? 7 : 23])
+    }
+
+    @Test func removedTimerDoesNotFollowReusedSlot() throws {
+        let model = try start([.timed(seconds: 45)], timed: true)
+        let slot = try #require(model.current?.slot)
+        model.startStopwatch()
+        clock.advance(23)
+        model.stopStopwatch()
+        model.removeExercise(slot)
+        let added = model.addExercise(key: "carry")
+        #expect(added == slot)
+        let back = try resume()
+        #expect(back.draftWeight == 45 && !back.isStopwatchRunning)
+        back.primaryAction()
+        let context = ModelContext(container)
+        #expect(try workout(context).sortedSets.first?.seconds == 45)
+    }
+
+    @Test(arguments: [false, true], [ReplaceScope.today, .always])
+    func replaceWithPlank(started: Bool, scope: ReplaceScope) throws {
+        let model = try start(Array(repeating: .work(20, reps: 10), count: 3))
+        let slot = try #require(model.current?.slot)
+        model.saveNote(slot: slot, pinned: nil, today: nil, free: "Banco 3")
+        if started { model.primaryAction(); model.skipRest() }
+        let plank = try #require(model.searchAlternatives(for: slot, query: "Plancha").first)
+        let count = started ? 2 : 3
+        #expect(ReplaceSheet.load(plank, sets: count) == String(localized: "\(count) × \(SessionText.seconds(45))"))
+        let new = try #require(model.replace(slot, with: plank, scope: scope, reason: .busy))
+        #expect(model.offersStopwatch && model.draftWeight == 45)
+        #expect(model.todayNote(slot: new) == nil && model.todayNoteParts[new] == nil)
+        model.primaryAction()
+        model.finish()
+        let context = ModelContext(container)
+        let saved = try workout(context)
+        let last = try #require(saved.sortedSets.last)
+        #expect(last.exercise?.key == "plank" && last.seconds == 45 && last.reps == 0 && last.note == nil)
+        #expect(saved.session?.exerciseNotes?[new] == nil && model.todayNotes[new] == nil)
+        #expect(saved.session?.exercise(new)?.sets.count == count)
+        if started {
+            #expect(saved.sortedSets.first?.note == "Banco 3" && saved.sortedSets.first?.exercise?.key == "press")
+            #expect(saved.session?.exerciseNotes?[slot] == "Banco 3")
+        }
+        let item = try #require(try context.fetch(FetchDescriptor<Routine>()).first?.sortedItems.first)
+        #expect(item.exercise?.key == (scope == .always ? "plank" : "press"))
+        let expected: SetSpec = scope == .always ? .timed(seconds: 45) : .work(20, reps: 10)
+        #expect(item.specs == Array(repeating: expected, count: 3))
+    }
+
+    @Test func replaceLoadedCarryWithPlank() throws {
+        let model = try start([.warmup(5, reps: 6), .timed(seconds: 30, weight: 20)], timed: true)
+        let slot = try #require(model.current?.slot)
+        let plank = try #require(model.searchAlternatives(for: slot, query: "Plancha").first)
+        let new = try #require(model.replace(slot, with: plank, scope: .always, reason: .busy))
+        let back = try resume()
+        #expect(back.session.exercise(new)?.sets == [.timed(seconds: 45)])
+        #expect(back.offersStopwatch && !back.weighsTimed)
+        let context = ModelContext(container)
+        let item = try #require(try context.fetch(FetchDescriptor<Routine>()).first?.sortedItems.first)
+        #expect(item.exercise?.key == "plank" && item.specs == [.timed(seconds: 45)])
+    }
+
+    @Test func replaceTimedWithPress() throws {
+        let model = try start([.timed(seconds: 30), .timed(seconds: 40)], timed: true)
+        let slot = try #require(model.current?.slot)
+        let press = try #require(model.searchAlternatives(for: slot, query: "Press").first)
+        model.replace(slot, with: press, scope: .always, reason: .busy)
+        let back = try resume()
+        #expect(!back.offersStopwatch && back.draftReps == 10)
+        back.setWeight(20)
+        back.primaryAction()
+        let context = ModelContext(container)
+        let first = try #require(try workout(context).sortedSets.first)
+        #expect(first.seconds == nil && first.reps == 10 && first.weight == 20)
+        let item = try #require(try context.fetch(FetchDescriptor<Routine>()).first?.sortedItems.first)
+        #expect(item.specs == [.work(0, reps: 10), .work(0, reps: 10)])
+    }
+
+    @Test func watchReplacementDoesNotInheritNote() throws {
+        let model = try start([.work(20, reps: 10), .work(20, reps: 10)])
+        let slot = try #require(model.current?.slot)
+        model.saveNote(slot: slot, pinned: nil, today: "Banco 3")
+        var watch = model.session
+        watch.replaceExercise(slot, with: "plank", name: "Plancha", sets: [.timed(seconds: 45)], scope: .today)
+        let result = watch.logCurrent(SetEntry(weight: 0, reps: 0, seconds: 30), at: clock.now)
+        let log = try #require(result?.log)
+        var item = WatchOfflineItem(workoutID: UUID(), workoutStart: watch.startedAt, routineKey: model.routineKey,
+                                    routineName: watch.routineName, trainingType: model.type.rawValue, unit: .kilograms,
+                                    kind: .set(log, target: watch.spec(log.ref)))
+        item.plan = watch.exercises
+        let placed = model.receivePlan(item, for: log)
+        model.complete(offlineLog: placed)
+        let context = ModelContext(container)
+        let saved = try workout(context)
+        let set = try #require(saved.sortedSets.first)
+        #expect(set.exercise?.key == "plank" && set.note == nil && saved.session?.exerciseNotes?[slot] == nil)
     }
 }

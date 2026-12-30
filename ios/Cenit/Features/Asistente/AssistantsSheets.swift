@@ -55,7 +55,7 @@ enum AssistantText {
     static func plans(_ client: AssistantClient) -> Text {
         switch client {
         case .claude: Text("Con cualquier plan")
-        case .chatgpt: Text("Solo Business, Enterprise y Edu", comment: "Planes de ChatGPT que dejan conectar un servicio propio")
+        case .chatgpt: Text("Desde chatgpt.com")
         }
     }
 
@@ -63,7 +63,7 @@ enum AssistantText {
     static func requirement(_ client: AssistantClient) -> Text {
         switch client {
         case .claude: Text("Funciona con cualquier plan de Claude. El gratis permite un solo conector.")
-        case .chatgpt: Text("OpenAI solo lo permite en los planes Business, Enterprise y Edu, y desde la web.")
+        case .chatgpt: Text("Funciona con ChatGPT Pro. En otros planes, depende de si aparece «Añadir servidor MCP personalizado».")
         }
     }
 
@@ -71,7 +71,7 @@ enum AssistantText {
     static func whereToPaste(_ client: AssistantClient) -> Text {
         switch client {
         case .claude: Text("En claude.ai, abre Conectores, agrega uno personalizado y pega esta dirección:")
-        case .chatgpt: Text("En chatgpt.com, abre Plugins, agrega un servidor MCP y pega esta dirección:")
+        case .chatgpt: Text("En chatgpt.com, abre Complementos › Añadir › «Añadir servidor MCP personalizado». Pega esta dirección:")
         }
     }
 
@@ -215,7 +215,7 @@ struct ConnectAssistantSheet: View {
     }
 
     private func asking(_ request: AssistantRequest) -> some View {
-        // 12 más los 12 que ya trae cada fila: 24 a la vista, y en el Duo cerrado cabe todo sin deslizar.
+        // El aviso de privacidad se lee antes de confirmar.
         VStack(alignment: .leading, spacing: CenitSpacing.group) {
             VStack(alignment: .leading, spacing: CenitSpacing.inline) {
                 Text("La página debe mostrar este mismo código").cenitText(.supporting)
@@ -235,7 +235,7 @@ struct ConnectAssistantSheet: View {
                         .disabled(flow.isWorking || link.isInDoubt(request) || (permission == .propose && !flow.allowed.contains(.routines)))
                 }
             }
-            Text("Curlift guarda en línea una copia cifrada. \(request.client.company), la empresa de \(request.client.name), recibe lo que consulte. Los nombres de rutinas y ejercicios también salen. Salud, notas y fotos no.")
+            Text("Curlift guarda una copia cifrada en línea. \(request.client.company) recibe lo que consulte \(request.client.name), incluidos nombres de rutinas y ejercicios. Con el historial puede recibir la hora y la duración de Apple Salud. No recibe pulso, calorías, notas ni fotos.")
                 .cenitText(.supporting)
                 .fixedSize(horizontal: false, vertical: true)
             if let problem = flow.problem {
@@ -446,39 +446,45 @@ struct AssistantsSheet: View {
     private var isErasing: Bool { link.isErasing }
 
     var body: some View {
-        CenitSheetScreen(isErasing ? Text("Falta borrar la copia") : Text("Claude y ChatGPT"), subtitle: subtitle, showsFooter: hasConnections || isErasing, trailing: { EmptyView() }) {
-            if !isErasing {
-                SeparatedRows {
-                    ForEach(AssistantClient.allCases) { client in
-                        DisclosureRow(Text(verbatim: client.name), subtitle: link.connection(client) == nil ? AssistantText.plans(client) : used(client),
-                                      value: status(client)) { opened = client }
+        SettingsDetailSheet(isErasing ? Text("Falta borrar la copia") : Text("Claude y ChatGPT"), showsFooter: hasConnections || isErasing) {
+            SettingsDetailCard {
+                subtitle.cenitText(.supporting).fixedSize(horizontal: false, vertical: true)
+                if !isErasing {
+                    SeparatedRows {
+                        ForEach(AssistantClient.allCases) { client in
+                            DisclosureRow(Text(verbatim: client.name), subtitle: link.connection(client) == nil ? AssistantText.plans(client) : used(client),
+                                          value: status(client)) { opened = client }
+                        }
                     }
                 }
-            }
-            if hasConnections, !isErasing {
-                Text("Lo que ya leyó tu asistente se queda en esa conversación. Bórralo ahí.").cenitText(.supporting)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if let problem {
-                Text(problem).cenitFont(.supporting).foregroundStyle(CenitColor.destructive).fixedSize(horizontal: false, vertical: true)
-            }
-            if link.hasOrphan {
-                VStack(alignment: .leading, spacing: CenitSpacing.item) {
-                    Text("Falta quitar una conexión anterior").cenitFont(.bodyText)
-                    Text("Aún puede leer tu copia y Curlift no puede cortarla. Quita Curlift en Claude o ChatGPT. Si no, la copia se borra en 90 días.").cenitText(.supporting)
-                    Button("Ya la quité") { link.forgetOrphan() }
-                        .buttonStyle(.cenitCapsule(.secondary, size: .filter))
+                if hasConnections, !isErasing {
+                    Text("Lo que ya leyó tu asistente se queda en esa conversación. Bórralo ahí.").cenitText(.supporting)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .fixedSize(horizontal: false, vertical: true)
+                if let problem {
+                    Text(problem).cenitFont(.supporting).foregroundStyle(CenitColor.destructive).fixedSize(horizontal: false, vertical: true)
+                }
+                if link.hasOrphan {
+                    VStack(alignment: .leading, spacing: CenitSpacing.item) {
+                        Text("Falta quitar una conexión anterior").cenitFont(.bodyText)
+                        Text("Aún puede leer tu copia y Curlift no puede cortarla. Quita Curlift en Claude o ChatGPT. Si no, la copia se borra en 90 días.").cenitText(.supporting)
+                        Button("Ya la quité") { link.forgetOrphan() }
+                            .buttonStyle(.cenitCapsule(.secondary, size: .filter))
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                }
             }
         } footer: {
-            if isErasing {
-                CapsuleButton(.primary, fullWidth: true) { Task { await disconnectAll(again: true) } } label: { if working { ProgressView() } else { Text("Reintentar") } }
-                    .disabled(working)
-            } else {
-                CapsuleButton(.destructive, fullWidth: true, wraps: true) { confirms = true } label: { Text("Desconectar todo") }
-                    .dynamicTypeSize(...Self.longestWord)
-                    .disabled(working)
+            SettingsDetailCard {
+                if isErasing {
+                    CapsuleButton(.primary, fullWidth: true) { Task { await disconnectAll(again: true) } } label: { if working { ProgressView() } else { Text("Reintentar") } }
+                        .accessibilityLabel(Text("Reintentar"))
+                        .disabled(working)
+                } else {
+                    CapsuleButton(.destructive, fullWidth: true, wraps: true) { confirms = true } label: { Text("Desconectar todo") }
+                        .dynamicTypeSize(...Self.longestWord)
+                        .disabled(working)
+                }
             }
         }
         .sheet(item: $opened) { client in
@@ -500,9 +506,9 @@ struct AssistantsSheet: View {
 
     private var subtitle: Text {
         if link.isErasing { return AssistantText.erasing }
-        guard hasConnections else { return Text("Pregúntale a Claude por tu plan y tu historial, o pídele un cambio. Nada cambia sin tu sí en Curlift.") }
-        guard let copied = link.copiedAt else { return Text("Preparando la copia…") }
-        return Text("Copia al día: \(AssistantText.moment(copied, now: app.now))")
+        guard hasConnections else { return Text("Pregunta por tu plan o historial. Tú apruebas cada cambio en Curlift.") }
+        guard let copied = link.copiedAt else { return Text("Aún no hay una copia confirmada.") }
+        return Text("Última copia: \(AssistantText.moment(copied, now: app.now))")
     }
 
     private func status(_ client: AssistantClient) -> Text {
@@ -619,7 +625,13 @@ struct AssistantDetailSheet: View {
                       title: Text("¿Quitar este permiso?"), message: removalText(connection),
                       confirm: Text("Quitar"), cancel: Text("Dejarlo")) { [removing] in
             guard let removing else { return }
-            Task { await run { try await link.remove(removing, from: connection) } }
+            Task {
+                if disconnects(removing, from: connection) {
+                    await cut { try await link.remove(removing, from: connection) }
+                } else {
+                    await run { try await link.remove(removing, from: connection) }
+                }
+            }
         }
     }
 
@@ -651,6 +663,7 @@ struct AssistantDetailSheet: View {
             CapsuleButton(.primary, fullWidth: true) {
                 Task { await cut(again: true, retry) }
             } label: { if working { ProgressView() } else { Text("Reintentar") } }
+            .accessibilityLabel(Text("Reintentar"))
         }
         .disabled(working)
     }
@@ -659,9 +672,12 @@ struct AssistantDetailSheet: View {
         connection.isPending ? Text("Falta terminar en la página donde empezaste.") : Text("Lo que puede hacer")
     }
 
+    private func disconnects(_ permission: AssistantPermission, from connection: AssistantConnection) -> Bool {
+        connection.permissions.allSatisfy { $0 == permission || (permission == .routines && $0 == .propose) }
+    }
+
     private func removalText(_ connection: AssistantConnection) -> Text {
-        let left = connection.permissions.filter { $0 != removing && !(removing == .routines && $0 == .propose) }
-        if left.isEmpty { return Text("Es lo último que puede hacer: \(client.name) queda desconectado.") }
+        if let removing, disconnects(removing, from: connection) { return Text("Es lo último que puede hacer: \(client.name) queda desconectado.") }
         if removing == .routines, connection.permissions.contains(.propose) { return Text("Sin ver tus rutinas tampoco puede proponer cambios.") }
         return Text("\(client.name) deja de poder hacerlo ahora mismo.")
     }
@@ -719,7 +735,8 @@ struct AssistantDetailSheet: View {
                 AssistantText.whereToPaste(client).cenitFont(.bodyText)
                     .fixedSize(horizontal: false, vertical: true)
                 field {
-                    Text(verbatim: link.address ?? "").cenitFont(.bodyText).lineLimit(1).truncationMode(.middle)
+                    Text(verbatim: link.address ?? "").cenitFont(.bodyText)
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .textSelection(.enabled)
                     Button(copied ? "Copiada" : "Copiar") {
@@ -730,6 +747,10 @@ struct AssistantDetailSheet: View {
                 }
             }
             VStack(alignment: .leading, spacing: CenitSpacing.item) {
+                if client == .chatgpt {
+                    Text("Revisa el riesgo y marca la casilla. Toca «Crear como complemento» y luego «Continuar a Curlift».")
+                        .cenitFont(.bodyText).fixedSize(horizontal: false, vertical: true)
+                }
                 Text("Se abre una página. En este iPhone, toca «Abrir Curlift». En otra pantalla, escanea su código QR o escribe aquí la clave:").cenitFont(.bodyText)
                     .fixedSize(horizontal: false, vertical: true)
                 field {
@@ -760,7 +781,7 @@ struct AssistantDetailSheet: View {
     }
 
     private func field(@ViewBuilder _ content: () -> some View) -> some View {
-        HStack(spacing: CenitSpacing.item) { content() }
+        CenitAdaptiveRow(spacing: CenitSpacing.item) { content() }
             .padding(.leading, CenitSpacing.screenMargin)
             .padding(.trailing, CenitSpacing.item)
             .frame(minHeight: CenitButtonHeight.primary)

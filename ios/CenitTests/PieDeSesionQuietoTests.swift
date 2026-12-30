@@ -19,7 +19,11 @@ struct PieDeSesionQuietoTests {
     @Test(arguments: [DynamicTypeSize.large, .xxxLarge], [CGFloat(343), 370])
     func elPieMideLoMismoEnSerieYEnDescanso(size: DynamicTypeSize, width: CGFloat) {
         let working = height(resting: false, size: size, width: width)
-        #expect(working > 0)
+        #expect(working == 60)
         #expect(height(resting: true, size: size, width: width) == working)
+    }
+
+    @Test func conLetraDeAccesibilidadLosAjustesVanDebajo() {
+        #expect(height(resting: true, size: .accessibility1, width: 343) >= 2 * CenitButtonHeight.session)
     }
 }

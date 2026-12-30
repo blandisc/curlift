@@ -164,8 +164,7 @@ struct RecordsView: View {
                           backLabel: Text("Atrás"), onBack: onBack) {
             VStack(alignment: .leading, spacing: CenitSpacing.stack) {
                 if exerciseKey == nil {
-                    SegmentedCapsule(selection: $filter.animation(nil), options: RecordsFilter.allCases.map { .init($0, title: $0.title) })
-                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    ReadableOptions(selection: $filter.animation(nil), options: RecordsFilter.allCases.map { .init($0, title: $0.title) })
                         .accessibilityLabel(Text("Filtro"))
                 }
                 if filter == .byExercise, exerciseKey == nil {
@@ -212,22 +211,28 @@ struct RecordsView: View {
         let label = HStack(spacing: CenitSpacing.group) {
             SetDot(.done, isRecord: true, size: .large)
                 .frame(width: Self.dotColumn)
-            VStack(alignment: .leading, spacing: CenitSpacing.line) {
-                Text(grouped ? data.when(record.date) : data.name(of: record.exerciseID)).cenitText(.bodyText)
-                // Con letra muy grande el valor va debajo del nombre, a todo el ancho: al lado se partían los dos.
-                if typeSize.isAccessibilitySize { Text(data.value(record)).cenitText(.rowNumber) }
-                Text(grouped ? data.before(record) : data.detail(record))
-                    .cenitText(.meta, numeric: true)
+            let name = Text(grouped ? data.when(record.date) : data.name(of: record.exerciseID)).cenitText(.bodyText)
+            let value = Text(HoyReachableRecord.keepingUnits(data.value(record))).cenitText(.rowNumber)
+            let previous = TrainingSummaryText(grouped ? data.before(record) : data.detail(record)).cenitText(.meta, numeric: true)
+            ViewThatFits(in: .horizontal) {
+                if !typeSize.isAccessibilitySize {
+                    HStack(spacing: CenitSpacing.group) {
+                        VStack(alignment: .leading, spacing: CenitSpacing.line) {
+                            name
+                            previous
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        value.fixedSize()
+                    }
+                }
+                VStack(alignment: .leading, spacing: CenitSpacing.line) {
+                    name
+                    value
+                    previous
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
-            // El color del tipo ya va en el punto: el valor, en la etiqueta (una cosa se marca una vez).
-            // En un solo renglón: «2× 34 kg · 10 reps» se partía y el nombre tenía lugar de sobra.
-            if !typeSize.isAccessibilitySize {
-                Text(data.value(record))
-                    .cenitText(.rowNumber)
-                    .fixedSize(horizontal: true, vertical: true)
-            }
         }
         .cenitListRow()
         .padding(.horizontal, CenitSpacing.inline)

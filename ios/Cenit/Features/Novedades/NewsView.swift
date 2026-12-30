@@ -55,8 +55,6 @@ private struct NewsList: View {
     @Binding var isTouched: Bool
     var onTopic: (String) -> Void
 
-    /// El escenario sale un poco: su contenido queda a ras del texto.
-    private static var outdent: CGFloat { -12 }
     @State private var open: String?
     @State private var player: GuidePlayer?
     @State private var tried: GuideTopic?
@@ -67,7 +65,6 @@ private struct NewsList: View {
         VStack(alignment: .leading, spacing: 0) {
             if let player, let open {
                 GuideStageView(player: player, height: stage).guideScene(open)
-                    .padding(.horizontal, Self.outdent)
             } else {
                 Color.clear.frame(height: stage)
             }
@@ -86,11 +83,11 @@ private struct NewsList: View {
                                                                      reduceMotion: reduceMotion, speaks: speaks) else { return }
             show(items[next])
         }
-        .sheet(item: $tried) { GuideTryView(topic: $0, back: Text("Volver a Novedades")) }
+        .sheet(item: $tried, onDismiss: { player?.start() }) { GuideTryView(topic: $0, back: Text("Volver a Novedades")) }
     }
 
     private func show(_ item: NewsItem) {
-        guard item.id != open else { return }
+        guard item.id != open else { player?.restart(); return }
         withAnimation(GuideRelay.moves(reduceMotion: reduceMotion)) { load(item) }
     }
 
@@ -148,7 +145,7 @@ private struct NewsRow: View {
                             Image(systemName: "chevron.right").cenitIcon(.chevron)
                         }
                         .foregroundStyle(CenitColor.secondaryLabel)
-                        .frame(minHeight: CenitButtonHeight.minTapTarget)
+                        .frame(maxWidth: .infinity, minHeight: CenitButtonHeight.minTapTarget, alignment: .leading)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.cenitPress)
@@ -200,6 +197,7 @@ struct NewsView: View {
             }
             .buttonStyle(.cenitPress)
         }
+        .ownHeader()
         // Verlas aquí también cuenta: la hoja ya no sale.
         .onAppear { NewsSeen().mark(book.latest) }
     }

@@ -271,8 +271,8 @@ final class RoutineExercise {
         return minReps...maxReps
     }
     var localizedNote: String? {
-        guard let pinnedNote, !pinnedNote.isEmpty else { return nil }
-        return AppLanguage.pick(es: pinnedNote, en: pinnedNoteEN ?? "")
+        let notes = AppLanguage.isEnglish ? [pinnedNoteEN, pinnedNote] : [pinnedNote, pinnedNoteEN]
+        return notes.compactMap { $0 }.first { !$0.isEmpty }
     }
 }
 
@@ -737,9 +737,7 @@ enum MuscleRegion: String, CaseIterable, Sendable {
 
 /// El idioma en que corre la app (el que eligió el sistema entre los que tiene la app), para los datos sembrados.
 enum AppLanguage {
-    static var isEnglish: Bool {
-        (Bundle.main.preferredLocalizations.first ?? "es").hasPrefix("en")
-    }
+    static let isEnglish = (Bundle.main.preferredLocalizations.first ?? "es").hasPrefix("en")
 
     static func pick(es: String, en: String) -> String {
         isEnglish && !en.isEmpty ? en : es

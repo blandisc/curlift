@@ -139,25 +139,37 @@ struct HoyV10Tests {
         }
     }
 
-    @Test("Series: la ficha y las columnas de su hoja cuentan las mismas series de esta semana, sin el cardio")
+    @Test("Series: la ficha y las columnas de su hoja cuentan las mismas series de esta semana, sin cardio, movilidad ni series sin ejercicio")
     func sameWeekSets() throws {
         let context = try makeContext()
         // Los datos de ejemplo no traen cardio: sale de la biblioteca.
         LibraryCatalog.ensure(in: context)
         let cardio = try #require(try context.fetch(FetchDescriptor<Exercise>()).first { $0.muscle == .cardio })
+        let mobility = try #require(try context.fetch(FetchDescriptor<Exercise>()).first { LibraryCatalog.mobilityKeys.contains($0.key) })
         let run = Workout(startedAt: canvasToday, routineName: "Prueba", routineKey: "prueba", type: .empuje)
         context.insert(run)
-        let log = SetLog(ref: SetRef(slot: cardio.key, index: 0), exerciseID: cardio.key, kind: .normal, side: .both,
-                         performance: SetPerformance(weight: 0, reps: 1), completedAt: canvasToday)
-        let set = WorkoutSet(order: 0, exercise: cardio, log: log, target: nil)
-        context.insert(set)
-        set.workout = run
+        let excluded: [Exercise?] = [cardio, mobility, nil]
+        for (order, exercise) in excluded.enumerated() {
+            let key = exercise?.key ?? "deleted"
+            let log = SetLog(ref: SetRef(slot: key, index: 0), exerciseID: key, kind: .normal, side: .both,
+                             performance: SetPerformance(weight: 0, reps: 1), completedAt: canvasToday)
+            let set = WorkoutSet(order: order, exercise: exercise, log: log, target: nil)
+            context.insert(set)
+            set.workout = run
+        }
         run.endedAt = canvasToday.addingTimeInterval(600)
         try context.save()
         let now = canvasToday.addingTimeInterval(3_600), workouts = try context.fetch(FetchDescriptor<Workout>())
         let series = TrainingWeekData(now: now, routines: [], workouts: workouts, goals: .init()).series(light: [])
         #expect(series.done > 0)
-        #expect(ProgresoData(now: now, period: .threeMonths, workouts: workouts, goal: 10).weeklyTotals.weeks.last?.sets == series.done)
+        let data = ProgresoData(now: now, period: .threeMonths, workouts: workouts, goal: 10)
+        let columns = data.weeklyColumns
+        #expect(columns.last?.value == Double(series.done))
+        #expect(columns.last?.state == .current)
+        #expect(columns.dropLast().allSatisfy { $0.state == .past })
+        let ratio = WeekColumns.plotHeight(47, scale: 92) / WeekColumns.plotHeight(83, scale: 92)
+        #expect(abs(ratio - 47.0 / 83) < 0.0001)
+        #expect(WeekColumns.plotHeight(0, scale: 92) == 0)
     }
 
     @Test("Cómo vas: la racha de Constancia, Tu fuerza como índice y el último récord")

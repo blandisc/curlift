@@ -102,3 +102,25 @@ struct PesoAnotadoTests {
         #expect(HealthKitAuthorizer.readTypes.contains(HKQuantityType(.bodyMass)))
     }
 }
+
+extension PesoAnotadoTests {
+    @Test func removingWeightRestoresOnlyTheMatchingProfile() throws {
+        let context = try makeContext()
+        func profile() -> Double? { UserProfile.current(in: ModelContext(context.container)).bodyMassKilograms }
+        let first = try #require(BodyWeightLog.record(80, now: canvasToday.addingTimeInterval(-172800), in: context, health: nil))
+        let middle = try #require(BodyWeightLog.record(81, now: canvasToday.addingTimeInterval(-86400), in: context, health: nil))
+        let last = try #require(BodyWeightLog.record(180, now: canvasToday, in: context, health: nil))
+        #expect(BodyWeightLog.delete(middle, in: context, health: nil))
+        #expect(profile() == 180)
+        #expect(BodyWeightLog.delete(last, in: context, health: nil))
+        #expect(profile() == 80)
+        #expect(BodyWeightLog.delete(first, in: context, health: nil))
+        #expect(profile() == nil)
+        let entry = try #require(BodyWeightLog.record(80, now: canvasToday, in: context, health: nil))
+        UserProfile.current(in: context).bodyMassKilograms = 90
+        try context.save()
+        #expect(BodyWeightLog.delete(entry, in: context, health: nil))
+        #expect(profile() == 90)
+        #expect(BodyWeightLog.entries(in: ModelContext(context.container)).isEmpty)
+    }
+}

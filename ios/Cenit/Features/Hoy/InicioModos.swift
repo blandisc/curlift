@@ -115,6 +115,7 @@ struct HoyLiftMark: Identifiable, Equatable {
 struct HoyPanorama {
     /// Cuántos ejercicios van en Tus marcas y cuántas semanas en el historial, contando esta.
     static let maxMarks = 4
+    let weeklyProgress: ProgresoData
     static let weeksShown = 5
 
     let now: Date
@@ -153,6 +154,7 @@ struct HoyPanorama {
     init(now: Date, routines: [Routine], workouts: [Workout], progress: HoyProgress, week: TrainingWeekData, days: [HoyData.Day],
          reachable: HoyReachableRecord?) {
         let calendar = WeekPlan.calendar, data = progress.progreso
+        weeklyProgress = data
         let finished = workouts.filter { $0.endedAt != nil && $0.startedAt <= now }.sorted { $0.startedAt < $1.startedAt }
         let start = data.start, first = finished.first?.startedAt ?? now
         self.now = now

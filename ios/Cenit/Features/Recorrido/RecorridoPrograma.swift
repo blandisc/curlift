@@ -208,7 +208,7 @@ struct RecorridoProgramCard: View {
                         .frame(width: frame.isLargeType ? nil : room.text, alignment: .leading)
                         .padding(.top, CenitSpacing.inline)
                         .padding(.leading, CenitSpacing.inline)
-                        .frame(maxHeight: .infinity, alignment: .topLeading)
+                        .frame(maxWidth: .infinity, minHeight: CenitButtonHeight.minTapTarget, maxHeight: .infinity, alignment: .topLeading)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(CenitPressStyle())

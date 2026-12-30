@@ -45,7 +45,7 @@ struct RecorridoHowSheet: View {
     @ScaledMetric(relativeTo: .body) private var column: CGFloat = 32
 
     var body: some View {
-        CenitSheetScreen(Text(verbatim: name), subtitle: Text("Cómo se hace")) {
+        HoySheetScreen(title: Text(verbatim: name), subtitle: Text("Cómo se hace")) {
             VStack(alignment: .leading, spacing: CenitSpacing.group) {
                 if ManiquiLibrary.pieces[key] != nil { Maniqui(key: key).frame(height: Self.figure) }
                 ForEach(Array((LibraryCatalog.guide(key)?.steps ?? []).enumerated()), id: \.offset) { index, step in
@@ -57,7 +57,7 @@ struct RecorridoHowSheet: View {
                     .accessibilityElement(children: .combine)
                 }
             }
-        }
+        } footer: { EmptyView() }
     }
 }
 
@@ -80,7 +80,9 @@ struct RecorridoWhySheet: View {
     var extra: Text?
 
     var body: some View {
-        CenitSheetScreen(Text("Por qué funciona"), fit: .contentKeepingHeight) { RecorridoReasons(reasons: reasons, type: type, extra: extra) }
+        HoySheetScreen(title: Text("Por qué funciona"), keepsHeight: true, trailing: { EmptyView() }) {
+            RecorridoReasons(reasons: reasons, type: type, extra: extra)
+        } footer: { EmptyView() }
     }
 
     /// Cuánto sube lo decide Curlift, no el estudio, y se dice.
@@ -103,8 +105,8 @@ struct RecorridoBringSheet: View {
     let onBackup: () -> Void
 
     var body: some View {
-        CenitSheetScreen(Text(isHistory ? "Tu historial viene contigo" : "Trae tu plan"),
-                         subtitle: Text(isHistory ? "Series, pesos y rutinas, desde el archivo que exporta tu app" : "Como lo tengas"), fit: .actions) {
+        HoySheetScreen(title: Text(isHistory ? "Tu historial viene contigo" : "Trae tu plan"),
+                       subtitle: Text(isHistory ? "Series, pesos y rutinas, desde el archivo que exporta tu app" : "Como lo tengas")) {
             VStack(alignment: .leading, spacing: 0) {
                 if isHistory {
                     row("tray.and.arrow.down", Text(verbatim: "Hevy"), Text("Con el archivo CSV que exporta")) { onImport(.hevy) }
@@ -116,7 +118,7 @@ struct RecorridoBringSheet: View {
                 }
                 row("clock.arrow.circlepath", Text("Un respaldo de Curlift"), Text("Todo regresa como estaba"), action: onBackup)
             }
-        }
+        } footer: { EmptyView() }
     }
 
     private func row(_ symbol: String, _ title: Text, _ line: Text, action: @escaping () -> Void) -> some View {
@@ -136,9 +138,10 @@ struct RecorridoAssistantSheet: View {
     @ScaledMetric(relativeTo: .body) private var column: CGFloat = 32
 
     var body: some View {
-        CenitSheetScreen(Text("Trae tu plan de \(assistant)"), subtitle: Text("Funciona con cualquier cuenta. No conectas nada.")) {
+        HoySheetScreen(title: Text("Trae tu plan de \(assistant)"), subtitle: Text("Funciona con cualquier cuenta. No conectas nada.")) {
             VStack(alignment: .leading, spacing: CenitSpacing.group) {
                 SegmentedCapsule(selection: $assistant, options: Self.assistants.map { .init($0, title: Text(verbatim: $0)) })
+                    .accessibilityLabel(Text("Con tu IA"))
                 step(1, Text("Copia las instrucciones"), isNow: !copied)
                 step(2, Text("Pégalas en \(assistant)"), isNow: false)
                 step(3, Text("Pega aquí su respuesta"), isNow: copied)

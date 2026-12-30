@@ -44,6 +44,7 @@ struct RecorridoWeek: View {
     var body: some View {
         // El domingo queda pegado a la orilla: el hilo llega al círculo y la tarjeta ya empieza debajo.
         let route = route, length = route.length(at: CGFloat(first)), thread = length.thread / (length.thread + length.drop)
+        let selected = days.filter(\.isOn).count
         let hangs = first < days.count - 1
         ZStack(alignment: .topLeading) {
             RecorridoThread(route: route, color: color, at: CGFloat(first), shown: hangs ? shown : min(shown, thread))
@@ -52,7 +53,7 @@ struct RecorridoWeek: View {
             ForEach(Array(days.enumerated()), id: \.offset) { index, day in
                 Button { onToggle(index + 1) } label: { circle(index, day) }
                     .buttonStyle(CenitPressStyle())
-                    .disabled(!isEnabled)
+                    .disabled(!isEnabled || (day.isOn ? selected == 1 : selected == 6))
                     .accessibilityLabel(Text(verbatim: ProgramData.weekdayName(index + 1)))
                     .accessibilityAddTraits(day.isOn ? .isSelected : [])
                     .accessibilityIdentifier("recorrido.dia.\(index + 1)")
@@ -65,6 +66,7 @@ struct RecorridoWeek: View {
             // Primero corre por los días y, al llegar, baja a la tarjeta.
             withAnimation(CenitMotion.animation(CenitMotion.draw(0.62, after: 0.28), reduceMotion: reduceMotion)) { shown = thread }
             try? await Task.sleep(for: .milliseconds(860))
+            guard !Task.isCancelled else { return }
             withAnimation(CenitMotion.animation(CenitMotion.arrive(0.22), reduceMotion: reduceMotion)) { shown = 1 }
             onDrawn()
         }
@@ -160,7 +162,7 @@ struct RecorridoDayCard: View {
                     Text(verbatim: Self.name(day)).cenitFont(frame.isShort ? .displayTitle : .screenTitle, weight: .bold)
                         .foregroundStyle(CenitColor.label)
                         .accessibilityAddTraits(.isHeader)
-                    Text("\(day?.estimatedMinutes ?? 0) min · \(day?.exercises.count ?? 0) ejercicios").cenitFont(.supporting)
+                    TrainingSummaryText(String(localized: "\(day?.estimatedMinutes ?? 0) min · \(day?.exercises.count ?? 0) ejercicios")).cenitFont(.supporting)
                         .foregroundStyle(Color(darkPlate: CenitColor.DarkPlate.label))
                     // Antes de empezar: siempre a la vista, junto a los botones.
                     Text("No es consejo médico. Ante dolor, lesión o una condición de salud, consulta a un médico.").cenitText(.meta)

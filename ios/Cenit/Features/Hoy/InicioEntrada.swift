@@ -63,6 +63,9 @@ enum HoyEntryRamp {
 /// primeras letras.
 @MainActor @Observable final class HoyOpening {
     var arrived: CGFloat = HoyEntryRamp.played ? 1 : 0
+    /// Ya acabó: todo se ve completo aunque el sistema haya soltado la animación a la mitad (bajar la página mientras llegaba
+    /// dejaba lo de abajo casi invisible).
+    var isDone = HoyEntryRamp.played
 }
 
 /// Una pieza de la página que llega con la apertura.
@@ -71,7 +74,7 @@ struct HoyArrives: ViewModifier {
     let from: CGFloat
     let to: CGFloat
     var rise: CGFloat = 0
-    func body(content: Content) -> some View { content.modifier(HoyArrival(arrived: opening.arrived, from: from, to: to, rise: rise)) }
+    func body(content: Content) -> some View { content.modifier(HoyArrival(arrived: opening.arrived, from: from, to: to, rise: rise, isDone: opening.isDone)) }
 }
 
 /// Lo que llega durante la apertura: sube un poco y aparece en su tramo. Con Reducir movimiento solo aparece.
@@ -80,14 +83,15 @@ struct HoyArrival: ViewModifier, Animatable {
     let from: CGFloat
     let to: CGFloat
     var rise: CGFloat = 0
+    var isDone = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     nonisolated var animatableData: CGFloat { get { arrived } set { arrived = newValue } }
 
     func body(content: Content) -> some View {
         content
-            .opacity(max(HoyEntryRamp.unseen, HoyEntryRamp.unit(arrived, from, from + min(0.2, to - from))))
-            .offset(y: reduceMotion ? 0 : (1 - HoyEntryRamp.eased(HoyEntryRamp.unit(arrived, from, to))) * rise)
+            .opacity(isDone ? 1 : max(HoyEntryRamp.unseen, HoyEntryRamp.unit(arrived, from, from + min(0.2, to - from))))
+            .offset(y: reduceMotion || isDone ? 0 : (1 - HoyEntryRamp.eased(HoyEntryRamp.unit(arrived, from, to))) * rise)
     }
 }
 
@@ -147,12 +151,13 @@ struct HoyEntry: View {
 
     /// Lo que dice en vez de la fecha mientras mueves un día.
     let asks: String?
-    let spoken: String
+    private var spoken: String { slots.indices.contains(at) ? slots[at].day.date.formatted(date: .complete, time: .omitted) : "" }
     let isOpen: Bool
     let isScrolled: Bool
     let slots: [HoySlot]
-    let at: Int
+    let settled: Int
     let motion: HoyDeckMotion
+    private var at: Int { motion.front(settled) }
     /// Nil antes de tu primera rutina: el nombre va liso de color y sin hilo.
     let ink: ((HoySlot) -> Ink)?
     let mark: (HoySlot) -> HoyMarks<HoySlot>.Mark
@@ -203,7 +208,7 @@ struct HoyEntry: View {
                 dateRow.modifier(HoyLands(beat: RecorridoLanding.Beat.line))
                 HoyProfileButton()
                     .modifier(HoyLands(beat: RecorridoLanding.Beat.enters))
-                    .modifier(HoyArrival(arrived: arrived, from: 0.1, to: 0.4))
+                    .modifier(HoyArrival(arrived: arrived, from: 0.1, to: 0.4, isDone: opening.isDone))
                     .modifier(HoyPin(y: place.face, stop: HoyEntryPlace.pinnedLine - HoyEntryPlace.half * HoyEntryPlace.face,
                                      shrinks: HoyEntryPlace.face, anchor: .topTrailing))
                     .padding(.top, place.face)
@@ -319,7 +324,7 @@ struct HoyEntry: View {
                     .overlay(alignment: .leading) {
                         HStack(spacing: CenitSpacing.inline) {
                             HoyDateRoll(slots: slots, at: at, motion: motion, arrived: arrived)
-                            chevron.modifier(HoyArrival(arrived: arrived, from: 0.5, to: 0.75))
+                            chevron.modifier(HoyArrival(arrived: arrived, from: 0.5, to: 0.75, isDone: opening.isDone))
                         }
                     }
                 }
@@ -354,7 +359,7 @@ struct HoyEntry: View {
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { marksWidth = $0 }
         .padding(.leading, isStacked ? 0 : CenitSpacing.item)
-        .modifier(HoyArrival(arrived: arrived, from: 0.45, to: 0.7))
+        .modifier(HoyArrival(arrived: arrived, from: 0.45, to: 0.7, isDone: opening.isDone))
         .modifier(HoyEntryUnstrung(kept: isOpen ? 0 : 1))
         .visualEffect { [y = place.date] content, proxy in
             content.opacity(1 - HoyEntryRamp.unit(y - proxy.frame(in: .scrollView(axis: .vertical)).minY, 0, HoyEntryPlace.fades))

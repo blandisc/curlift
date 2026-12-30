@@ -100,12 +100,15 @@ struct HealthKitHealthSource: HealthSource {
         async let zoneBounds = store.heartRateZones()
         let samples = await pulse
         let found = await workouts
-        let watch = HealthDuplicates.match(for: range, in: found)
-        let cenit = ownWorkout(for: range, in: found)
-        // Lo ajeno que se encima con la sesión, al registro (de qué app viene y qué trae). El del reloj de Cénit no (m8).
-        for other in HealthForeignWorkouts.overlapping(range.start, range.end, in: found) where !other.isCenitWatch {
-            HealthForeignWorkouts.log(other)
+        let watch: HealthWorkoutInfo?
+        if let id = range.linkedID {
+            watch = found.first { $0.id == id && !$0.isCenit }
+        } else {
+            watch = HealthDuplicates.match(for: range, in: found)
         }
+        let cenit = ownWorkout(for: range, in: found, knownID: range.linkedID)
+        let others = HealthForeignWorkouts.overlapping(range.start, range.end, in: found)
+        HealthForeignWorkouts.logCount(others)
 
         // Calorías: las del entrenamiento del reloj; si no, las de otras fuentes (el reloj las escribe todo el día); si no,
         // un estimado con el peso. Así no se cuentan dos veces.
@@ -143,14 +146,21 @@ struct HealthKitHealthSource: HealthSource {
         if let knownID { return own.first { $0.id == knownID } }
         let matches = own.filter { $0.syncIdentifier == range.syncIdentifier }
         if !matches.isEmpty { return matches.count == 1 ? matches.first : nil }
+        guard range.manualID == nil else { return nil }
         let legacy = own.filter { $0.syncIdentifier == nil && $0.start == range.start && $0.end == range.end }
         return legacy.count == 1 ? legacy.first : nil
     }
 
-    private func removePhoneCopy(for range: HealthWorkoutRange, in found: [HealthWorkoutInfo], knownID: UUID? = nil) async {
-        guard let own = ownWorkout(for: range, in: found, knownID: knownID) else { return }
-        do { try await store.deleteWorkout(own.id) }
-        catch { healthLog.error("No se retiró la copia del iPhone al asociar el reloj: \(error.localizedDescription, privacy: .public)") }
+    @discardableResult
+    private func removePhoneCopy(for range: HealthWorkoutRange, in found: [HealthWorkoutInfo], knownID: UUID? = nil) async -> Bool {
+        guard let own = ownWorkout(for: range, in: found, knownID: knownID) else { return knownID == nil }
+        do {
+            try await store.deleteWorkout(own.id)
+            return true
+        } catch {
+            healthLog.error("No se retiró la copia del iPhone al asociar el reloj")
+            return false
+        }
     }
 
     func save(_ range: HealthWorkoutRange, report: HealthReport?, effort: EffortLevel?) async -> HealthSaveOutcome {
@@ -170,15 +180,15 @@ struct HealthKitHealthSource: HealthSource {
         do {
             id = try await store.saveWorkout(draft)
         } catch {
-            healthLog.error("No se guardó el entrenamiento en Salud: \(error.localizedDescription, privacy: .public)")
+            healthLog.error("No se guardó el entrenamiento en Salud")
             return .notSaved
         }
         if let effort {
             do { try await store.relateEffort(effort.healthEffortScore, toWorkout: id) } catch {
-                healthLog.error("No se ligó el esfuerzo: \(error.localizedDescription, privacy: .public)")
+                healthLog.error("No se ligó el esfuerzo")
             }
         }
-        healthLog.info("Entrenamiento guardado en Salud: \(id.uuidString, privacy: .public)")
+        healthLog.info("Entrenamiento guardado en Salud")
         return .saved(id)
     }
 
@@ -189,8 +199,9 @@ struct HealthKitHealthSource: HealthSource {
         if case .saved(let knownID) = outcome {
             // El del reloj pudo llegar al iPhone después de que Cénit guardó el suyo: se queda el del reloj.
             let found = await store.workouts(from: range.start, to: range.end)
-            if let watch = HealthDuplicates.match(for: range, in: found) {
-                await removePhoneCopy(for: range, in: found, knownID: knownID)
+            // Sin retirar la copia conocida hay que conservar su enlace para poder reintentar.
+            if let watch = HealthDuplicates.match(for: range, in: found),
+               await removePhoneCopy(for: range, in: found, knownID: knownID) {
                 current = .associated(watch.id)
             }
         }
@@ -198,7 +209,7 @@ struct HealthKitHealthSource: HealthSource {
             switch current {
             case .saved(let id), .associated(let id):
                 do { try await store.relateEffort(effort.healthEffortScore, toWorkout: id) } catch {
-                    healthLog.error("No se ligó el esfuerzo: \(error.localizedDescription, privacy: .public)")
+                    healthLog.error("No se ligó el esfuerzo")
                 }
             case .notSaved: break
             }
@@ -221,7 +232,7 @@ struct HealthKitHealthSource: HealthSource {
         do {
             saved = try await store.saveWorkout(draft)
         } catch {
-            healthLog.error("No se cambió la hora en Salud: \(error.localizedDescription, privacy: .public)")
+            healthLog.error("No se cambió la hora en Salud")
             return .notSaved
         }
         // Con la misma identidad Salud ya quitó el anterior; si no la tenía, se quita aquí para no dejar dos.
@@ -272,10 +283,10 @@ struct HealthKitHealthSource: HealthSource {
         guard let own = found.first(where: { $0.id == id }), own.isCenit || own.isCenitWatch else { return false }
         do {
             try await store.deleteWorkout(id)
-            healthLog.info("Entrenamiento borrado de Salud: \(id.uuidString, privacy: .public)")
+            healthLog.info("Entrenamiento borrado de Salud")
             return true
         } catch {
-            healthLog.error("No se borró el entrenamiento de Salud: \(error.localizedDescription, privacy: .public)")
+            healthLog.error("No se borró el entrenamiento de Salud")
             return false
         }
     }
@@ -283,7 +294,10 @@ struct HealthKitHealthSource: HealthSource {
     func owner(of id: UUID?, range: HealthWorkoutRange) async -> HealthWorkoutOwner {
         guard store.isAvailable else { return .none }
         let found = await store.workouts(from: range.start.addingTimeInterval(-86_400), to: range.end.addingTimeInterval(86_400))
-        if let id, let linked = found.first(where: { $0.id == id }) { return HealthWorkoutOwner(linked) }
+        if let id {
+            guard let linked = found.first(where: { $0.id == id }) else { return .none }
+            return HealthWorkoutOwner(linked)
+        }
         // Sin ligar todavía (llegó del reloj sin iPhone): el del reloj de Cénit que es el de esta sesión.
         let near = found.filter { HealthDuplicates.overlap(range.start, range.end, $0.start, $0.end) > 0 }
         if let watch = HealthDuplicates.match(for: range, in: near.filter(\.isCenitWatch)) { return .cenitWatch(watch) }
@@ -293,7 +307,7 @@ struct HealthKitHealthSource: HealthSource {
     func foreignStrengthWorkouts(from start: Date, to end: Date) async -> [HealthWorkoutInfo] {
         guard store.isAvailable else { return [] }
         let found = await store.workouts(from: start, to: end).filter { !$0.isCenit && $0.isStrength && $0.end > $0.start }
-        for workout in found where !workout.isCenitWatch { HealthForeignWorkouts.log(workout) }
+        HealthForeignWorkouts.logCount(found)
         return found
     }
 
@@ -331,7 +345,8 @@ enum HealthRemovalPlan: Hashable, Sendable {
     /// Sin entrenamiento en Salud.
     case nothing
     /// Se borra también de Salud (lo borra el iPhone o, si es del reloj, el reloj).
-    case removesFromHealth
+    case removesFromHealth(UUID)
+    case shared
     /// Es del reloj y el reloj no está (otro reloj, sin la app): se queda en Salud y se dice.
     case watchWorkoutStays
     /// Es de otra app: se queda en Salud.
@@ -340,8 +355,8 @@ enum HealthRemovalPlan: Hashable, Sendable {
     static func plan(_ owner: HealthWorkoutOwner, canAskWatch: Bool) -> HealthRemovalPlan {
         switch owner {
         case .none: .nothing
-        case .cenit: .removesFromHealth
-        case .cenitWatch: canAskWatch ? .removesFromHealth : .watchWorkoutStays
+        case .cenit(let id): .removesFromHealth(id)
+        case .cenitWatch(let info): canAskWatch ? .removesFromHealth(info.id) : .watchWorkoutStays
         case .other: .otherAppStays
         }
     }
@@ -475,13 +490,8 @@ enum HealthForeignWorkouts {
             .max { $0.start < $1.start }
     }
 
-    /// Al registro "Salud" (Consola: subsistema com.cenit.app), para saber de qué app vienen y qué metadatos traen.
-    static func log(_ workout: HealthWorkoutInfo) {
-        let metadata = workout.metadata.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: ", ")
-        healthLog.info("""
-            Entrenamiento ajeno: \(workout.sourceName, privacy: .public) (\(workout.bundleIdentifier, privacy: .public)) \
-            \(workout.start.formatted(.iso8601), privacy: .public) · \(Int(workout.duration / 60)) min · \
-            fuerza: \(workout.isStrength) · metadatos: [\(metadata, privacy: .public)]
-            """)
+    static func logCount(_ workouts: [HealthWorkoutInfo]) {
+        let count = workouts.count { !$0.isCenitWatch }
+        healthLog.info("Entrenamientos ajenos: \(count)")
     }
 }

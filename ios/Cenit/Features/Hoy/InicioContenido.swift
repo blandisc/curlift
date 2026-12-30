@@ -12,18 +12,20 @@ struct HoyContent: View {
     let tallest: CGFloat
 
     var body: some View {
-        if let notice = stage.notice, pane.route == .notice {
+        if case .detail(let detail) = pane.route {
+            stage.detailView?(detail)
+        } else if let notice = stage.notice, pane.route == .notice {
             HoyNoticeSheet(notice: notice, stage: stage, pane: pane, tallest: tallest)
         } else if let facts = stage.facts {
             switch pane.route {
-            case .notice: EmptyView()
+            case .notice, .detail: EmptyView()
             case .routines: HoyRoutinesSheet(facts: facts, stage: stage, pane: pane, tallest: tallest)
             case .programs: HoyProgramsSheet(stage: stage, pane: pane, tallest: tallest)
             case .program(let id): if let program = ProgramCatalog.program(id) { HoyProgramSheet(program: program, isYours: facts.programID == id, stage: stage, pane: pane, tallest: tallest) }
             case .routine(let key): if let routine = facts.routine(key) { HoyRoutineSheet(routine: routine, facts: facts, stage: stage, pane: pane, tallest: tallest) }
             case .mark(let id): if let mark = facts.mark(id) { HoyLiftSheet(mark: mark, facts: facts, stage: stage, pane: pane, tallest: tallest) }
             case .marks: HoyLiftsSheet(facts: facts, stage: stage, pane: pane, tallest: tallest)
-            case .weight: if let weight = facts.weight { HoyWeightSheet(weight: weight, facts: facts, stage: stage, pane: pane, tallest: tallest) }
+            case .weight: HoyWeightSheet(weight: facts.weight, facts: facts, stage: stage, pane: pane, tallest: tallest)
             case .week: HoyWeekSheet(facts: facts, stage: stage, pane: pane, tallest: tallest)
             case .series: HoySeriesSheet(facts: facts, stage: stage, pane: pane, tallest: tallest)
             case .history: HoyMonthsSheet(facts: facts, stage: stage, pane: pane, tallest: tallest)
@@ -33,7 +35,33 @@ struct HoyContent: View {
     }
 }
 
+extension HoyPane {
+    /// Solo corta cuando el tramo ya llena la hoja incluso con la letra más
+    /// chica. Así el resto aumenta el recorrido de la lista, nunca la hoja.
+    func firstRows<Row>(_ rows: [Row], tallest: CGFloat, above: CGFloat = 0,
+                        minimum: (Row) -> CGFloat = { _ in CenitButtonHeight.minTapTarget }) -> ArraySlice<Row> {
+        guard !showsTail else { return rows[...] }
+        let title = CenitButtonHeight.roundInRow
+        var room = tallest - HoyStageLayer.handleRoom - title - above
+        for index in rows.indices {
+            room -= minimum(rows[index])
+            if room <= 0 { return rows[...index] }
+        }
+        return rows[...]
+    }
+}
+
+private extension View {
+    func hoyOrigin(_ kind: BentoSheet, in pane: HoyPane) -> some View {
+        onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { pane.buttons[kind] = $0 }
+    }
+}
+
 extension HoyStage {
+    func show(_ kind: BentoSheet, from pane: HoyPane) {
+        replace(.panel(kind), from: pane, rect: pane.buttons[kind] ?? .zero)
+    }
+
     /// Cierra todo y, ya abajo, hace lo suyo: empezar, ir a otra pantalla, crear.
     func finish(_ then: @escaping () -> Void) { closeAll(then: then) }
 }
@@ -138,12 +166,14 @@ private struct HoyRoutinesSheet: View {
     let pane: HoyPane
     let tallest: CGFloat
 
+    @Environment(\.dynamicTypeSize) private var typeSize
     static let circle: CGFloat = 32
     static let bar: CGFloat = 8
     /// El botón de los 35 es una cápsula: la hoja sale con esa esquina.
     private static let pill: CGFloat = 22
     /// Las rayas empiezan donde empiezan los nombres.
     private static let inset: CGFloat = 44
+    private static let rowHeight: CGFloat = 62
 
     var body: some View {
         HoySheet(pane: pane, tallest: tallest, title: String(localized: "Rutinas y programas"), titleKey: "t:routines", isTall: true, hasFoot: false) {} list: {
@@ -154,20 +184,24 @@ private struct HoyRoutinesSheet: View {
                 Button { stage.finish { stage.actions.push(.routines) } } label: { Text("Ver todas").cenitText(.supporting, weight: .medium).cenitTouchTarget(text: .supporting) }
                     .buttonStyle(.cenitPress).hoyClears()
             }
-            ForEach(Array(Self.ordered(facts).enumerated()), id: \.element.key) { index, routine in row(routine, isFirst: index == 0) }
-            // Rápido y Full body, si no los tienes entre tus rutinas.
-            HoyQuickStart(routines: facts.routines, workouts: facts.workouts, onlyMissing: true) { start in stage.finish(start) }
-            HStack(spacing: CenitSpacing.item) {
-                CapsuleButton(.secondary, size: .compact, fullWidth: true) { stage.finish(stage.actions.create) } label: { Label("Crear rutina", systemImage: "plus") }
-                CapsuleButton(.secondary, size: .compact, fullWidth: true) { stage.finish(stage.actions.bringPlan) } label: { Label("Importar plan", systemImage: "arrow.down.to.line") }
+            let routines = Self.ordered(facts)
+            let first = pane.firstRows(routines, tallest: tallest, minimum: { _ in Self.rowHeight })
+            ForEach(Array(first.enumerated()), id: \.element.key) { index, routine in row(routine, isFirst: index == 0) }
+            if first.count == routines.count {
+                // Rápido y Full body, si no los tienes entre tus rutinas.
+                HoyQuickStart(routines: facts.routines, workouts: facts.workouts, onlyMissing: true) { start in stage.finish(start) }
+                HStack(spacing: CenitSpacing.item) {
+                    CapsuleButton(.secondary, size: .compact, fullWidth: true) { stage.finish(stage.actions.create) } label: { Label("Crear rutina", systemImage: "plus") }
+                    CapsuleButton(.secondary, size: .compact, fullWidth: true) { stage.finish(stage.actions.bringPlan) } label: { Label("Importar plan", systemImage: "arrow.down.to.line") }
+                }
+                .padding(.top, CenitSpacing.group)
+                HoySheetHeading(title: String(localized: "Programas"), detail: String(localized: "según lo que necesitas", comment: "Junto al título Programas"))
+                HoyCoverRail(stage: stage, board: pane.list)
+                CapsuleButton(.secondary, size: .compact, fullWidth: true) { stage.open(.programs, from: pane.list, tile: "programs") } label: { Text("Ver los \(ProgramCatalog.all.count) programas") }
+                    .hoyTile("programs", radius: Self.pill)
+                    .accessibilityIdentifier("inicio.hoja.programas")
+                    .padding(.top, CenitSpacing.rowInset)
             }
-            .padding(.top, CenitSpacing.group)
-            HoySheetHeading(title: String(localized: "Programas"), detail: String(localized: "según lo que necesitas", comment: "Junto al título Programas"))
-            HoyCoverRail(stage: stage, board: pane.list)
-            CapsuleButton(.secondary, size: .compact, fullWidth: true) { stage.open(.programs, from: pane.list, tile: "programs") } label: { Text("Ver los \(ProgramCatalog.all.count) programas") }
-                .hoyTile("programs", radius: Self.pill)
-                .accessibilityIdentifier("inicio.hoja.programas")
-                .padding(.top, CenitSpacing.rowInset)
         } foot: {}
     }
 
@@ -227,16 +261,25 @@ private struct HoyRoutinesSheet: View {
                 if !isFirst { CenitSeparator().padding(.leading, Self.inset) }
                 HStack(spacing: CenitSpacing.group) {
                     HoyShared("rc:\(routine.key)", .figure(HoyFigure(fill: routine.trainingType.color))).frame(width: Self.circle, height: Self.circle)
-                    VStack(alignment: .leading, spacing: CenitSpacing.line) {
-                        HoyShared("rn:\(routine.key)", HoyWords(text: routine.localizedName)).minimumScaleFactor(CenitShrink.tight)
-                        Text("\(routine.sortedItems.count) ejercicios · \(routine.estimatedMinutes) min").cenitText(.meta, numeric: true)
+                    let stacked = typeSize > .large
+                    let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: CenitSpacing.inline)) : AnyLayout(HStackLayout(spacing: CenitSpacing.group))
+                    layout {
+                        VStack(alignment: .leading, spacing: CenitSpacing.line) {
+                            HoyShared("rn:\(routine.key)", HoyWords(text: routine.localizedName, lines: stacked ? nil : 2))
+                            TrainingSummaryText(String(localized: "\(routine.sortedItems.count) ejercicios · \(routine.estimatedMinutes) min")).cenitText(.meta, numeric: true)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        let date = when(routine)
+                        if !date.isEmpty {
+                            Text(verbatim: date).cenitFont(isToday ? .supporting : .meta, weight: isToday ? .semibold : .regular)
+                                .foregroundStyle(isToday ? CenitColor.label : CenitColor.secondaryLabel)
+                        }
                     }
-                    Spacer(minLength: 0)
-                    Text(verbatim: when(routine)).cenitFont(isToday ? .supporting : .meta, weight: isToday ? .semibold : .regular)
-                        .foregroundStyle(isToday ? CenitColor.label : CenitColor.secondaryLabel)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.vertical, CenitSpacing.item)
                     HoyChevron()
                 }
-                .frame(minHeight: 62) // diseño: libre — del diseño
+                .frame(minHeight: Self.rowHeight)
             }
             .contentShape(Rectangle())
         }
@@ -340,7 +383,8 @@ struct HoyCoverShade: View {
 /// La portada de un grupo de programas con su nombre.
 struct HoyNeedCover: View {
     let need: ProgramNeed
-    var height: CGFloat = 112
+    static let normalHeight: CGFloat = 112
+    var height: CGFloat = Self.normalHeight
 
     var body: some View {
         HoyCover(name: need.cover, alignment: .init(horizontal: .center, vertical: .center))
@@ -365,7 +409,11 @@ private struct HoyProgramsSheet: View {
     var body: some View {
         HoySheet(pane: pane, tallest: tallest, title: String(localized: "\(ProgramCatalog.all.count) programas"), subtitle: String(localized: "Escoge por lo que necesitas.", comment: "La hoja de los 35 programas"), isTall: true, hasFoot: false) {} list: {
             VStack(alignment: .leading, spacing: CenitSpacing.stack) {
-                ForEach(ProgramNeed.allCases) { need in
+                let groups = pane.firstRows(ProgramNeed.allCases, tallest: tallest) { need in
+                    let row = CenitButtonHeight.row
+                    return HoyNeedCover.normalHeight + CGFloat(need.programs.count) * row
+                }
+                ForEach(groups) { need in
                     VStack(spacing: CenitSpacing.inline) {
                         HoyNeedCover(need: need)
                         VStack(spacing: 0) { ForEach(Array(need.programs.enumerated()), id: \.element.id) { index, program in row(program, isFirst: index == 0) } }
@@ -381,7 +429,7 @@ private struct HoyProgramsSheet: View {
             HoySheetRow(isFirst: isFirst, height: CenitButtonHeight.row) {
                 VStack(alignment: .leading, spacing: CenitSpacing.line) {
                     HoyShared("pn:\(program.id)", HoyWords(text: program.name.resolved(english: AppLanguage.isEnglish))).minimumScaleFactor(CenitShrink.tight)
-                    Text("\(HoyProgramSheet.days(program)) días · \(HoyProgramSheet.minutes(program)) min", comment: "Un programa en la lista: 2–3 días · 45–55 min").cenitText(.meta, numeric: true)
+                    TrainingSummaryText(String(localized: "\(HoyProgramSheet.days(program)) días · \(HoyProgramSheet.minutes(program)) min", comment: "Un programa en la lista: 2–3 días · 45–55 min")).cenitText(.meta, numeric: true)
                 }
             } right: { HoyChevron() }
         }
@@ -444,7 +492,7 @@ struct HoyProgramSheet: View {
                     HoySheetRow(isFirst: index == 0) {
                         Text(verbatim: day.name.resolved(english: english)).cenitText(.bodyText)
                     } right: {
-                        Text("\(day.exercises.reduce(0) { $0 + $1.sets }) series · \(day.estimatedMinutes ?? 0) min").cenitText(.supporting, numeric: true)
+                        TrainingSummaryText(String(localized: "\(day.exercises.reduce(0) { $0 + $1.sets }) series · \(day.estimatedMinutes ?? 0) min")).cenitText(.supporting, numeric: true)
                     }
                     .accessibilityElement(children: .combine)
                 }
@@ -484,7 +532,7 @@ private struct HoyRoutineSheet: View {
         HoySheet(pane: pane, tallest: tallest, title: routine.localizedName, titleKey: "rn:\(routine.key)",
                  subtitle: String(localized: "\(routine.estimatedMinutes) min · \(HoyData.muscleList(of: routine))", comment: "La hoja de una rutina: 55 min · pecho, hombro y tríceps")) {} list: {
             HoyTintBar(key: "rc:\(routine.key)", color: routine.trainingType.color)
-            ForEach(Array(draft.items.enumerated()), id: \.offset) { index, item in
+            ForEach(Array(pane.firstRows(draft.items, tallest: tallest).enumerated()), id: \.offset) { index, item in
                 HoySheetRow(isFirst: index == 0) {
                     Text(verbatim: item.name).cenitText(.bodyText).cenitExerciseName()
                 } right: { Text(verbatim: RoutineDraft.planLine(item)).cenitText(.supporting, numeric: true) }
@@ -542,7 +590,7 @@ private struct HoyLiftSheet: View {
             }
             if !records.isEmpty {
                 HoySheetHeading(title: String(localized: "Récords"))
-                ForEach(Array(records.enumerated()), id: \.element.id) { row, record in self.record(record, isFirst: row == 0) }
+                ForEach(Array(pane.firstRows(records, tallest: tallest, above: mark.isSingle ? 0 : HoyChart.normalHeight).enumerated()), id: \.element.id) { row, record in self.record(record, isFirst: row == 0) }
             }
         } foot: {}
         // Al recorrer con el dedo, la lista suelta su renglón.
@@ -550,7 +598,7 @@ private struct HoyLiftSheet: View {
     }
 
     private var chart: some View {
-        HoyChart(key: "l:\(mark.id)", points: mark.points.map { .init(date: $0.date, value: $0.value, isRecord: $0.isRecord, isGold: $0.date == gold) }, ink: mark.type.color,
+        HoyChart(key: "l:\(mark.id)", points: facts.points(mark), ink: mark.type.color,
                  goal: mark.possible.map { .init(date: facts.now, value: $0) }, now: facts.now, number: mark.number, asked: asked, index: $index)
             .accessibilityLabel(Text(verbatim: "\(mark.name), \(mark.change(to: mark.last)) \(facts.panorama.sinceTitle)"))
     }
@@ -573,7 +621,7 @@ private struct HoyLiftSheet: View {
 
     /// Un renglón de la lista enseña su punto en la gráfica.
     private func record(_ record: HoyPanorama.Record, isFirst: Bool) -> some View {
-        let place = mark.points.firstIndex { $0.date == record.date }, isGold = record.date == gold
+        let place = facts.positions(mark)[record.date], isGold = record.date == gold
         return Button {
             if let place { asked = asked == place ? nil : place }
         } label: {
@@ -606,6 +654,14 @@ private struct HoyLiftsSheet: View {
     let pane: HoyPane
     let tallest: CGFloat
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var longest: CGFloat = 0
+    @State private var room: CGFloat = 0
+    private var column: HoyMarkNames {
+        let gap = CenitSpacing.group
+        return HoyMarkNames(longest: longest, available: Self.name, limit: room - Self.number - 3 * gap)
+    }
+
     static let name: CGFloat = 90
     static let number: CGFloat = 96
     static let line: CGFloat = 56
@@ -615,33 +671,46 @@ private struct HoyLiftsSheet: View {
         HoySheet(pane: pane, tallest: tallest, title: String(localized: "Tus marcas"), titleKey: "t:marks",
                  subtitle: panorama.recordsDetail) {} list: {
             if panorama.marks.isEmpty { CenitEmptyNote(Text(verbatim: HoyEmpty.marksLong)) }
-            ForEach(Array(panorama.marks.enumerated()), id: \.element.id) { index, mark in row(mark, isFirst: index == 0, top: top) }
+
+            VStack(spacing: 0) {
+                ForEach(Array(pane.firstRows(panorama.marks, tallest: tallest, minimum: { _ in Self.line }).enumerated()), id: \.element.id) { index, mark in row(mark, isFirst: index == 0, top: top) }
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { room = $0 }
+            .background {
+                ZStack {
+                    ForEach(panorama.marks) { mark in HoyWordsView(words: HoyWords(text: mark.short, style: .supporting)) }
+                }
+                .fixedSize().hidden()
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { longest = $0 }
+            }
         } foot: {
-            HStack(spacing: CenitSpacing.item) {
-                CapsuleButton(.secondary, size: .compact, fullWidth: true) { stage.finish { stage.actions.push(.records(.threeMonths)) } } label: { Text("Todos tus récords") }
-                CapsuleButton(.secondary, size: .compact, fullWidth: true) { stage.finish(stage.actions.strength) } label: { Text("Tu fuerza") }
+            let layout = typeSize >= .xxLarge ? AnyLayout(VStackLayout(spacing: CenitSpacing.item)) : AnyLayout(HStackLayout(spacing: CenitSpacing.item))
+            layout {
+                CapsuleButton(.secondary, size: .compact, fullWidth: true, wraps: true) { stage.finish { stage.actions.push(.records(.threeMonths)) } } label: { Text("Todos tus récords") }
+                CapsuleButton(.secondary, size: .compact, fullWidth: true, wraps: true) { stage.show(.strength, from: pane) } label: { Text("Tu fuerza") }
+                    .hoyOrigin(.strength, in: pane)
             }
         }
     }
 
     private func row(_ mark: HoyLiftMark, isFirst: Bool, top: Double) -> some View {
-        let tile = "mark:\(mark.id)", records = Array(facts.records(mark.id).reversed()), extent = (mark.points.map(\.value).max() ?? 0) - mark.low
+        let tile = "mark:\(mark.id)", records = Array(facts.records(mark.id).reversed())
         let isOnce = mark.isSingle && records.isEmpty
         return Button { stage.open(.mark(mark.id), from: pane.list, tile: tile) } label: {
             VStack(alignment: .leading, spacing: 0) {
                 if !isFirst { CenitSeparator() }
                 HStack(spacing: CenitSpacing.group) {
                     VStack(alignment: .leading, spacing: CenitSpacing.line) {
-                        HoyShared("n:\(mark.id)", HoyWords(text: mark.short, style: .supporting)).minimumScaleFactor(CenitShrink.number)
+                        HoyShared("n:\(mark.id)", HoyWords(text: mark.short, style: .supporting, lines: 2))
+                            .frame(width: column.width / column.scale, alignment: .leading)
+                            .scaleEffect(column.scale, anchor: .leading)
                         // Con un solo día no hay más que contar: cuándo, junto a su nombre.
                         if isOnce { Text(verbatim: facts.when(mark)).cenitText(.meta).lineLimit(1).minimumScaleFactor(CenitShrink.tight).hoyClears() }
                     }
-                    .frame(width: Self.name, alignment: .leading)
+                    .frame(width: column.width, alignment: .leading)
                     GeometryReader { proxy in
-                        let tall = 42 * CGFloat(extent / top)
-                        if !mark.isSingle {
-                            HoySpots { HoyShared("l:\(mark.id)", .trace(HoyTrace(mark.places(), ink: mark.type.color))).hoySpot(CGRect(x: 4, y: 48 - tall, width: max(1, proxy.size.width - 10), height: tall)) }
-                        }
+                        let area = CGRect(x: 4, y: 6, width: max(1, proxy.size.width - 10), height: 42)
+                        HoySpots { HoyShared("l:\(mark.id)", .trace(HoyTrace(mark.places(), ink: mark.type.color))).hoySpot(mark.lineFrame(in: area, scale: top)) }
                     }
                     .frame(height: Self.line)
                     VStack(alignment: .trailing, spacing: 0) {
@@ -673,6 +742,7 @@ private struct HoyLiftsSheet: View {
                     HStack(spacing: CenitSpacing.inline) {
                         if isGold { HoyCup() }
                         Text(verbatim: mark.number(record.value)).cenitFont(.supporting, weight: .semibold, numeric: true)
+                            .minimumScaleFactor(CenitShrink.last)
                     }
                     .foregroundStyle(isGold ? CenitColor.Topic.record : CenitColor.label)
                     Text(verbatim: facts.short(record.date)).cenitFont(.meta, numeric: true).foregroundStyle(isGold ? CenitColor.Topic.record : CenitColor.secondaryLabel)
@@ -691,7 +761,7 @@ private struct HoyLiftsSheet: View {
 // MARK: - Tu peso
 
 private struct HoyWeightSheet: View {
-    let weight: HoyWeeklyWeight
+    let weight: HoyWeeklyWeight?
     let facts: HoyFacts
     let stage: HoyStage
     let pane: HoyPane
@@ -704,40 +774,55 @@ private struct HoyWeightSheet: View {
     private enum Editing: String, Identifiable { case weight, goal; var id: String { rawValue } }
 
     var body: some View {
-        let value = index.map { weight.weeks[min($0, weight.weeks.count - 1)].kilograms } ?? weight.latest
         HoySheet(pane: pane, tallest: tallest, title: String(localized: "Tu peso"), titleKey: "t:peso") {
-            HoyFigureHead(key: "k:peso", number: MassText.number(value), unit: MassText.symbol(), spoken: "\(MassText.string(value)). \(index.map(weight.week) ?? weight.changed(since: weight.since, unit: true))",
-                          note: Text(verbatim: ""), noteKey: "g:peso", noteWords: index.map(weight.week) ?? weight.changed(since: weight.since, unit: true)) {}
+            if let weight {
+                let selected = index.flatMap { weight.weeks.indices.contains($0) ? $0 : nil }
+                let value = selected.map { weight.weeks[$0].kilograms } ?? weight.latest
+                let note = selected.map(weight.week) ?? weight.changed(since: weight.since, unit: true)
+                HoyFigureHead(key: "k:peso", number: MassText.number(value), unit: MassText.symbol(), spoken: "\(MassText.string(value)). \(note)",
+                              note: Text(verbatim: ""), noteKey: "g:peso", noteWords: note) {}
+            }
         } list: {
-            if weight.weeks.count > 1 {
-                HoyChart(key: "l:peso", points: weight.weeks.map { .init(date: $0.start, value: $0.kilograms) }, ink: HoyInk.weight, height: Self.chart, least: HoyWeeklyWeight.least,
+            if weight == nil {
+                if facts.weightLoaded { CenitEmptyNote(Text(verbatim: HoyEmpty.weight)) }
+                else { ProgressView("Buscando tu peso…").frame(maxWidth: .infinity) }
+            } else if let weight, weight.weeks.count > 1 {
+                HoyChart(key: "l:peso", points: facts.weightPoints, ink: HoyInk.weight, height: Self.chart(tallest),
                          grid: WeightDisplay.unit.kilograms(1), now: facts.now, number: { MassText.number($0) }, index: $index)
                     .accessibilityLabel(Text(verbatim: "\(String(localized: "Tu peso")), \(weight.changed(since: weight.since, unit: true))"))
-                Text("Cada punto es el promedio de una semana.", comment: "La hoja de Tu peso").cenitText(.meta).padding(.top, CenitSpacing.item).hoyClears()
+                Text("Cada punto es el promedio de una semana.", comment: "La hoja de Tu peso").cenitText(.meta).fixedSize(horizontal: false, vertical: true).padding(.top, CenitSpacing.item).hoyClears()
             }
         } foot: {
             CapsuleButton(fullWidth: true) { editing = .weight } label: { Text("Anotar peso") }
+                .disabled(!facts.canLogWeight)
             HStack(spacing: CenitSpacing.item) {
-                quiet(goal == nil ? Text("Ponerte una meta", comment: "La hoja de Tu peso: peso meta") : Text("Cambiar tu meta", comment: "La hoja de Tu peso: ya hay un peso meta")) { editing = .goal }
-                quiet(Text("Tu cuerpo", comment: "La hoja de Tu peso: abre grasa, IMC y lo de Salud")) { stage.finish(stage.actions.body) }
+                if weight != nil {
+                    quiet(goal == nil ? Text("Ponerte una meta", comment: "La hoja de Tu peso: peso meta") : Text("Cambiar tu meta", comment: "La hoja de Tu peso: ya hay un peso meta")) { editing = .goal }
+                }
+                quiet(Text("Tu cuerpo", comment: "La hoja de Tu peso: abre grasa, IMC y lo de Salud")) { stage.show(.body, from: pane) }
+                    .hoyOrigin(.body, in: pane)
             }
         }
         .sheet(item: $editing) { editing in
             switch editing {
             case .weight:
                 let own = BodyWeightLog.entry(on: facts.now, in: context)
-                BodyWeightEditor(title: Text("Anotar peso"), subtitle: Text("Hoy"), kilograms: own?.kilograms ?? weight.latest, save: { BodyWeightLog.record($0, now: facts.now, in: context) },
+                BodyWeightEditor(title: Text("Anotar peso"), subtitle: Text("Hoy"), kilograms: BodyWeightEditor.initial(today: own, latest: weight?.lastReading, in: context),
+                                 save: { BodyWeightLog.record($0, now: facts.now, in: context) != nil },
                                  delete: own.map { entry in { BodyWeightLog.delete(entry, in: context) } })
             case .goal:
-                BodyGoalEditor(current: weight.latest, goal: goal) { new in
-                    WeeklyGoals.setBodyWeight(new, now: facts.now, in: context)
-                    context.saveOrReport()
+                if let weight {
+                    BodyGoalEditor(current: weight.latest, goal: goal) { new in
+                        WeeklyGoals.setBodyWeight(new, now: facts.now, in: context)
+                        context.saveOrReport()
+                    }
                 }
             }
         }
     }
 
-    static let chart: CGFloat = 160
+    /// La gráfica cede un poco cuando la hoja ya no puede crecer (iPhone Duo cerrado): el renglón de abajo se lee completo.
+    static func chart(_ tallest: CGFloat) -> CGFloat { min(160, max(120, tallest - 380)) }
     /// Solo lee: abrir la hoja no crea metas.
     @Query private var goals: [WeeklyGoals]
     private var goal: Double? { goals.first?.bodyWeightGoal }
@@ -757,19 +842,6 @@ private struct HoyWeekSheet: View {
 
     static let circle: CGFloat = 34
 
-    private struct Part: Identifiable {
-        var title: String
-        var days: [HoyPatchDay]
-        var id: String { title }
-    }
-
-    private var parts: [Part] {
-        let days = facts.week.filter { !$0.isEmpty }
-        return [Part(title: String(localized: "Hecho", comment: "Tu semana: lo ya entrenado"), days: days.filter { !$0.isAhead }),
-                Part(title: String(localized: "Hoy"), days: days.filter { $0.isAhead && $0.isToday }),
-                Part(title: String(localized: "Falta", comment: "Tu semana: lo que viene"), days: days.filter { $0.isAhead && !$0.isToday })].filter { !$0.days.isEmpty }
-    }
-
     var body: some View {
         let said = facts.said, streak = facts.panorama.streak, series = facts.series
         HoySheet(pane: pane, tallest: tallest, title: String(localized: "Tu semana"), titleKey: "t:sem") {
@@ -780,7 +852,7 @@ private struct HoyWeekSheet: View {
                 }
             }
         } list: {
-            let parts = parts
+            let parts = facts.parts
             if parts.isEmpty { CenitEmptyNote(Text(verbatim: HoyEmpty.series)) }
             ForEach(Array(parts.enumerated()), id: \.element.id) { index, part in
                 HoySheetHeading(title: part.title, isFirst: index == 0)
@@ -795,7 +867,8 @@ private struct HoyWeekSheet: View {
             }
         } foot: {
             HStack(spacing: CenitSpacing.item) {
-                CapsuleButton(.secondary, size: .compact, fullWidth: true) { stage.finish(stage.actions.streak) } label: { Text("Tu racha", comment: "La hoja de Tu semana: abre el mapa de tus semanas y su pausa") }
+                CapsuleButton(.secondary, size: .compact, fullWidth: true) { stage.show(.streak, from: pane) } label: { Text("Tu racha", comment: "La hoja de Tu semana: abre el mapa de tus semanas y su pausa") }
+                    .hoyOrigin(.streak, in: pane)
                 CapsuleButton(.secondary, size: .compact, fullWidth: true) { stage.finish { stage.actions.push(.goals) } } label: { Text("Tu meta", comment: "La hoja de Tu semana: abre Metas de la semana") }
             }
         }
@@ -824,51 +897,142 @@ private struct HoyWeekSheet: View {
 
 // MARK: - Series por músculo
 
+struct HoyMuscleColumns: View {
+    let rows: [HoySeries.Row]
+    let showsStatus: Bool
+    @Binding var picked: String?
+    @State private var longest: CGFloat = 0
+    static let column: CGFloat = 168
+    private var nameStyle: CenitTextStyle { rows.count > 5 ? .chartLabel : .meta }
+
+    // La caja conserva el alto de la letra sin encoger aunque una cifra o un estado sea largo.
+    private func slot<Label: View>(_ style: CenitTextStyle, @ViewBuilder label: () -> Label) -> some View {
+        Text(verbatim: "8").cenitFont(style).hidden()
+            .frame(maxWidth: .infinity)
+            .overlay { label().lineLimit(1).minimumScaleFactor(CenitShrink.number) }
+    }
+
+    private func name(_ row: HoySeries.Row) -> some View {
+        slot(nameStyle) {
+            GeometryReader { box in
+                let scale = min(1, box.size.width / max(1, longest))
+                HoyColumn.name(row, crowded: rows.count > 5)
+                    .fixedSize()
+                    .scaleEffect(scale)
+                    .frame(width: box.size.width, height: box.size.height)
+            }
+        }
+    }
+
+    var body: some View {
+        let most = max(1, rows.map(\.total).max() ?? 1)
+        let selected = rows.first { $0.id == picked }?.id ?? rows.first?.id
+        HStack(alignment: .bottom, spacing: CenitSpacing.item) {
+            ForEach(rows) { row in
+                Button { picked = row.id } label: {
+                    VStack(spacing: 0) {
+                        VStack(spacing: 0) {
+                            slot(.cardTitle) { HoyColumn.number(row) }
+                            if showsStatus { slot(.chartLabel) { HoyColumn.note(row) } }
+                        }
+                        .padding(.bottom, CenitSpacing.item)
+                        HoyColumn.bar(row, selected: selected == row.id)
+                            .frame(width: HoyColumn.width, height: Self.column * CGFloat(row.total / most))
+                        name(row).padding(.top, CenitSpacing.item)
+                    }
+                    .frame(minWidth: 0, maxWidth: .infinity)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.cenitPress)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: "\(row.region.localizedName) \(String(localized: "\(HoySeries.exact(row.done)) de \(HoySeries.exact(row.total))", comment: "Series de un músculo: 8½ de 14"))"))
+                .accessibilityAddTraits(selected == row.id ? [.isButton, .isSelected] : .isButton)
+            }
+        }
+        .sensoryFeedback(.selection, trigger: picked)
+        .background {
+            ZStack {
+                ForEach(rows) { row in
+                    HoyWordsView(words: HoyWords(text: row.region.localizedName, style: nameStyle, weight: .medium))
+                }
+            }
+            .fixedSize().hidden()
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { longest = $0 }
+        }
+    }
+}
+
 private struct HoySeriesSheet: View {
     let facts: HoyFacts
     let stage: HoyStage
     let pane: HoyPane
     let tallest: CGFloat
 
+    @State private var selectedWeek: Int?
+    /// Series por semana con el periodo anterior a la vista. `-cenitComparar YES` (capturas): ya encendido.
+    @State private var comparing = LaunchFlags.bool("cenitComparar")
+
     @State private var picked: String?
 
-    static let column: CGFloat = 168
     static let row: CGFloat = 46
-    static let dayWidth: CGFloat = 92
+    @Environment(\.dynamicTypeSize) private var typeSize
+    static let dayWidth: CGFloat = 144
     static let bar: CGFloat = 10
 
     var body: some View {
-        let rows = facts.muscles, most = max(1, rows.map(\.total).max() ?? 1), title = HoyZoneTitle.series(facts.series), chosen = rows.first { $0.id == picked } ?? rows.first
-        HoySheet(pane: pane, tallest: tallest, title: title.title, titleKey: "t:series", subtitle: title.line) {} list: {
+        let rows = facts.muscles, title = HoyZoneTitle.series(facts.series), chosen = rows.first { $0.id == picked } ?? rows.first
+        HoySheet(pane: pane, tallest: tallest, title: title.title, titleKey: "t:series", subtitle: title.line, hasFoot: false) {} list: {
             if rows.isEmpty { CenitEmptyNote(Text(verbatim: HoyEmpty.series)) }
-            HStack(alignment: .bottom, spacing: rows.count > 5 ? CenitSpacing.inline : CenitSpacing.item) {
-                ForEach(rows) { row in
-                    Button { picked = row.id } label: {
-                        VStack(spacing: 0) {
-                            VStack(spacing: 0) {
-                                HoyColumn.number(row)
-                                if facts.series.done > 0 { HoyColumn.note(row) }
-                            }
-                            .padding(.bottom, CenitSpacing.item)
-                            HoyColumn.bar(row).frame(width: HoyColumn.width, height: Self.column * CGFloat(row.total / most)).opacity(chosen?.id == row.id ? 1 : CenitAlpha.half)
-                            HoyColumn.name(row, crowded: rows.count > 5).padding(.top, CenitSpacing.item)
-                        }
-                        .lineLimit(1).minimumScaleFactor(CenitShrink.number)
-                        .frame(maxWidth: .infinity)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.cenitPress)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Text(verbatim: "\(row.region.localizedName) \(String(localized: "\(HoySeries.exact(row.done)) de \(HoySeries.exact(row.total))", comment: "Series de un músculo: 8½ de 14"))"))
-                    .accessibilityAddTraits(chosen?.id == row.id ? [.isButton, .isSelected] : .isButton)
-                }
-            }
-            .sensoryFeedback(.selection, trigger: picked)
-            if let chosen { detail(chosen, most: rows.map { days($0).count }.max() ?? 1) }
+            HoyMuscleColumns(rows: rows, showsStatus: facts.series.done > 0, picked: $picked)
+            // Junto a las barras: arriba dice cuántas series y las barras suman más.
             Text(verbatim: HoyPanorama.seriesCounted(facts.series.done + facts.series.ahead))
                 .cenitText(.meta).fixedSize(horizontal: false, vertical: true).padding(.top, CenitSpacing.group).hoyClears()
-        } foot: {
-            CapsuleButton(.secondary, size: .compact, fullWidth: true) { stage.finish(stage.actions.weekly) } label: { Text("Series de cada semana", comment: "La hoja de Series por músculo: abre las últimas 12 semanas") }
+            if let chosen { detail(chosen, most: rows.map { days($0).count }.max() ?? 1) }
+            if let chosen {
+                DisclosureGroup("Ejercicios") {
+                    HoySeriesPanel(series: facts.series, now: facts.now, detailOnly: chosen)
+                        .padding(.vertical, CenitSpacing.item)
+                    Text("Los estudios recomiendan al menos \(facts.series.goal) por músculo a la semana. No hay un máximo probado.")
+                        .cenitText(.meta).fixedSize(horizontal: false, vertical: true)
+                }
+                .tint(HoyInk.done)
+                .padding(.top, CenitSpacing.stack)
+                .hoyClears()
+            }
+            let data = facts.panorama.weeklyProgress
+            // Con menos de dos semanas anotadas no hay qué comparar.
+            if data.comparesWeeklySets {
+                CenitCardHeader(Text("Series por semana"), subtitle: data.weeklyAverageText.map { Text($0) }) { EmptyView() }
+                    .padding(.top, CenitSpacing.stack).hoyClears()
+                setsDetail(data)
+            }
+        } foot: { EmptyView() }
+    }
+
+    @ViewBuilder
+    private func setsDetail(_ data: ProgresoData) -> some View {
+        // Adentro, el mismo estilo que afuera: rayitas apiladas.
+        // Solo se quitan semanas anteriores al primer registro. Al comparar, ambos periodos conservan sus 12 posiciones.
+        let previous = comparing && data.weeklyPrevious.contains { $0 > 0 } ? data.weeklyPrevious : nil
+        let start = previous == nil ? data.weeklyTotals.weeks.prefix { $0.sets == 0 }.count : 0
+        WeekColumns(weeks: Array(data.weeklyColumns.dropFirst(start)), average: data.weeklyTotals.average,
+                    axis: data.weeklyAxis(from: start).map { Text($0) }, previous: previous,
+                    ticks: true, selection: $selectedWeek)
+            .padding(.vertical, CenitSpacing.group).hoyClears()
+        Group {
+            if start == 0 {
+                Text("Últimas 12 semanas. Cada pila cuenta series de trabajo sin calentamientos. La raya marca tu promedio.")
+            } else {
+                Text("Cada pila cuenta series de trabajo sin calentamientos. La raya marca tu promedio.")
+            }
+        }
+            .cenitText(.meta).fixedSize(horizontal: false, vertical: true).hoyClears()
+        if data.weeklyPrevious.contains(where: { $0 > 0 }) {
+            // Al centro, bajo la gráfica.
+            CapsuleButton(.secondary, size: .filter) { comparing.toggle() } label: {
+                Text(comparing ? "Punteado: las 12 semanas de antes" : "Comparar con las 12 semanas de antes")
+            }
+            .frame(maxWidth: .infinity).padding(.top, CenitSpacing.group).hoyClears()
         }
     }
 
@@ -901,28 +1065,35 @@ private struct HoySeriesSheet: View {
                     .cenitText(.meta, numeric: true)
             }
             .padding(.top, CenitSpacing.group)
+            .padding(.bottom, CenitSpacing.item)
             ForEach(days) { day in
-                HStack(spacing: CenitSpacing.group) {
+                let stacked = typeSize > .large
+                let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: CenitSpacing.inline)) : AnyLayout(HStackLayout(spacing: CenitSpacing.group))
+                layout {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(verbatim: WeekPlan.calendar.isDate(day.date, inSameDayAs: facts.now) ? String(localized: "Hoy") : day.date.formatted(.dateTime.weekday(.wide)).sentenceCased).cenitFont(.supporting, weight: .semibold)
                         Text(verbatim: facts.week.first { $0.date == day.date }?.name ?? "").cenitText(.meta)
+                            .lineLimit(stacked ? nil : 2)
                     }
-                    .lineLimit(1).minimumScaleFactor(CenitShrink.tight)
-                    .frame(width: Self.dayWidth, alignment: .leading)
-                    GeometryReader { proxy in
-                        // Lo hecho va lleno y lo que falta hueco: se distinguen también sin el color.
-                        ZStack(alignment: .leading) {
-                            Capsule().strokeBorder(HoyInk.done.opacity(CenitAlpha.half), lineWidth: CenitStroke.outline).frame(width: proxy.size.width * CGFloat(day.total / top))
-                            Capsule().fill(HoyInk.done).frame(width: proxy.size.width * CGFloat(day.done / top))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(width: stacked ? nil : Self.dayWidth, alignment: .leading)
+                    HStack(spacing: CenitSpacing.group) {
+                        GeometryReader { proxy in
+                            // Lo hecho va lleno y lo que falta hueco: se distinguen también sin el color.
+                            ZStack(alignment: .leading) {
+                                Capsule().strokeBorder(HoyInk.done.opacity(CenitAlpha.half), lineWidth: CenitStroke.outline).frame(width: proxy.size.width * CGFloat(day.total / top))
+                                Capsule().fill(HoyInk.done).frame(width: proxy.size.width * CGFloat(day.done / top))
+                            }
                         }
+                        .frame(height: Self.bar)
+                        Text(verbatim: HoySeries.exact(day.total)).cenitFont(.supporting, weight: .semibold, numeric: true)
+                            .foregroundStyle(day.done > 0 ? CenitColor.label : CenitColor.secondaryLabel)
+                            .accessibilityLabel(Text(verbatim: day.done > 0 ? HoySeries.exact(day.total) : "\(HoySeries.exact(day.total)) \(String(localized: "por hacer", comment: "Series por músculo, bajo el número: ninguna hecha todavía"))"))
+                            .frame(minWidth: CenitSpacing.stack, alignment: .trailing)
                     }
-                    .frame(height: Self.bar)
-                    Text(verbatim: HoySeries.exact(day.total)).cenitFont(.supporting, weight: .semibold, numeric: true)
-                        .foregroundStyle(day.done > 0 ? CenitColor.label : CenitColor.secondaryLabel)
-                        .accessibilityLabel(Text(verbatim: day.done > 0 ? HoySeries.exact(day.total) : "\(HoySeries.exact(day.total)) \(String(localized: "por hacer", comment: "Series por músculo, bajo el número: ninguna hecha todavía"))"))
-                        .frame(minWidth: CenitSpacing.stack, alignment: .trailing)
                 }
-                .frame(height: Self.row)
+                .padding(.vertical, CenitSpacing.inline)
+                .frame(minHeight: Self.row)
                 .accessibilityElement(children: .combine)
             }
         }
@@ -941,7 +1112,7 @@ private struct HoyMonthsSheet: View {
     let tallest: CGFloat
 
     var body: some View {
-        let panorama = facts.panorama, months = HoyMonth.all(facts)
+        let panorama = facts.panorama, months = facts.months
         let count = String(localized: "\(panorama.workoutCount) entrenamientos"), streak = panorama.streak == 1 ? String(localized: "1 semana seguida") : String(localized: "\(panorama.streak) semanas seguidas")
         HoySheet(pane: pane, tallest: tallest, title: String(localized: "Historial"), titleKey: "t:history", subtitle: panorama.isEmpty ? HoyEmpty.history : panorama.streak > 0 ? "\(count) · \(streak)" : count) {
             // Las iniciales no se desplazan con los meses.
@@ -953,7 +1124,8 @@ private struct HoyMonthsSheet: View {
             .hoyClears()
         } list: {
             VStack(alignment: .leading, spacing: CenitSpacing.stack) {
-                ForEach(months) { month in
+                let first = pane.firstRows(months, tallest: tallest) { CGFloat($0.rows.count) * HoyZonePlan.cell }
+                ForEach(first) { month in
                     VStack(alignment: .leading, spacing: CenitSpacing.item) {
                         HStack(alignment: .firstTextBaseline) {
                             Text(verbatim: month.start.formatted(.dateTime.month(.wide)).sentenceCased).cenitText(.rowTitle).accessibilityAddTraits(.isHeader)
@@ -972,7 +1144,7 @@ private struct HoyMonthsSheet: View {
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         } foot: {
             HStack(spacing: CenitSpacing.item) {
-                CapsuleButton(.secondary, size: .compact, fullWidth: true) { stage.finish(stage.actions.log) } label: { Label("Registrar otro día", systemImage: "plus") }
+                CapsuleButton(.secondary, size: .compact, fullWidth: true, wraps: true) { stage.finish(stage.actions.log) } label: { Label("Registrar otro día", systemImage: "plus") }
                 Button { stage.finish { stage.actions.push(.history) } } label: {
                     Image(systemName: "magnifyingglass").cenitIcon(.inButton).foregroundStyle(CenitColor.label)
                         .frame(width: CenitButtonHeight.compact, height: CenitButtonHeight.compact)
@@ -989,16 +1161,16 @@ private struct HoyMonthsSheet: View {
     private func cell(_ day: HoyPatchDay?) -> some View {
         if let day {
             let tile = "day:\(HoyFigure.key(day.date))"
-            Button { tap(day, tile) } label: { HoyDayCell(day: day, showsMonth: false, ground: CenitColor.sheet).frame(height: HoyZonePlan.cell).contentShape(Rectangle()) }
+            Button { tap(day, tile) } label: { HoyDayCell(day: day, showsMonth: false, ground: CenitColor.sheet).frame(height: HoyZonePlan.cell).contentShape(Rectangle().inset(by: -HoyZonePlan.cellGap / 2)) }
                 .buttonStyle(.cenitPress)
-                .disabled(day.isEmpty)
+                .disabled(day.isEmpty && day.date > facts.now)
                 .hoyTile(tile, radius: HoyDayCell.radius)
                 .accessibilityLabel(Text(verbatim: day.spoken))
         } else { Color.clear.frame(height: HoyZonePlan.cell).frame(maxWidth: .infinity).accessibilityHidden(true) }
     }
 
     private func tap(_ day: HoyPatchDay, _ tile: String) {
-        if day.state == .done { stage.open(.day(day.date), from: pane.list, tile: tile) } else { stage.finish { stage.actions.show(day.date) } }
+        HoyZone.present(.day(day.date), stage: stage, board: pane.list, tile: tile)
     }
 }
 
@@ -1014,25 +1186,35 @@ struct HoyMonth: Identifiable {
     /// terminar la semana, y lo que toca se ve igual que en el Inicio.
     @MainActor
     static func all(_ facts: HoyFacts) -> [HoyMonth] {
+        let next = batch(facts)
+        while true { if let complete = next() { return complete } }
+    }
+
+    /// La misma cuenta, hasta catorce días por turno si se adelanta con la portada quieta.
+    @MainActor
+    static func batch(_ facts: HoyFacts) -> @MainActor () -> [HoyMonth]? {
         let calendar = WeekPlan.calendar, panorama = facts.panorama, byKey = Dictionary(facts.routines.map { ($0.key, $0) }, uniquingKeysWith: { a, _ in a })
         let finished = facts.workouts.filter { $0.endedAt != nil && $0.startedAt <= facts.now && $0.startedAt >= panorama.since }.sorted { $0.startedAt < $1.startedAt }
         let byDay = Dictionary(grouping: finished) { calendar.startOfDay(for: $0.startedAt) }
         let thisWeek = Dictionary(facts.week.map { ($0.date, $0) }, uniquingKeysWith: { a, _ in a })
-        guard let last = facts.week.last?.date else { return [] }
+        guard let last = facts.week.last?.date else { return { [] } }
         var months: [HoyMonth] = [], date = calendar.startOfDay(for: panorama.since)
         // Si antes no hay nada, la primera semana va completa: sin un hueco al principio.
         if !facts.workouts.contains(where: { $0.endedAt != nil && $0.startedAt < date }) { date = calendar.dateInterval(of: .weekOfYear, for: date)?.start ?? date }
-        while date <= last {
-            let start = calendar.dateInterval(of: .month, for: date)?.start ?? date, column = WeekPlan.mondayBasedWeekday(date) - 1
-            if months.last?.start != start { months.append(HoyMonth(start: start, rows: [Array(repeating: nil, count: 7)])) } else if column == 0 { months[months.count - 1].rows.append(Array(repeating: nil, count: 7)) }
-            let day = thisWeek[date] ?? HoyPanorama.day(date, workouts: byDay[date] ?? [], routines: byKey, plan: nil, now: facts.now, hasRecord: panorama.recordDays.contains(date))
-            let month = months.count - 1
-            months[month].rows[months[month].rows.count - 1][column] = day
-            months[month].count += byDay[date]?.count ?? 0
-            guard let next = calendar.date(byAdding: .day, value: 1, to: date) else { break }
-            date = calendar.startOfDay(for: next)
+        return {
+            for _ in 0..<14 {
+                guard date <= last else { return months.reversed() }
+                let start = calendar.dateInterval(of: .month, for: date)?.start ?? date, column = WeekPlan.mondayBasedWeekday(date) - 1
+                if months.last?.start != start { months.append(HoyMonth(start: start, rows: [Array(repeating: nil, count: 7)])) } else if column == 0 { months[months.count - 1].rows.append(Array(repeating: nil, count: 7)) }
+                let day = thisWeek[date] ?? HoyPanorama.day(date, workouts: byDay[date] ?? [], routines: byKey, plan: nil, now: facts.now, hasRecord: panorama.recordDays.contains(date))
+                let month = months.count - 1
+                months[month].rows[months[month].rows.count - 1][column] = day
+                months[month].count += byDay[date]?.count ?? 0
+                guard let next = calendar.date(byAdding: .day, value: 1, to: date) else { return months.reversed() }
+                date = calendar.startOfDay(for: next)
+            }
+            return nil
         }
-        return months.reversed()
     }
 }
 
@@ -1044,6 +1226,10 @@ struct HoyDoneSheet: View {
     let pane: HoyPane
     let tallest: CGFloat
 
+    @Environment(AppModel.self) private var app
+    @State private var logging = false
+    @State private var loggedID: PersistentIdentifier?
+
     private var sessions: [Workout] {
         facts.workouts.filter { !$0.isDeleted && $0.endedAt != nil && WeekPlan.calendar.isDate($0.startedAt, inSameDayAs: date) }.sorted { $0.startedAt < $1.startedAt }
     }
@@ -1052,11 +1238,18 @@ struct HoyDoneSheet: View {
 
     var body: some View {
         let sessions = sessions, names = sessions.map { PastSession.displayName(of: $0, routines: facts.routines) }
-        HoySheet(pane: pane, tallest: tallest, title: names.last ?? facts.long(date), subtitle: facts.long(date), hasFoot: !sessions.isEmpty) {} list: {
+        let planned = facts.week.first { $0.state == .planned && WeekPlan.calendar.isDate($0.date, inSameDayAs: date) }
+        let action = HoyDaySheet.action(date, now: facts.now, empty: sessions.isEmpty, planned: planned != nil)
+        HoySheet(pane: pane, tallest: tallest, title: names.last ?? HoyDaySheet.title(date), subtitle: sessions.isEmpty ? nil : facts.long(date),
+                 hasFoot: !sessions.isEmpty || action == .start || action == .log) {} list: {
+            if sessions.isEmpty {
+                if let planned { Text(verbatim: planned.name).cenitText(.rowTitle) }
+                else { CenitEmptyNote(Text(verbatim: HoyDaySheet.restLine(date, now: facts.now))) }
+            }
             ForEach(Array(sessions.enumerated()), id: \.element.persistentModelID) { index, workout in
                 if index > 0 || sessions.count > 1 { HoySheetHeading(title: names[index], isFirst: index == 0) }
                 if index == sessions.count - 1 { HoyTintBar(key: HoyFigure.key(date), color: workout.trainingType.color) }
-                ForEach(Array(lines(workout).enumerated()), id: \.element.id) { row, line in
+                ForEach(Array(pane.firstRows(lines(workout), tallest: tallest).enumerated()), id: \.element.id) { row, line in
                     HoySheetRow(isFirst: row == 0) {
                         VStack(alignment: .leading, spacing: CenitSpacing.line) {
                             Text(verbatim: line.name).cenitText(.bodyText).cenitExerciseName()
@@ -1073,10 +1266,21 @@ struct HoyDoneSheet: View {
                 }
             }
         } foot: {
-            if let last = sessions.last?.persistentModelID {
+            if sessions.isEmpty && action == .log {
+                CapsuleButton("Registrar en este día", role: .secondary, fullWidth: true) { logging = true }
+            } else if action == .start, let routine = facts.todayKey.flatMap(facts.routine) {
+                CapsuleButton(fullWidth: true) { stage.finish { if !routine.isDeleted { stage.actions.start(routine) } } } label: { Text("Empezar") }
+            } else if let last = sessions.last?.persistentModelID {
                 CapsuleButton(.secondary, size: .compact, fullWidth: true) { stage.finish { stage.actions.push(.session(last)) } } label: { Text("Ver la sesión completa", comment: "La hoja de un día: abre el resumen de ese entrenamiento") }
             }
         }
+        .sheet(isPresented: $logging, onDismiss: {
+            if let id = loggedID {
+                loggedID = nil
+                app.editsPastSession = id
+                stage.finish { stage.actions.push(.session(id)) }
+            }
+        }) { LogForgottenSheet(now: facts.now, day: date) { loggedID = $0 } }
     }
 
     /// Un renglón por ejercicio: cuántas series y la más pesada.

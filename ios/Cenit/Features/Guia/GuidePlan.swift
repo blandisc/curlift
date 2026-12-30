@@ -14,7 +14,7 @@ struct GuideRoutineEditor: GuidePiece {
             case .double: Text("Doble progresión")
             case .linear: Text("Lineal")
             case .reserve: Text("Por reserva")
-            case .wendler: Text(verbatim: "5/3/1")
+            case .wendler: Text("Porcentajes por semana")
             case .you: Text("Tú decides")
             }
         }
@@ -131,7 +131,7 @@ struct GuideRoutineEditor: GuidePiece {
 
     private func row(_ exercise: GuideExercise, _ stage: GuideStage) -> some View {
         HStack(spacing: CenitSpacing.item) {
-            GuideRow(Text(exercise.name), detail: Text(verbatim: "\(sets) × 8 · \(GuideText.kilograms(exercise.kilograms)) kg"), figure: exercise)
+            GuideRow(Text(exercise.name), detail: Text(verbatim: "\(sets) × 8 · \(GuideText.mass(exercise.kilograms))"), figure: exercise)
                 .guideTap("abre:\(exercise.rawValue)", stage)
             Image(systemName: "line.3.horizontal").cenitIcon(.inRow).foregroundStyle(CenitColor.tertiaryLabel)
                 .frame(width: CenitButtonHeight.minTapTarget, height: CenitButtonHeight.minTapTarget)
@@ -173,7 +173,7 @@ struct GuideRoutineEditor: GuidePiece {
                         RoundedRectangle(cornerRadius: CenitRadius.tight, style: .continuous)
                             .fill(index == path.count - 1 ? stage.tone.color : stage.tone.type.tint(.selected))
                             .frame(height: Self.bars * (path[index].0 - low + Double(path[index].1) / 4) / (high - low + 2))
-                        Text(verbatim: "\(GuideText.kilograms(path[index].0)) × \(path[index].1)").cenitText(.chartLabel, numeric: true)
+                        Text(verbatim: "\(GuideText.number(path[index].0)) × \(path[index].1)").cenitText(.chartLabel, numeric: true)
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -227,7 +227,7 @@ struct GuideRoutineEditor: GuidePiece {
                 HStack {
                     Text(verbatim: "\(index + 1)").cenitText(.supporting, numeric: true)
                     Spacer()
-                    Text(verbatim: "\(GuideText.kilograms(opened.kilograms)) kg × 8").cenitFont(.rowNumber)
+                    Text(verbatim: "\(GuideText.mass(opened.kilograms)) × 8").cenitFont(.rowNumber)
                 }
                 .frame(minHeight: CenitButtonHeight.roundInRow)
             }
@@ -252,6 +252,7 @@ struct GuideRoutineNote: GuidePiece {
     mutating func tap(_ key: GuideKey, _ run: inout GuideRun) -> Bool {
         switch key.name {
         case "abre": isWriting = true
+        case "cierra": isWriting = false
         case "escribe":
             let text = Self.example
             if run.isFast { draft = text; return true }

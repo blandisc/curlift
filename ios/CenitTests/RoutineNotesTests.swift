@@ -89,7 +89,7 @@ struct RoutineNotesTests {
         let suite = "RoutineNotesTests.borrar"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
-        try isolatedGlobals { try DataReset.eraseAll(in: context, defaults: defaults) }
+        try isolatedGlobals { try DataReset.eraseAll(in: context, defaults: defaults, recordings: emptyTestRecordings()) }
         #expect(try count(context) == 0)
     }
 

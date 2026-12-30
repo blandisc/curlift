@@ -22,28 +22,27 @@ struct SessionPlate: View {
                                                           bottom: CenitSpacing.cardPadding, trailing: CenitSpacing.cardPadding),
               spacing: CenitSpacing.cardPadding) {
             if isSuperset {
-                // Una sola línea arriba, «Superserie · A ↔ B»; el de ahora completo y el otro en un renglón quieto (antes
-                // dos cabeceras apiladas no cabían en el Duo cerrado).
+                // Los nombres pueden ocupar otro renglón con letra grande.
                 Label { Text(SessionText.supersetLine(block.compactMap { model.session.exercise($0)?.name })) } icon: {
                     Image(systemName: CenitSymbol.superset)
                 }
                 .cenitText(.meta)
-                .lineLimit(1)
-                .minimumScaleFactor(CenitShrink.standard)
+                .fixedSize(horizontal: false, vertical: true)
             }
+            let immediate = immediatePartner
             ForEach(Self.ordered(block, active: activeSlot), id: \.self) { slot in
                 if let exercise = model.session.exercise(slot) {
                     if !isSuperset || slot == activeSlot {
                         PlateExercise(model: model, exercise: exercise, isActive: slot == model.current?.slot,
                                       isSuperset: isSuperset, motion: motion)
                     } else {
-                        SupersetPartnerLine(model: model, exercise: exercise)
+                        SupersetPartnerLine(model: model, exercise: exercise, cue: immediate == slot ? afterText : nil)
                     }
                 }
             }
             // La nota y el descanso se consultan desde el menú del ejercicio.
-            if model.isPaused || (model.rest != nil && !nextRowSaysIt) || (isSuperset && !model.isResting) {
-                Text(afterText)
+            if model.isPaused || (model.rest != nil && !nextRowSaysIt) || (isSuperset && !model.isResting && immediate == nil) {
+                Text(SessionText.keepingUnits(afterText))
                     .cenitFont(model.benchMode ? .supporting : .meta, numeric: true)
                     .foregroundStyle(model.benchMode ? CenitColor.label : CenitColor.secondaryLabel)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -82,6 +81,12 @@ struct SessionPlate: View {
         // baje tu pulso» repetía las dos (pulido de la tarjeta).
         guard let ref = model.current, let spec = model.session.spec(ref) else { return false }
         return !spec.kind.isTimed
+    }
+
+    private var immediatePartner: String? {
+        guard isSuperset, !model.isPaused, !model.isResting,
+              case .supersetNoRest(let next) = model.nextStep, block.contains(next.ref.slot) else { return nil }
+        return next.ref.slot
     }
 
     private var afterText: String {
@@ -124,7 +129,12 @@ struct PlateExercise: View {
             header
             // En todos los tamaños, «Serie 2 de 3» ya va bajo el nombre; los puntos se quedan en la lista. Entre dos
             // ejercicios los puntos del que sigue están vacíos y empujaban «Sigue / Hacer ahora» fuera.
-            if !isActive { SessionSetStrip(model: model, exercise: exercise, motion: motion, showsAdd: true) }
+            if !isActive {
+                CenitCarousel {
+                    SessionSetStrip(model: model, exercise: exercise, motion: motion, showsAdd: true)
+                }
+                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            }
             if isActive {
                 if showsRest {
                     // El reloj desde el primer segundo; la pregunta del esfuerzo, una fila corta debajo.
@@ -235,6 +245,7 @@ struct SessionSetStrip: View {
                              accessibilityLabel: Text(accessibility(ref: ref, status: status)),
                              countedByWatch: model.unreviewedWatchSet(ref) != nil,
                              action: status == .done ? { model.destination = .editDoneSet(ref) } : nil)
+                    .frame(minWidth: CenitButtonHeight.minTapTarget, minHeight: CenitButtonHeight.minTapTarget)
                     // Tocar un punto que falta (o el de ahora) abre los tipos de serie, solo hoy, y «Saltar esta serie».
                     .modifier(SetKindTap(enabled: status == .pending || status == .current) { model.destination = .setKind(ref) })
             }
@@ -370,7 +381,7 @@ struct WorkingPanel: View {
     private var hint: some View {
         if let warmup = model.warmupLine {
             // El calentamiento con su propia pista; la progresión llega con la primera serie de trabajo.
-            Text(warmup)
+            Text(SessionText.keepingUnits(warmup))
                 .cenitFont(model.benchMode ? .bodyText : .supporting, numeric: true)
                 .foregroundStyle(model.benchMode ? CenitColor.label : CenitColor.secondaryLabel)
                 .fixedSize(horizontal: false, vertical: true)
@@ -380,7 +391,7 @@ struct WorkingPanel: View {
                 .fixedSize(horizontal: false, vertical: true)
         } else if let record = model.recordPreview {
             // El aviso se lee primero y la referencia queda debajo, en el mismo renglón que «La vez pasada».
-            HintRow(title: Text(SessionText.recordBefore(record.previous, bodyweight: info?.isBodyweight ?? false, pair: showsPair)),
+            HintRow(title: Text(SessionText.keepingUnits(SessionText.recordBefore(record.previous, bodyweight: info?.isBodyweight ?? false, pair: showsPair))),
                     value: Text("Récord posible"), valueColor: CenitColor.Topic.record, isBench: model.benchMode) {
                 Image(systemName: "trophy.fill").cenitIcon(.inRow).foregroundStyle(CenitColor.Topic.record)
             }
@@ -406,7 +417,7 @@ struct WorkingPanel: View {
         let text = SessionText.hint(info, timed: timed, previous: info?.isBodyweight == true ? nil : model.previousSetPerformance,
                                     draft: draft, pair: showsPair)
         if let last = SessionText.lastDone(info, timed: timed, pair: showsPair) {
-            let row = HintRow(title: Text("La vez pasada"), value: Text(verbatim: last), isBench: model.benchMode) {
+            let row = HintRow(title: Text("La vez pasada"), value: Text(verbatim: SessionText.keepingUnits(last)), isBench: model.benchMode) {
                 ChangeLabel(text: SessionText.change(in: text), trend: SessionText.trend(info, timed: timed, draft: draft))
             }
             if model.progressionInsight(for: exercise.id) != nil {
@@ -613,7 +624,7 @@ struct ChangeLabel: View {
         let up = trend == .up
         HStack(spacing: CenitSpacing.inline) {
             if trend != .same { Image(systemName: up ? "arrow.up" : "arrow.down").cenitIcon(.chevron) }
-            Text(verbatim: text).cenitFont(.bodyText, weight: .semibold, numeric: true).contentTransition(.numericText())
+            Text(verbatim: SessionText.keepingUnits(text)).cenitFont(.bodyText, weight: .semibold, numeric: true).contentTransition(.numericText())
         }
         .foregroundStyle(up ? CenitColor.Progress.strong.color : CenitColor.secondaryLabel)
     }
@@ -672,33 +683,30 @@ struct SetKindTap: ViewModifier {
     }
 }
 
-/// El compañero de la superserie en un renglón quieto: figura chica, «Luego: Fondos» y lo que toca.
+/// La ficha del compañero indica su estado o el paso inmediato sin descanso.
 struct SupersetPartnerLine: View {
     let model: SessionModel
     let exercise: SessionExercise
 
+    let cue: String?
+
     var body: some View {
-        let info = model.info(for: exercise)
-        let detail = String(SessionText.foldedSubtitle(exercise: exercise, info: info, done: false, skipped: false,
-                                                       record: false).characters)
+        let skipped = model.isBlockSkipped([exercise.id])
+        let done = model.isBlockDone([exercise.id])
+        let status = skipped ? String(localized: "Saltado hoy") :
+            (done ? String(localized: "Hecho") : String(localized: "Pendiente"))
         Button { model.destination = .exerciseInfo(slot: exercise.id) } label: {
-            // Un solo renglón chico, como el descanso y «Pendiente» (sin figura): la tarjeta de la superserie cabía apenas
-            // en el Duo cerrado y su final quedaba bajo «Hecha».
             Label {
-                ViewThatFits(in: .horizontal) {
-                    Text(verbatim: "\(String(localized: "Luego: \(exercise.name)", comment: "Superserie: el otro ejercicio, que va después del de ahora")) · \(detail)")
-                    Text("Luego: \(exercise.name)", comment: "Superserie: el otro ejercicio, que va después del de ahora")
-                }
-                .lineLimit(1)
-            } icon: { Image(systemName: "arrow.turn.down.right") }
+                Text(verbatim: cue ?? "\(exercise.name) · \(status)")
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: { Image(systemName: done && !skipped ? "checkmark" : CenitSymbol.superset) }
                 .labelStyle(PlateRowLabelStyle(iconOnly: false))
                 .cenitText(.meta, numeric: true)
                 .frame(maxWidth: .infinity, minHeight: CenitButtonHeight.minTapTarget, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.cenitPress)
-        // Se toca en 44 de alto, pero ocupa lo de un renglón chico: antes dejaba un hueco grande entre «Pendiente» y
-        // «Luego».
+        // Conserva el área de toque sin añadir espacio a la placa.
         .padding(.vertical, -CenitSpacing.group) // diseño: libre — el área de toque de 44 sobresale sin empujar el renglón
         .accessibilityElement(children: .combine)
         .accessibilityHint(Text("Cómo se hace y tu evolución"))

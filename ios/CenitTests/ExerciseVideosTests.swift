@@ -127,7 +127,7 @@ struct ExerciseVideosTests {
         let defaults = try #require(UserDefaults(suiteName: "cenit.pruebas.videos"))
         defer { defaults.removePersistentDomain(forName: "cenit.pruebas.videos") }
         defaults.set(true, forKey: YouTubeTerms.acceptedKey)
-        try DataReset.eraseAll(in: makeFreshContext(), defaults: defaults)
+        try DataReset.eraseAll(in: makeFreshContext(), defaults: defaults, recordings: emptyTestRecordings())
         #expect(!defaults.bool(forKey: YouTubeTerms.acceptedKey))
     }
 

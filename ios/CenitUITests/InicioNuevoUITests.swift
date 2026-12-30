@@ -63,6 +63,30 @@ final class InicioNuevoUITests: XCTestCase {
     private static let large = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]
     private static let accessibility = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"]
 
+    @MainActor
+    func testRetomarDesdeAmbosHistoriales() {
+        for viaTitle in [false, true] {
+            let app = launch(screen: "hoy-entrenando")
+            if viaTitle {
+                let history = button("inicio.zona.history", in: app)
+                reach(history, in: app)
+                history.tap()
+                XCTAssertTrue(app.buttons["Buscar"].firstMatch.waitForExistence(timeout: 5))
+            }
+            let source = viaTitle ? "NOT (identifier BEGINSWITH 'inicio.zona.')" : "identifier BEGINSWITH 'inicio.zona.'"
+            let today = app.buttons.matching(NSPredicate(format: "label CONTAINS 'a medias' AND " + source)).firstMatch
+            reach(today, in: app)
+            today.tap()
+            let deck = app.otherElements["Tus entrenamientos"].firstMatch
+            let active = deck.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Vas en'")).firstMatch
+            XCTAssertTrue(active.wait(for: \.isHittable, toEqual: true, timeout: 6))
+            XCTAssertFalse(app.staticTexts["Aún no entrenas hoy"].exists)
+            active.tap()
+            XCTAssertTrue(app.buttons["Pausar o terminar"].waitForExistence(timeout: 6))
+            app.terminate()
+        }
+    }
+
     /// La lupa de la hoja «Historial» es el camino a la lista completa: se toca bien (44 pt), se llama «Buscar», y la lista filtra.
     /// En claro, oscuro y con las dos letras grandes.
     @MainActor
@@ -272,7 +296,7 @@ final class InicioNuevoUITests: XCTestCase {
             }
             for sheet in ["marcas", "semana", "series", "historial"] {
                 let app = launch(["-cenitAbre", sheet] + bare, screen: "primer-hoy")
-                XCTAssertTrue(app.buttons["Cerrar"].firstMatch.waitForExistence(timeout: 12), "\(sheet) no abre")
+                XCTAssertTrue(app.buttons["inicio.hoja.cerrar"].firstMatch.waitForExistence(timeout: 12), "\(sheet) no abre")
                 Thread.sleep(forTimeInterval: 1)
                 noZeros(app, "\(name), \(sheet)")
                 if name == "nada" {

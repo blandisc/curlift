@@ -22,7 +22,10 @@ struct ReplaceSheet: View {
 
     var body: some View {
         let name = model.session.exercise(slot)?.name ?? ""
-        CenitSheetScreen(Text("Cambiar \(name.inSentence)"), fit: .large, background: CenitColor.background) {
+        CenitSheetScreen(Text("Cambiar \(name.inSentence)"), fit: .large, background: CenitColor.background,
+                         showsFooter: chosen != nil && !searching) {
+            EmptyView()
+        } content: {
             ForEach(Self.parts, id: \.self) { part in
                 switch part {
                 case .search: searchField
@@ -49,7 +52,7 @@ struct ReplaceSheet: View {
             guard let refined = await model.refinedAlternatives(for: slot, reason: .busy), !refined.isEmpty,
                   !Task.isCancelled else { return }
             let merged = refined + base.filter { candidate in !refined.contains { $0.key == candidate.key } }
-            guard merged != alternatives else { return }
+            guard chosen == nil, merged != alternatives else { return }
             withAnimation(InsightMotion.reveal(reduceMotion: reduceMotion)) { alternatives = merged }
         }
         .onChange(of: query) { _, text in
@@ -147,11 +150,15 @@ struct ReplaceSheet: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(chosen == alternative ? [.isButton, .isSelected] : .isButton)
-        .accessibilityHint(Text("Lo eliges; abajo, solo hoy o también en la rutina"))
+        .accessibilityHint(model.canReplaceInRoutine(slot: slot)
+                           ? Text("Lo eliges; abajo, solo hoy o también en la rutina") : Text("Solo hoy"))
     }
 
     /// "60 kg", o "3 × 15" sin peso (peso corporal), con las series que faltan de verdad (antes siempre "3 ×").
     static func load(_ alternative: Alternative, sets: Int = 3) -> String {
+        if let seconds = alternative.timedSeconds {
+            return String(localized: "\(max(1, sets)) × \(SessionText.seconds(seconds))")
+        }
         if alternative.isBodyweight || alternative.suggestion.weight == nil {
             return String(localized: "\(max(1, sets)) × \(alternative.suggestion.reps)", comment: "Series por reps de un sustituto sin peso")
         }

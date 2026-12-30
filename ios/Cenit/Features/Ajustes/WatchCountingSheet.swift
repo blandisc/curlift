@@ -77,11 +77,11 @@ struct WatchCountingSheet: View {
     var body: some View {
         let groups = WatchCountingGroup.families(of: exercises)
         NavigationStack {
-            CenitSheetScreen(Text("Qué cuenta tu reloj"), fit: .large) {
+            SettingsDetailSheet(Text("Qué cuenta tu reloj"), large: true) {
                 ForEach(WatchCountingGroup.allCases, id: \.self) { group in
                     if let families = groups[group], !families.isEmpty { section(group, families) }
                 }
-                Text("Toca un ejercicio para abrir su ficha.")
+                (groups.isEmpty ? Text("No hay ejercicios para mostrar.") : Text("Toca un ejercicio para abrir su ficha."))
                     .cenitText(.meta)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -93,7 +93,7 @@ struct WatchCountingSheet: View {
         .presentationDetents([.large]) // diseño: libre — la ficha que se abre adentro conserva la forma de la hoja
         .presentationDragIndicator(.visible) // diseño: libre — la ficha que se abre adentro conserva la forma de la hoja
         .presentationCornerRadius(CenitRadius.sheet) // diseño: libre — la ficha que se abre adentro conserva la forma de la hoja
-        .presentationBackground(CenitColor.sheet) // diseño: libre — la ficha que se abre adentro conserva la forma de la hoja
+        .presentationBackground(CenitColor.background) // diseño: libre — la ficha que se abre adentro conserva la forma de la hoja
     }
 
     private func section(_ group: WatchCountingGroup, _ families: [WatchCountingFamily]) -> some View {

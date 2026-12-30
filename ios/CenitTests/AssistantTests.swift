@@ -144,7 +144,7 @@ struct AssistantTests {
         #expect(throws: ConsentError.self) { try settings.setAllowed(.health, true) }
         settings.allowHealth()
         #expect(settings.isAllowed(.health))
-        settings.disconnect()
+        #expect(settings.disconnect())
         #expect(model.externalValue == "Sin conectar")
         #expect(!settings.hasKey(.deepseek))
     }
@@ -152,7 +152,8 @@ struct AssistantTests {
     @Test("Días por semana: el valor de la fila")
     func daysValue() throws {
         let context = try makeContext()
-        #expect(TuData.daysValue(nil) == "–")
+        #expect(TuData.daysValue(nil) == inRunLanguage("Sin elegir", en: "Not chosen"))
+        #expect(TuData.spokenDays(nil) == TuData.daysValue(nil))
         let state = OnboardingState.current(in: context)
         state.daysPerWeek = 3
         state.plannedWeekdays = [1, 3, 5]

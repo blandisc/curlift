@@ -136,7 +136,11 @@ final class SessionModel: Identifiable {
     /// El resumen, al terminar.
     private(set) var summary: WorkoutSummary? {
         // `-cenitScreen fin-sin-records`: Salud vuelve a armar el resumen; sigue sin récords.
-        didSet { if demoDropsRecords, summary?.highlights.isEmpty == false { summary?.highlights = []; summary?.records = [] } }
+        didSet {
+            guard demoDropsRecords, var copy = summary, copy.hasDemoRecords else { return }
+            copy.clearDemoRecords()
+            summary = copy
+        }
     }
     private var demoDropsRecords = false
     private(set) var effort: EffortLevel?
@@ -476,12 +480,12 @@ final class SessionModel: Identifiable {
 
     /// Lo que viene después de la serie actual, con lo que se está capturando. En un drop, tramo por tramo (T3-B): lo que
     /// sigue a un tramo es el siguiente, sin descanso.
-    var nextStep: NextStep { session.nextStep }
+    var nextStep: NextStep { session.nextStep(for: currentSpec.map { pendingEntry($0) }) }
 
     // MARK: Reloj
 
     /// Avanza el reloj: termina el descanso cuando toca y quita el aviso de deshacer.
-    func tick() {
+    func tick(shortenedRest: Bool = false) {
         now = clock.now
         if let undo, now.timeIntervalSince(undo.shownAt) > Self.undoSeconds, !isVoiceOverRunning() { self.undo = nil }
         if let shown = resumeShownAt, now.timeIntervalSince(shown) > Self.resumeSeconds { clearResumeLine() }
@@ -492,7 +496,9 @@ final class SessionModel: Identifiable {
         if let status = restStatus, status.isFinished, rest?.plan.isOpen == false {
             // Si terminó hace rato (la app estaba cerrada o en segundo plano; ya avisó la notificación), se cierra sin sonar
             // ni vibrar fuera de tiempo.
-            endRest(ready: !restEndedLongAgo)
+            let late = restOverdue(fallback: status.phase == .fallbackDone)
+            let block: Duration = shortenedRest ? Self.manualRestBlock : (late > 1 ? .zero : .milliseconds(300))
+            endRest(ready: late <= Self.lateRestSeconds, blockFor: block)
         } else if let rest, case .heartRate = rest.plan {
             // El pulso cambia la curva y el número: a la Live Activity se le manda como mucho cada 5 s.
             publishActivity(throttled: true)
@@ -507,9 +513,25 @@ final class SessionModel: Identifiable {
 
     // MARK: Acciones
 
-    /// El botón principal: "Hecha", "Hecho el calentamiento" o, sin peso, "Elige el peso". En el descanso también es "Hecha
-    /// · 34 × 10": cierra el descanso y marca la serie que sigue, con su "Deshacer" (antes eran dos toques, "Saltar
-    /// descanso" y luego "Hecha"). Saltar el descanso solo es `skipRest`.
+    // El botón se reconstruye al entrar al descanso. El último toque pertenece a la sesión.
+    @ObservationIgnored private var lastPrimaryTap: ContinuousClock.Instant?
+
+    @ObservationIgnored private var blockedUntil: ContinuousClock.Instant?
+    private static let manualRestBlock: Duration = .milliseconds(500)
+
+    func primaryTap(at instant: ContinuousClock.Instant = .now) {
+        // Pedir el peso no registra nada. La minibarra también debe abrir el teclado al acabar el descanso.
+        let interval: Duration = isResting ? Self.manualRestBlock : .milliseconds(300)
+        if !needsWeight {
+            if let lastPrimaryTap, lastPrimaryTap.duration(to: instant) < interval { return }
+            if let blockedUntil, instant < blockedUntil { return }
+        }
+        let leaving = isResting
+        lastPrimaryTap = instant
+        primaryAction()
+        if leaving && !isResting { blockedUntil = instant.advanced(by: Self.manualRestBlock) }
+    }
+
     func primaryAction() {
         guard !isReordering else { return }
         clearResumeLine()
@@ -658,7 +680,7 @@ final class SessionModel: Identifiable {
         guard let seconds = session.stopStopwatch(at: clock.now) else { return }
         draftWeight = Double(seconds)
         now = clock.now
-        store?.save(session)
+        store?.save(session, stoppedSeconds: seconds)
         announce(SessionText.seconds(seconds))
     }
 
@@ -671,6 +693,16 @@ final class SessionModel: Identifiable {
         guard seconds - target <= 2 else { return }
         stopwatchReachedCount += 1
         announce(String(localized: "Llegaste a \(SessionText.seconds(target))", comment: "Cronómetro: llegó al objetivo de la serie"))
+    }
+
+    /// Ajustes y «Hecha» leen la misma placa. Por tiempo, la placa principal mide segundos.
+    func pendingEntry(_ spec: SetSpec, reps: Int? = nil, source: RepSource = .manual) -> SetEntry {
+        if spec.kind.isTimed {
+            let seconds = stopwatchSeconds ?? Int(draftWeight.rounded())
+            return SetEntry(weight: weighsTimed ? draftLoad : spec.weight, reps: 0, seconds: seconds, source: source)
+        }
+        return SetEntry(weight: draftWeight, reps: reps ?? draftReps,
+                        side: spec.kind == .unilateral ? draftSide : nil, source: source)
     }
 
     /// Marca la serie actual con lo que hay en la placa. Un drop se registra tramo por tramo (T3-B): cada toque anota uno
@@ -689,14 +721,7 @@ final class SessionModel: Identifiable {
         celebratingRecord = nil
         readyRest = nil
         clearResumeLine()
-        let repCount = reps ?? draftReps
-        // En una serie por tiempo la placa lleva los segundos en el lugar del peso: el peso que se guarda es el lastre
-        // planeado (una plancha de 45 s se guardaba como 45 kg; QA de tipos de serie). Por tiempo, los segundos son los de
-        // la placa (se tocan para cambiarlos, T1-B). Con "peso y tiempo", el peso es el de la placa.
-        let timedWeight = weighsTimed ? draftLoad : spec.weight
-        let entry = SetEntry(weight: spec.kind.isTimed ? timedWeight : draftWeight, reps: spec.kind.isTimed ? 0 : repCount,
-                             seconds: spec.kind.isTimed ? Int(draftWeight.rounded()) : nil,
-                             side: spec.kind == .unilateral ? draftSide : nil, source: source)
+        let entry = pendingEntry(spec, reps: reps, source: source)
         let result: LogOutcome?
         if var received = offlineLog {
             received.completedAt = date
@@ -764,8 +789,10 @@ final class SessionModel: Identifiable {
     var restEndedForActivity = false
 
     /// Saltar o terminar el descanso. Terminado solo (`ready`), la Live Activity avisa al frente.
-    func endRest(ready: Bool) {
+    func endRest(ready: Bool, blockFor: Duration? = nil) {
         guard let run = rest else { return }
+        let delay = blockFor ?? (ready ? .milliseconds(300) : Self.manualRestBlock)
+        blockedUntil = delay == .zero ? nil : ContinuousClock.now.advanced(by: delay)
         rest = nil
         restEndedForActivity = ready
         effortPrompt = nil
@@ -781,16 +808,15 @@ final class SessionModel: Identifiable {
     /// Lo que puede tardar el aviso de "Descanso terminado" en sonar dentro de la app; más tarde ya no suena.
     static let lateRestSeconds: TimeInterval = 5
 
-    /// El descanso con fin terminó hace más de `lateRestSeconds`: el reloj de la app no corría (segundo plano o app cerrada).
-    var restEndedLongAgo: Bool {
-        guard let rest else { return false }
+    private func restOverdue(fallback: Bool) -> TimeInterval {
+        guard let rest else { return 0 }
         let planned: TimeInterval? = switch rest.plan {
         case .timer(let seconds, _): TimeInterval(seconds)
-        case .heartRate(_, _, let maximum, _, _): TimeInterval(maximum)
+        case .heartRate(_, _, let maximum, let seconds, _): TimeInterval(fallback ? seconds : maximum)
         case .open, .none: nil
         }
-        guard let planned else { return false }
-        return restElapsed - planned > Self.lateRestSeconds
+        guard let planned else { return 0 }
+        return restElapsed - planned
     }
 
     /// La placa ya mostró el anillo en menta: vuelve el número de la serie.
@@ -813,7 +839,7 @@ final class SessionModel: Identifiable {
         run.plan = run.plan.adjusted(by: seconds, elapsed: restElapsed)
         rest = run
         // Quitar puede cerrar el descanso ya (faltaban menos de 30): se revisa ahora, sin esperar al siguiente segundo.
-        if seconds < 0 { tick() }
+        if seconds < 0 { tick(shortenedRest: true) }
         if isResting { publishActivity() }
     }
 
@@ -1131,16 +1157,23 @@ final class SessionModel: Identifiable {
     func sameAsPrevious() {
         guard let last = previousSet else { return }
         defer { publishDraft() }
-        // Por tiempo, los segundos de la anterior (T1-B).
-        draftWeight = last.kind.isTimed ? Double(last.seconds ?? 0) : last.performance.weight
-        if !last.kind.isTimed, currentSpec?.kind.isTimed != true { draftReps = last.performance.reps }
+        if last.kind.isTimed {
+            guard let seconds = last.seconds else { return }
+            draftWeight = Double(seconds)
+            if weighsTimed { draftLoad = last.performance.weight }
+        } else {
+            draftWeight = last.performance.weight
+            draftReps = last.performance.reps
+        }
         keypadText = ""
     }
 
-    /// La última serie de trabajo hecha hoy del ejercicio actual.
+    /// El atajo y la pista solo usan la anterior si se mide igual que la serie actual.
     private var previousSet: SetLog? {
-        guard let slot = current?.slot else { return nil }
-        return session.logs.last { $0.ref.slot == slot && $0.kind.isWorking }
+        guard let ref = current, let spec = session.spec(ref),
+              let last = session.logs.last(where: { $0.ref.slot == ref.slot && $0.kind.isWorking }),
+              last.kind.isTimed == spec.kind.isTimed, !last.kind.isTimed || last.seconds != nil else { return nil }
+        return last
     }
 
     var hasPreviousSet: Bool { previousSet != nil }
@@ -1185,7 +1218,7 @@ final class SessionModel: Identifiable {
     /// `-cenitScreen fin-sin-records` (capturas): el mismo Fin, sin récords.
     func demoDropRecords() {
         demoDropsRecords = true
-        summary?.highlights = []
+        summary?.clearDemoRecords()
         insightTask?.cancel()
         startSummaryInsight()
     }
@@ -1297,6 +1330,18 @@ final class SessionModel: Identifiable {
     @discardableResult
     private func syncHealth(effort: EffortLevel?) -> Task<Void, Never>? {
         closing.sync(health: health, range: healthRange, effort: effort, store: store)
+    }
+
+    /// Captura lo necesario antes de que SwiftData invalide la sesión. No vuelve a guardar.
+    func afterDataReset() -> () -> Void {
+        let range = healthRange
+        let workout = watchWorkoutID
+        return { [self] in
+            isDiscarded = true
+            closing.clear(health: health, range: range)
+            watch?.end(saved: false, workout: workout, endedAt: nil)
+            release()
+        }
     }
 
     /// Descartar: no se guarda nada y la Live Activity se quita.
@@ -1421,10 +1466,14 @@ final class SessionModel: Identifiable {
         guard let ref = current, let spec = session.spec(ref) else { draftRef = nil; return }
         guard force || ref != draftRef else { return }
         draftRef = ref
-        draftWeight = spec.kind.isTimed ? Double(spec.seconds ?? 0) : (session.currentWeight ?? spec.weight)
-        // El peso de una serie por tiempo; el que se usó hoy en la anterior del ejercicio gana al planeado.
-        let lastLoad = session.logs.last { $0.ref.slot == ref.slot && $0.kind.isTimed }?.performance.weight ?? 0
-        draftLoad = spec.kind.isTimed ? (lastLoad > 0 ? lastLoad : spec.weight) : 0
+        draftWeight = spec.kind.isTimed ? Double(store?.stoppedSeconds(for: ref, in: session) ?? spec.seconds ?? 0)
+            : (session.currentWeight ?? spec.weight)
+        // Repetir un ajuste de lastre solo entre series con la misma carga prevista.
+        draftLoad = spec.kind.isTimed ? spec.weight : 0
+        if spec.kind.isTimed, let last = session.logs.last(where: { $0.ref.slot == ref.slot && $0.kind.isTimed }),
+           last.performance.weight > 0, session.spec(last.ref)?.weight == spec.weight {
+            draftLoad = last.performance.weight
+        }
         draftSide = Self.suggestedSide(for: spec, after: session.logs.last { $0.ref.slot == ref.slot && $0.kind == .unilateral })
         // Un tramo del drop pesa menos que el que se acaba de hacer: si lo planeado no (se hizo con más o con menos peso),
         // va al 60 % de lo hecho (T2-C).
@@ -1584,6 +1633,15 @@ extension SessionModel {
     /// Las notas de hoy de cada ejercicio (por lugar), para «Lo que hiciste» en el Fin.
     var todayNotes: [String: String] { store?.todayNotes ?? demoTodayNotes }
 
+    /// Un lugar reutilizado no identifica al ejercicio que dejó la nota.
+    private func clearReusedSlot(_ slot: String, in snapshot: inout WorkoutSession) {
+        snapshot.exerciseNotes?[slot] = nil
+        if snapshot.exerciseNotes?.isEmpty == true { snapshot.exerciseNotes = nil }
+        todayNoteParts[slot] = nil
+        demoTodayNotes[slot] = nil
+        store?.forgetTodayNote(slot: slot)
+    }
+
     /// Guarda la nota fijada (en el ejercicio de la rutina) y la de hoy (en las series de hoy). `free` es lo que escribiste
     /// «solo de hoy» («me dolió el codo en la 3»); `today`, las notas rápidas elegidas. Se guardan juntas en las series de
     /// hoy, lo escrito primero, y se ven en el historial de la sesión.
@@ -1708,7 +1766,15 @@ extension SessionModel {
         // (no hay de qué sacar su porcentaje).
         let unknown = !alternative.isBodyweight && weight == nil
         let inRoutine = canReplaceInRoutine(slot: slot)
+        let replacement = store?.exercise(alternative.key)
+        var defaultSpec: SetSpec?
+        if let store, let replacement {
+            let details = Planner.info(for: replacement, history: store.history())
+            info[alternative.key] = details
+            defaultSpec = replacement.defaultSpec(last: details.lastTime, seconds: details.lastSeconds)
+        }
         var sets: [SetSpec] = pending.map { spec in
+            if let defaultSpec, spec.kind.isWorking, spec.kind.isTimed || defaultSpec.kind.isTimed { return defaultSpec }
             var s = spec
             if s.kind == .drop { s.kind = .normal; s.dropWeights = [] }
             if alternative.isBodyweight || unknown {
@@ -1718,17 +1784,18 @@ extension SessionModel {
             }
             return s
         }
-        if unknown, sets.contains(where: { $0.kind != .warmup }) { sets.removeAll { $0.kind == .warmup } }
+        if unknown || defaultSpec?.kind.isTimed == true, sets.contains(where: { $0.kind != .warmup }) {
+            sets.removeAll { $0.kind == .warmup }
+        }
         var newSlot: String?
         closingOpenDrop {
             newSlot = $0.replaceExercise(slot, with: alternative.key, name: alternative.name, sets: sets.isEmpty ? nil : sets,
                                          scope: scope, reason: reason)
+            if let newSlot { clearReusedSlot(newSlot, in: &$0) }
         }
-        if let store, let exercise = store.exercise(alternative.key) {
-            info[alternative.key] = Planner.info(for: exercise, history: store.history())
-            if scope == .always, inRoutine {
-                store.replaceInRoutine(ex.exerciseID, with: alternative.key, weight: alternative.isBodyweight ? 0 : weight ?? 0)
-            }
+        if scope == .always, inRoutine, let replacement, let defaultSpec {
+            store?.replaceInRoutine(ex.exerciseID, with: replacement, weight: alternative.isBodyweight ? 0 : weight ?? 0,
+                                    defaultSpec: defaultSpec)
         }
         store?.save(session)
         rest = nil
@@ -1850,6 +1917,7 @@ extension SessionModel {
         let spec = exercise.defaultSpec(last: last, seconds: history.lastSeconds(of: key))
         clearTransient()
         let slot = session.addExercise(SessionExercise(exerciseID: key, name: exercise.localizedName, sets: Array(repeating: spec, count: 3)))
+        clearReusedSlot(slot, in: &session)
         info[key] = Planner.info(for: exercise, history: history)
         store.save(session)
         // Si es lo que toca ahora (sesión libre, o ya no quedaba nada), la tarjeta toma su peso y sus reps.
@@ -2105,6 +2173,9 @@ extension SessionModel {
         let name = item.plan?.first { $0.exerciseID == log.exerciseID }?.name ?? store?.exercise(log.exerciseID)?.localizedName ?? log.exerciseID
         let placed = session.makeRoom(for: log, name: name)
         guard session.exercises != before.0 || session.skipped != before.1 else { return placed }
+        for exercise in session.exercises where !before.0.contains(where: { $0.id == exercise.id && $0.exerciseID == exercise.exerciseID }) {
+            clearReusedSlot(exercise.id, in: &session)
+        }
         if let store {
             for exercise in session.exercises where info[exercise.exerciseID] == nil {
                 if let found = store.exercise(exercise.exerciseID) { info[exercise.exerciseID] = Planner.info(for: found, history: store.history()) }
@@ -2587,6 +2658,22 @@ private final class SessionHealthClosing {
                 await previous?.value
                 _ = await health.removeWorkout(savedID, range: range)
             }
+        }
+    }
+}
+
+extension WorkoutSummary {
+    /// Solo para la copia de la demo. El historial y las series de la sesión conservan sus marcas.
+    var hasDemoRecords: Bool {
+        !records.isEmpty || !highlights.isEmpty || exercises.contains { $0.hasRecord || $0.sets.contains(where: \.isRecord) }
+    }
+
+    mutating func clearDemoRecords() {
+        records = []
+        highlights = []
+        for i in exercises.indices {
+            for j in exercises[i].sets.indices { exercises[i].sets[j].isRecord = false }
+            exercises[i].hasRecord = exercises[i].sets.contains(where: \.isRecord)
         }
     }
 }

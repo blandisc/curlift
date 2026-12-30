@@ -24,7 +24,7 @@ struct EditarSerieIgualTests {
         }
     }
 
-    /// Lo que corriges en una serie del reloj no se pierde: «Está bien» se quita en cuanto cambias algo.
+    /// Lo que corriges en una serie del reloj no se pierde: «Eran 10» se quita en cuanto cambias algo.
     @Test func laCorreccionDelRelojNoSePierde() {
         #expect(DoneSetEditor.reviewsWatch(weight: 34, reps: 9, initialWeight: 34, initialReps: 9))
         #expect(!DoneSetEditor.reviewsWatch(weight: 34, reps: 10, initialWeight: 34, initialReps: 9))
@@ -33,7 +33,19 @@ struct EditarSerieIgualTests {
 
     /// Desde el Historial se edita con la misma hoja.
     @Test func elHistorialUsaLaMismaHoja() throws {
-        #expect(try source("Cenit/Features/Historial/PastSessionView.swift").contains("DoneSetEditor("))
+        let past = try source("Cenit/Features/Historial/PastSessionView.swift")
+        let sheet = try source("Cenit/Features/Sesion/EditDoneSetSheet.swift")
+        let editor = try #require(sheet.components(separatedBy: "struct DoneSetEditor: View").last)
+        #expect(editor.contains("pinned: true") && editor.contains("SessionEditClose(changed: changed)"))
+        #expect(editor.contains("onDelete()") && !editor.contains("dismiss()"))
+        let active = try #require(sheet.components(separatedBy: "model.deleteDoneSet(ref)").last)
+        #expect(active.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("dismiss()"))
+        #expect(past.contains("DoneSetEditor("))
+        #expect(past.contains("PastSession.deleteSet("))
+        let deletion = try #require(past.components(separatedBy: "PastSession.deleteSet(").last)
+        #expect(deletion.contains("editing = nil"))
+        #expect(deletion.contains("if last { onEmptied() }"))
+        #expect(!deletion.contains("dismiss()"))
     }
 
     /// − y + dan el mismo paso que en la serie de ahora.

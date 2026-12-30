@@ -297,6 +297,63 @@ struct RendimientoTests {
         #expect(workout.sortedSets.first === sets[0])
     }
 
+    #if DEBUG
+    @Test("Abrir y cerrar no redibuja Inicio ni vuelve a calcular las marcas")
+    func sheetsLeaveHomeAlone() async throws {
+        let context = try makeContext(), app = AppModel(clock: FixedClock(now: canvasToday))
+        let stage = HoyStage()
+        let hosted = try Hosted(HoyView().overlay { HoyStageLayer(stage: stage) }
+            .environment(\.hoyStage, stage).environment(app).modelContainer(context.container))
+        hosted.layout()
+        try await Task.sleep(for: .seconds(1))
+        hosted.layout()
+        let root = HoyView.deckRootPasses, marks = HoyDayLabels.markPasses
+        let board = HoyBoard()
+        board.tiles["sem"] = .init(rect: CGRect(x: 16, y: 320, width: 160, height: 120), radius: 16)
+        stage.open(.week, from: board, tile: "sem")
+        for _ in 0..<90 where stage.top?.isResting != true { await HoyFrame.next(); hosted.layout() }
+        #expect(stage.top?.isResting == true)
+        stage.close()
+        for _ in 0..<90 where !stage.panes.isEmpty { await HoyFrame.next(); hosted.layout() }
+        #expect(stage.panes.isEmpty)
+        #expect(HoyView.deckRootPasses == root)
+        #expect(HoyDayLabels.markPasses == marks)
+    }
+
+    @Test("Soltar no redibuja Inicio. Al llegar cambia una vez el día de la raíz y la tarjeta no se mueve de nuevo")
+    func rootWaitsForDeck() async throws {
+        let context = try makeContext(), app = AppModel(clock: FixedClock(now: canvasToday))
+        var deck: HoyDeckMotion?, target = 0, select: ((Int) -> Void)?
+        var home = HoyView()
+        home.inspectDeck = { motion, index, show in
+            deck = motion
+            target = index
+            select = show
+        }
+        defer { select = nil }
+        let hosted = try Hosted(home.environment(app).modelContainer(context.container))
+        hosted.layout()
+        try await Task.sleep(for: .seconds(1))
+        hosted.layout()
+        let motion = try #require(deck), show = try #require(select)
+        let start = HoyView.deckRootPasses
+        let ticket = motion.interrupt()
+        motion.destination = target
+        await HoyFrame.drawn()
+        hosted.layout()
+        #expect(HoyView.deckRootPasses == start)
+        motion.land(ticket, select: show)
+        var swing: CGFloat = 0
+        for _ in 0..<12 {
+            await HoyFrame.drawn()
+            hosted.layout()
+            swing = max(swing, abs(motion.shown.drag))
+        }
+        #expect(HoyView.deckRootPasses == start + 1)
+        #expect(swing < 0.05, "La tarjeta ya había llegado: no brinca ni se desliza otra vez")
+    }
+    #endif
+
     @Test("Con un historial largo, el primer dibujo de Entrenar no lee ninguna sesión: se leen en segundo plano")
     func firstDrawDoesNotWait() async throws {
         WorkoutDigest.reset()

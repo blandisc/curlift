@@ -348,9 +348,20 @@ enum Planner {
     private static func programSets(item: RoutineExercise, exercise: Exercise, rule: ProgressionRule, outcomes: [ExerciseOutcome],
                                     plan: ProgramStore.SessionPlan, now: Date, history: TrainingHistory) -> (sets: [SetSpec], proposal: ProgressionProposal?) {
         let equipment = exercise.loadKind.equipment
-        let warmups = item.specs.filter { !$0.kind.isWorking }
-        if let declared = plan.day.exercises.first(where: { $0.exerciseKey == exercise.key }) {
+        let specs = item.specs
+        let warmups = specs.filter { !$0.kind.isWorking }
+        // La receta de programa solo expresa una duración y ninguna carga por tiempo.
+        // En una importación, aplicar la progresión y la descarga sobre las series reales de la rutina.
+        let declared = plan.day.exercises.first { $0.exerciseKey == exercise.key }
+        let importedTime = declared != nil && plan.program.source == .imported && specs.contains(where: { $0.kind.isTimed })
+        if let declared, !importedTime {
             let past = history.outcomes(of: declared, routineKey: plan.day.routineKey, program: plan.program)
+            // Sin historial, las series revisadas son la receta inicial. La regla solo describe una
+            // serie y perdería, por ejemplo, los distintos pesos de una pirámide.
+            if plan.program.source == .imported, past.own.isEmpty, past.other.isEmpty, !declared.rule.isPercent,
+               plan.program.kind(ofWeek: plan.week, extraDeloads: plan.acceptedDeloads) != .deload {
+                return (specs, nil)
+            }
             let prescription = ProgramEngine.prescribe(declared, week: plan.week, program: plan.program, history: past.own,
                                                        trainingMax: plan.trainingMaxes[exercise.key], equipment: equipment,
                                                        loadIsExtra: exercise.isBodyweight, extraDeloads: plan.acceptedDeloads, now: now,
@@ -358,9 +369,10 @@ enum Planner {
             let proposal = prescription.proposal.reason.trigger == .noHistory ? nil : prescription.proposal
             return (warmups + prescription.sets, proposal)
         }
-        var working = item.specs.filter { $0.kind.isWorking }
-        let proposal = outcomes.isEmpty ? nil : Progression.next(rule: rule, history: outcomes, equipment: equipment,
-                                                                              context: routineContext(rule: rule, item: item, outcomes: outcomes, now: now))
+        var working = specs.filter { $0.kind.isWorking }
+        let proposal = outcomes.isEmpty || (importedTime && working.allSatisfy(\.kind.isTimed)) ? nil
+            : Progression.next(rule: rule, history: outcomes, equipment: equipment,
+                               context: routineContext(rule: rule, item: item, outcomes: outcomes, now: now))
         if let proposal {
             for i in working.indices where !working[i].kind.isTimed {
                 setWeight(&working[i], proposal.weight, equipment: equipment)

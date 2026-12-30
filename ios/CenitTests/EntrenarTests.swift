@@ -113,6 +113,118 @@ struct EntrenarWeekTests {
 @MainActor
 @Suite("Editar y crear rutinas")
 struct RoutineEditingTests {
+    @Test func failedEditKeepsDraftForRetry() throws {
+        let context = try makeContext()
+        let push = try routine(Seed.pushKey, context)
+        let editor = RoutineEditorTarget.edit(push.key)
+        let initial = push.localizedName
+        var draft = RoutineDraft(routine: push)
+        draft.name = "Empuje del sábado"
+        let disk = FailingSaveTarget()
+        let previous = SaveProblems.current
+        SaveProblems.current = SaveProblems()
+        defer { SaveProblems.current = previous }
+        #expect(!editor.commit(draft, into: nil, context: context, now: canvasToday))
+        #expect(!editor.commit(draft, into: push, context: context, now: canvasToday, target: disk))
+        #expect(disk.attempts == 1 && SaveProblems.current.notice != nil)
+        #expect(push.localizedName == initial && !context.hasChanges)
+        #expect(draft.name == "Empuje del sábado")
+        #expect(editor.commit(draft, into: push, context: context, now: canvasToday))
+        #expect(push.localizedName == draft.name && !context.hasChanges)
+    }
+
+    @Test func firstRoutineIncludesChosenExerciseOnce() throws {
+        let context = try makeFreshContext()
+        let app = AppModel(clock: FixedClock(now: canvasToday))
+        let actions = ExerciseActions()
+        actions.sheet = .addToRoutine("bench-press")
+        actions.createRoutine(with: "bench-press", in: app)
+        #expect(actions.sheet == nil && app.routineEditor == nil)
+        let open = try #require(actions.afterDismiss)
+        open()
+        let editor = try #require(app.routineEditor)
+        #expect(editor == .newWithExercise("bench-press"))
+        var draft = editor.newDraft(context: context, now: canvasToday)
+        #expect(draft.items.map(\.exerciseKey) == ["bench-press"])
+        #expect(try context.fetchCount(FetchDescriptor<Routine>()) == 0)
+        draft.name = "Primera"
+        try #require(editor.commit(draft, into: nil, context: context, now: canvasToday))
+        let saved = try context.fetch(FetchDescriptor<Routine>())
+        #expect(saved.count == 1)
+        #expect(saved.first?.sortedItems.map { $0.exercise?.key } == ["bench-press"])
+    }
+
+    @Test("Peso y tiempo conserva cada carga en el editor, el detalle, la ficha y el plan", arguments: [MassUnit.kilograms, .pounds])
+    func timedLoads(_ unit: MassUnit) throws {
+        try WeightDisplay.$scope.withValue(WeightDisplay.Box(unit)) {
+            let context = try makeFreshContext()
+            let exercise = Exercise(key: "hold", name: "Sostén", nameEN: "Hold", muscle: .chest, load: .barbell)
+            exercise.measure = .weightAndTime
+            context.insert(exercise)
+            var draft = RoutineDraft()
+            draft.name = "Tiempo"
+            draft.add(exercise, last: nil)
+            let heavy = unit.kilograms(unit == .kilograms ? 20 : 40)
+            let light = unit.kilograms(unit == .kilograms ? 10 : 20)
+            draft.items[0].sets.removeLast()
+            draft.items[0].sets[0].weight = heavy
+            draft.items[0].sets[1].weight = light
+            try #require(RoutineEditorTarget.new.commit(draft, into: nil, context: context, now: canvasToday))
+            let reopened = ModelContext(context.container)
+            let saved = try #require(try reopened.fetch(FetchDescriptor<Routine>()).first)
+            let item = try #require(RoutineDraft(routine: saved).items.first)
+            let detail = RoutineDetailData(routine: saved, routines: [saved], workouts: [], now: canvasToday)
+            let row = try #require(detail.rows.first)
+            let planned = try #require(detail.plan.exercises.first)
+            #expect(planned.sets.map(\.weight) == [heavy, light])
+            #expect(planned.sets.map(\.seconds) == [45, 45])
+            for text in [RoutineDraft.planLine(item), row.detail, row.target] {
+                #expect(text.contains(SessionText.timed(45, weight: heavy)))
+                #expect(text.contains(SessionText.timed(45, weight: light)))
+                #expect(!text.contains("2 ×"))
+            }
+        }
+    }
+
+    @Test("Renombrar no borra una fila sin vínculo ni sus series")
+    func brokenExerciseLink() throws {
+        let context = try makeContext()
+        let push = try routine(Seed.pushKey, context)
+        let original = push.localizedName
+        let item = try #require(push.sortedItems.last)
+        let specs = item.specs
+        try #require(!specs.isEmpty)
+        item.exercise = nil
+        try context.save()
+        let editing = ModelContext(context.container)
+        let saved = try routine(push.key, editing)
+        var draft = RoutineDraft(routine: saved)
+        draft.name = "Otro nombre"
+        #expect(!draft.canSave && draft.brokenRow == saved.sortedItems.count)
+        #expect(!RoutineEditorTarget.edit(saved.key).commit(draft, into: saved, context: editing, now: canvasToday))
+        #expect(!editing.hasChanges && saved.localizedName == original)
+        let reopened = ModelContext(context.container)
+        let result = try routine(push.key, reopened)
+        #expect(result.localizedName == original)
+        let broken = try #require(result.sortedItems.first { $0.exercise == nil })
+        #expect(broken.persistentModelID == item.persistentModelID && broken.specs == specs)
+    }
+
+    @Test func timedSeriesKeepsLoadAfterStartingOver() throws {
+        let context = try makeContext()
+        var draft = RoutineDraft(routine: try routine(Seed.pushKey, context))
+        let id = try #require(draft.items.first?.id)
+        draft.items[0].measure = .weightAndTime
+        draft.items[0].sets = []
+        draft.addSet(to: id)
+        try #require(draft.items[0].sets.count == 1)
+        draft.items[0].sets[0].weight = 25
+        draft.items[0].sets[0].seconds = 90
+        let spec = draft.items[0].sets[0].spec
+        #expect(spec.kind.isTimed && spec.reps == nil)
+        #expect(spec.seconds == 90 && spec.weight == 25)
+    }
+
     @Test("Mover Empuje B del jueves al viernes cambia el plan de Hoy")
     func editingChangesToday() throws {
         let context = try makeContext()

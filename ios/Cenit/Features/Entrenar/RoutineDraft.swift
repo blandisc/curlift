@@ -7,11 +7,39 @@ import CenitDesign
 enum RoutineEditorTarget: Hashable, Identifiable {
     case edit(String)
     case new
+    case newWithExercise(String)
+
+    @MainActor
+    func newDraft(context: ModelContext, now: Date) -> RoutineDraft {
+        var draft = RoutineDraft()
+        if case .newWithExercise(let key) = self, let exercise = LibraryActions.exercise(key, in: context) {
+            let history = TrainingHistory(context: context, before: now)
+            draft.add(exercise, last: history.lastTop(of: key))
+        }
+        return draft
+    }
+
+    @MainActor
+    func commit(_ draft: RoutineDraft, into existing: Routine?, context: ModelContext, now: Date,
+                target: (any SaveTarget)? = nil) -> Bool {
+        if case .edit(let key) = self {
+            guard let existing, existing.key == key, draft.canUpdate(existing) else { return false }
+        }
+        // Aislar cambios previos para que la reversión solo afecte al editor.
+        guard !context.hasChanges || context.saveOrReport() else { return false }
+        let result = draft.save(into: existing, context: context, now: now, persists: false)
+        guard result.sortedItems.count == draft.items.count else {
+            context.rollback()
+            return false
+        }
+        return SaveProblems.current.saveDraft(target ?? context, revert: { context.rollback() })
+    }
 
     var id: String {
         switch self {
         case .edit(let key): key
         case .new: "nueva"
+        case .newWithExercise(let key): "nueva-\(key)"
         }
     }
 }
@@ -57,6 +85,7 @@ struct RoutineDraft: Equatable {
         var muscle: MuscleGroup
         var loadKind: LoadKind
         var isBodyweight: Bool
+        var measure: ExerciseMeasure = .weightAndReps
         var supersetGroup: Int?
         /// Al cambiar el peso de un drop, sus tramos lo siguen en la misma proporción (T2-C): nunca se quedan en 0 kg ni más
         /// pesados que la serie.
@@ -70,6 +99,7 @@ struct RoutineDraft: Equatable {
             }
         }
         var note: String = ""
+        var originalNote: String = ""
         var progression: ProgressionRule?
         var repRange: ClosedRange<Int>?
         /// El descanso del ejercicio (`Exercise.restSetting`). Nil: el general.
@@ -89,9 +119,19 @@ struct RoutineDraft: Equatable {
     /// Días en que toca (1 = lunes … 7 = domingo).
     var weekdays: Set<Int>
     var items: [DraftItem]
+    private var originalRows: Set<PersistentIdentifier> = []
+    private(set) var brokenRow: Int?
+
     /// Minutos y series de la rutina antes de editar (para ajustar su estimado).
     var originalMinutes: Int?
     var originalEstimate: Int?
+
+    /// Una fila que no llegó al editor o cambió mientras estaba abierto nunca equivale a «Quitar».
+    func canUpdate(_ routine: Routine) -> Bool {
+        let current = routine.items ?? []
+        return key == routine.key && brokenRow == nil && current.allSatisfy { $0.exercise != nil }
+            && originalRows == Set(current.map(\.persistentModelID))
+    }
 
     /// Una rutina nueva y vacía.
     init(type: TrainingType = .empuje) {
@@ -106,11 +146,15 @@ struct RoutineDraft: Equatable {
         name = routine.localizedName
         type = routine.trainingType
         weekdays = routine.weekdays
-        items = routine.sortedItems.compactMap { item in
+        let rows = routine.sortedItems
+        originalRows = Set(rows.map(\.persistentModelID))
+        brokenRow = rows.firstIndex { $0.exercise == nil }.map { $0 + 1 }
+        items = rows.compactMap { item in
             guard let exercise = item.exercise else { return nil }
+            let note = item.localizedNote ?? ""
             return DraftItem(source: item.persistentModelID, exerciseKey: exercise.key, name: exercise.localizedName, muscle: exercise.muscle,
-                             loadKind: exercise.loadKind, isBodyweight: exercise.isBodyweight, supersetGroup: item.supersetGroup,
-                             sets: item.specs.map(DraftSet.init(spec:)), note: item.localizedNote ?? "", progression: item.progression,
+                             loadKind: exercise.loadKind, isBodyweight: exercise.isBodyweight, measure: exercise.measure, supersetGroup: item.supersetGroup,
+                             sets: item.specs.map(DraftSet.init(spec:)), note: note, originalNote: note, progression: item.progression,
                              repRange: item.repRange, restSetting: exercise.restSetting, isManualProgression: item.isManualProgression,
                              trainingMax: item.trainingMax)
         }
@@ -122,6 +166,8 @@ struct RoutineDraft: Equatable {
     func copy(existing: [String] = []) -> RoutineDraft {
         var copy = self
         copy.key = nil
+        copy.originalRows = []
+        copy.brokenRow = nil
         copy.name = Self.copyName(name, existing: existing)
         copy.weekdays = []
         copy.items = items.map { item in
@@ -160,7 +206,7 @@ struct RoutineDraft: Equatable {
 
     var isNew: Bool { key == nil }
     var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
-    var canSave: Bool { !trimmedName.isEmpty }
+    var canSave: Bool { !trimmedName.isEmpty && brokenRow == nil }
     var workingSetCount: Int { items.reduce(0) { $0 + $1.workingSets.count } }
 
     // MARK: Minutos
@@ -260,7 +306,7 @@ struct RoutineDraft: Equatable {
     mutating func add(_ exercise: Exercise, last: SetPerformance?) {
         let spec = exercise.defaultSpec(last: last, seconds: nil)
         items.append(DraftItem(exerciseKey: exercise.key, name: exercise.localizedName, muscle: exercise.muscle,
-                               loadKind: exercise.loadKind, isBodyweight: exercise.isBodyweight,
+                               loadKind: exercise.loadKind, isBodyweight: exercise.isBodyweight, measure: exercise.measure,
                                sets: Array(repeating: DraftSet(spec: spec), count: 3).map { var s = $0; s.id = UUID(); return s },
                                restSetting: exercise.restSetting))
     }
@@ -269,6 +315,7 @@ struct RoutineDraft: Equatable {
     mutating func addSet(to id: UUID) {
         guard let index = items.firstIndex(where: { $0.id == id }) else { return }
         var set = items[index].sets.last ?? DraftSet(spec: .work(0, reps: 10))
+        if items[index].sets.isEmpty, items[index].measure.isTimed { set.kind = .timed }
         set.id = UUID()
         if set.kind == .warmup { set.kind = .normal }
         items[index].sets.append(set)
@@ -297,6 +344,7 @@ struct RoutineDraft: Equatable {
         let name = trimmedName.isEmpty ? String(localized: "Rutina nueva") : trimmedName
         let routine: Routine
         if let existing {
+            guard canUpdate(existing) else { return existing }
             routine = existing
             if AppLanguage.isEnglish { routine.nameEN = name } else { routine.name = name }
         } else {
@@ -316,7 +364,8 @@ struct RoutineDraft: Equatable {
 
         let current = routine.items ?? []
         let kept = Set(items.compactMap(\.source))
-        for item in current where !kept.contains(item.persistentModelID) { context.delete(item) }
+        let removed = originalRows.subtracting(kept)
+        for item in current where removed.contains(item.persistentModelID) { context.delete(item) }
         var result: [RoutineExercise] = []
         for (order, draft) in items.enumerated() {
             let key = draft.exerciseKey
@@ -343,8 +392,10 @@ struct RoutineDraft: Equatable {
                 entry.maxReps = draft.repRange?.upperBound
             }
             entry.trainingMax = draft.trainingMax
-            let note = draft.note.trimmingCharacters(in: .whitespacesAndNewlines)
-            if AppLanguage.isEnglish { entry.pinnedNoteEN = note.isEmpty ? nil : note } else { entry.pinnedNote = note.isEmpty ? nil : note }
+            if draft.source == nil || draft.note != draft.originalNote {
+                let note = draft.note.trimmingCharacters(in: .whitespacesAndNewlines)
+                if AppLanguage.isEnglish { entry.pinnedNoteEN = note.isEmpty ? nil : note } else { entry.pinnedNote = note.isEmpty ? nil : note }
+            }
             var sets: [RoutineSet] = []
             for (n, set) in draft.sets.enumerated() {
                 let made = RoutineSet(order: n, spec: set.spec)
@@ -387,17 +438,37 @@ struct RoutineDraft: Equatable {
         case .doubleProgression(let minReps, let maxReps, _):
             return String(localized: "Doble progresión · \(minReps) a \(maxReps)")
         case .percentOfTrainingMax(_, let increment, _):
-            return String(localized: "5/3/1 · \(MassText.increment(increment)) por ciclo", comment: "Con su incremento: +2.5 kg")
+            return String(localized: "Porcentajes · \(MassText.increment(increment)) por ciclo", comment: "Con su incremento: +2.5 kg")
         case .reserve(_, let rir, _):
             return String(localized: "Por reserva · deja \(CenitFormat.number(rir)) en reserva")
         }
+    }
+
+    /// Una misma duración puede llevar pesos distintos. Conservar el orden de los cambios.
+    static func timedLine(_ sets: [SetSpec], bodyweight: Bool, pair: Bool, target: Bool = false) -> String {
+        var groups: [(spec: SetSpec, count: Int)] = []
+        for set in sets {
+            if groups.last?.spec == set {
+                groups[groups.count - 1].count += 1
+            } else {
+                groups.append((set, 1))
+            }
+        }
+        return groups.map { spec, count in
+            let text = spec.kind.isTimed ? SessionText.timed(spec.seconds ?? 0, weight: spec.weight)
+                : SessionText.load(weight: spec.weight, reps: spec.reps ?? 0, pair: pair, bodyweight: bodyweight)
+            if target && groups.count == 1 { return text }
+            return String(localized: "\(count) × \(text)")
+        }.joined(separator: " · ")
     }
 
     /// "4 × 6 · 100 kg"; sin peso todavía, «4 × 6»: lo que no se ha anotado no es cero.
     static func planLine(_ item: DraftItem) -> String {
         let working = item.workingSets
         guard let first = working.first else { return String(localized: "Sin series") }
-        if first.kind.isTimed { return String(localized: "\(working.count) × \(SessionText.seconds(first.seconds))") }
+        if working.contains(where: \.kind.isTimed) {
+            return timedLine(working.map(\.spec), bodyweight: item.isBodyweight, pair: PairedLoad.factor(item.exerciseKey) == 2)
+        }
         if first.weight == 0, !item.isBodyweight { return String(localized: "\(working.count) × \(first.reps)") }
         // Con dos mancuernas, igual que en la rutina y la sesión: «2× 34 kg».
         let isPair = first.weight > 0 && PairedLoad.factor(item.exerciseKey) == 2 && PairedDumbbells.shows(in: first.kind, key: item.exerciseKey)

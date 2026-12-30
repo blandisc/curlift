@@ -38,6 +38,7 @@ private struct SwipeToRemove: ViewModifier {
                 // Abierta, tocar la fila la cierra (no la abre).
                 if settled < 0 {
                     Color.clear.contentShape(Rectangle()).onTapGesture { close() }
+                        .padding(.trailing, Self.revealWidth)
                 }
             }
             .background(alignment: .trailing) {
@@ -57,7 +58,7 @@ private struct SwipeToRemove: ViewModifier {
             }
             .clipped()
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-            .gesture(HorizontalPan(onChange: changed, onEnd: ended))
+            .gesture(HorizontalPan(onChange: changed, onEnd: ended, onCancel: close))
             .sensoryFeedback(.impact(weight: .medium), trigger: pastThreshold) { _, new in new }
     }
 
@@ -98,6 +99,7 @@ private struct SwipeToRemove: ViewModifier {
 struct HorizontalPan: UIGestureRecognizerRepresentable {
     var onChange: (CGFloat) -> Void
     var onEnd: (CGFloat, CGFloat) -> Void
+    var onCancel: (() -> Void)? = nil
 
     func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
 
@@ -112,7 +114,8 @@ struct HorizontalPan: UIGestureRecognizerRepresentable {
         switch recognizer.state {
         case .began, .changed: onChange(translation)
         case .ended: onEnd(translation, recognizer.velocity(in: recognizer.view).x)
-        case .cancelled, .failed: onEnd(translation, 0)
+        case .cancelled, .failed:
+            if let onCancel { onCancel() } else { onEnd(translation, 0) }
         default: break
         }
     }

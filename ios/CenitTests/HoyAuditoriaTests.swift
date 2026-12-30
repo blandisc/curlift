@@ -11,6 +11,18 @@ struct HoyAuditoriaTests {
         return try String(contentsOf: url, encoding: .utf8)
     }
 
+    @Test("La hoja común desvanece la lista con y sin botones al pie")
+    func sheetsFadeUntilEnd() throws {
+        let code = try source("Cenit/Features/Hoy/InicioCrece.swift")
+        let sheet = try #require(code.components(separatedBy: "struct HoySheet<").dropFirst().first)
+        let scroll = try #require(sheet.components(separatedBy: ".onScrollGeometryChange").dropFirst().first)
+        let edge = try #require(scroll.components(separatedBy: ".modifier(waits())").first)
+        #expect(edge.contains("HoyListFade.share(remaining:"))
+        #expect(edge.contains("fades = share"))
+        #expect(edge.contains(".modifier(HoyListFade(share: fades))"))
+        #expect(!edge.contains("hasFoot"))
+    }
+
     @Test("HA2: el récord posible se marca una sola vez (la línea dorada); ninguna figura lleva aro ni insignia")
     func recordMarkedOnce() throws {
         let hero = try source("Cenit/Features/Hoy/InicioArriba.swift")

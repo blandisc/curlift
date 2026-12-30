@@ -124,17 +124,17 @@ struct WeightChartCharts: View {
                 .foregroundStyle(CenitColor.secondaryLabel.opacity(CenitCurve.startOpacity))
                 .lineStyle(StrokeStyle(lineWidth: CenitStroke.outline, dash: CenitCurve.startDash))
                 .accessibilityHidden(true)
-            // Curva suave (monótona) por tramos con lecturas seguidas; entre tramos, una raya punteada y tenue, porque ahí
+            // Rectas entre lecturas seguidas; entre tramos, una raya punteada y tenue, porque ahí
             // no hubo datos. Con pocas lecturas, los puntos se ven más.
             ForEach(Array(readings.enumerated()), id: \.element.date) { index, reading in
                 AreaMark(x: .value(Axis.date, reading.date), yStart: .value(Axis.base, low), yEnd: .value(Axis.value, reading.kilograms))
-                    .interpolationMethod(bridges.isEmpty ? .monotone : .linear)
+                    .interpolationMethod(.linear)
                     .foregroundStyle(LinearGradient(colors: [color.opacity(CenitCurve.veil), color.opacity(0)],
                                                     startPoint: .top, endPoint: .bottom))
                     .accessibilityHidden(true)
                 LineMark(x: .value(Axis.date, reading.date), y: .value(Axis.value, reading.kilograms),
                          series: .value(Axis.run, runs[index]))
-                    .interpolationMethod(.monotone)
+                    .interpolationMethod(.linear)
                     .foregroundStyle(color.opacity(selection == nil ? 1 : CenitAlpha.half))
                     .lineStyle(StrokeStyle(lineWidth: BodyScrubChart.line, lineCap: .round, lineJoin: .round))
                     .accessibilityLabel(Text(verbatim: reading.date.formatted(date: .abbreviated, time: .omitted)))

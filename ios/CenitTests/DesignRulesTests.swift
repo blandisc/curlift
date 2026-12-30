@@ -30,11 +30,44 @@ struct DesignRulesTests {
             #expect(height + CenitButtonHeight.touchInset(height) * 2 == CenitButtonHeight.minTapTarget,
                     "un control de \(height) no llega a 44")
         }
+        #expect(CenitButtonHeight.sheetTapTarget * 386 / 402 >= CenitButtonHeight.minTapTarget)
+        #expect(CenitButtonHeight.sheetTapTarget - CenitButtonHeight.minTapTarget < CenitSpacing.inline)
         #expect(CenitButtonHeight.touchInset(CenitButtonHeight.primary) == 0)
         // El reloj: «No fue una serie» (28) crece arriba lo que deja el aire con el botón y abajo el resto.
         #expect(WatchMetrics.linkHeight + WatchMetrics.linkTouchAbove + WatchMetrics.linkTouchBelow == WatchMetrics.buttonHeight)
         #expect(WatchMetrics.linkTouchAbove <= WatchMetrics.gapM)
         #expect(WatchMetrics.linkTouchBelow <= WatchMetrics.padding.bottom)
+    }
+
+    /// En el centro de cada columna, la primera franja opaca es la barra, antes del texto.
+    @MainActor @Test func effortBarsShareBaseline() throws {
+        let labels = ["Fácil", "Bien", "Duro", "Muy duro", "Al límite"].map { Text(verbatim: $0) }
+        for compact in [false, true] {
+            for size in [DynamicTypeSize.large, .xxxLarge] {
+                let view = EffortBars(labels: labels, accessibilityLabels: labels, selection: 4, compact: compact) { _ in }
+                    .frame(width: 326).environment(\.dynamicTypeSize, size)
+                let image = try #require(ImageRenderer(content: view).cgImage)
+                var mask = [UInt8](repeating: 0, count: 4 * image.width * image.height)
+                try mask.withUnsafeMutableBytes { bytes in
+                    let bitmap = try #require(CGContext(data: bytes.baseAddress, width: image.width, height: image.height,
+                                                        bitsPerComponent: 8, bytesPerRow: 4 * image.width, space: CGColorSpaceCreateDeviceRGB(),
+                                                        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue))
+                    bitmap.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+                }
+                var bases = [Int]()
+                var heights = [Int]()
+                for column in labels.indices {
+                    let x = (2 * column + 1) * image.width / (2 * labels.count)
+                    let pixels = (0..<image.height).map { mask[4 * ($0 * image.width + x) + 3] }
+                    let top = try #require(pixels.firstIndex { $0 > 0 })
+                    let end = try #require(pixels[top...].firstIndex(of: 0))
+                    bases.append(end)
+                    heights.append(end - top)
+                }
+                #expect(Set(bases).count == 1)
+                #expect(heights == heights.sorted() && Set(heights).count == labels.count)
+            }
+        }
     }
 
     /// Con letra de accesibilidad, el control baja a su propio renglón: al lado, su nombre quedaba en dos letras por línea.

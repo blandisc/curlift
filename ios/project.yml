@@ -14,7 +14,7 @@ settings:
     DEVELOPMENT_TEAM: ""
     # El número de cada versión: se cambia aquí antes de cada subida. Las cuatro partes llevan el mismo.
     MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: 2612.29.1
+    CURRENT_PROJECT_VERSION: 2612.30.1
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
     SWIFT_EMIT_LOC_STRINGS: YES
     STRING_CATALOG_GENERATE_SYMBOLS: NO

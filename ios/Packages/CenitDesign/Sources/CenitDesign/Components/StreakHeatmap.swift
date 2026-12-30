@@ -27,6 +27,7 @@ public struct StreakHeatmap: View {
 
     private let columns: [Column]
     private let weekdays: [String]
+    private let onCell: ((Int, Int, CGRect) -> Void)?
     private let onTap: (_ column: Int, _ row: Int) -> Void
     /// Lo que dice bajo la cadena cuando la semana se cumplió ("Semana cumplida"); lo pone la app.
     private let metLabel: Text?
@@ -58,6 +59,7 @@ public struct StreakHeatmap: View {
     @State private var cheers = 0
     @State private var weekVisible = false
 
+    @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown: Bool
 
@@ -74,7 +76,8 @@ public struct StreakHeatmap: View {
     static let day: CGFloat = 36
 
     public init(columns: [Column], weekdays: [String], metLabel: Text? = nil, weekLabel: Text? = nil, animates: Bool = true,
-                celebrationPeriod: String? = nil, legend: Legend? = nil, showsWeek: Bool = true, onTap: @escaping (_ column: Int, _ row: Int) -> Void = { _, _ in }) {
+                celebrationPeriod: String? = nil, legend: Legend? = nil, showsWeek: Bool = true,
+                onCell: ((Int, Int, CGRect) -> Void)? = nil, onTap: @escaping (_ column: Int, _ row: Int) -> Void = { _, _ in }) {
         self.celebrationPeriod = celebrationPeriod
         self.legend = legend
         self.showsWeek = showsWeek
@@ -82,6 +85,7 @@ public struct StreakHeatmap: View {
         self.weekLabel = weekLabel
         self.columns = columns
         self.weekdays = weekdays
+        self.onCell = onCell
         self.onTap = onTap
         _shown = State(initialValue: !animates)
     }
@@ -116,7 +120,13 @@ public struct StreakHeatmap: View {
                                 square(day, level: column.levels.indices.contains(row) ? column.levels[row] : 1, column: column)
                                     .frame(width: cell, height: cell)
                                     .contentShape(Rectangle())
-                                    .onTapGesture { if day.label != nil { onTap(index, row) } }
+                                    .onTapGesture {
+                                        guard day.label != nil else { return }
+                                        guard let onCell else { return onTap(index, row) }
+                                        let grid = proxy.frame(in: .global), pitch = cell + Self.gap
+                                        let x = layoutDirection == .rightToLeft ? grid.maxX - cell - CGFloat(index) * pitch : grid.minX + CGFloat(index) * pitch
+                                        onCell(index, row, CGRect(x: x, y: grid.minY + CGFloat(row) * pitch, width: cell, height: cell))
+                                    }
                                     .accessibilityElement()
                                     .accessibilityLabel(Text(verbatim: day.label ?? ""))
                                     .accessibilityAddTraits(day.label != nil ? .isButton : [])

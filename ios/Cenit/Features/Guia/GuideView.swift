@@ -13,18 +13,9 @@ struct GuideView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                HStack {
-                    RoundIconButton(Text("Volver"), systemImage: "chevron.left", action: onBack)
-                    Spacer()
-                }
-                .padding(.horizontal, CenitSpacing.screenMargin)
-                .padding(.top, CenitScreenHeader<EmptyView>.topInset)
-                Text("Cómo usar Curlift")
-                    .guideDisplay(Self.title)
-                    .accessibilityAddTraits(.isHeader)
-                    .padding(.horizontal, GuideLayout.margin)
-                    .padding(.top, Self.titleTop)
-                    .padding(.bottom, CenitSpacing.stack)
+                CenitPushedHeader(Text("Cómo usar Curlift"), backLabel: Text("Volver"), onBack: onBack)
+                    .padding(.horizontal, CenitSpacing.screenMargin)
+                    .padding(.bottom, CenitSpacing.headerGap)
                 searchButton.padding(.horizontal, GuideLayout.margin)
                 ForEach(book.groups.filter { $0.id != GuideGroup.tricks && !book.topics(in: $0.id).isEmpty }) { group in
                     GuideCoverBlock(group: group) { open(group) }
@@ -54,7 +45,6 @@ struct GuideView: View {
     }
 
     private static let title: CGFloat = 48
-    private static let titleTop: CGFloat = 56
     private static let searchHeight: CGFloat = 54
 
     private func open(_ group: GuideGroup) {
@@ -159,7 +149,6 @@ private struct GuideCoverBlock: View {
     let onOpen: () -> Void
 
     private static let subtitleTop = CenitSpacing.inline
-    private static let watchSpace: CGFloat = 150
 
     var body: some View {
         // El dibujo es adorno: se toca el bloque completo y VoiceOver lee su título.
@@ -167,22 +156,29 @@ private struct GuideCoverBlock: View {
             let isWatch = group.id == "reloj"
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: Self.subtitleTop) {
-                    Text(verbatim: group.title.here).cenitFont(.screenTitle).foregroundStyle(CenitColor.label)
-                        .guideWholeWords(group.title.here, .screenTitle)
+                    HStack(spacing: CenitSpacing.item) {
+                        Text(verbatim: group.title.here).cenitFont(.screenTitle).foregroundStyle(CenitColor.label)
+                            .guideWholeWords(group.title.here, .screenTitle)
+                        Image(systemName: "chevron.right").cenitIcon(.inButton)
+                    }
                     Text(verbatim: group.subtitle.here).cenitFont(.bodyText).foregroundStyle(CenitColor.secondaryLabel)
                         .guideWholeWords(group.subtitle.here, .bodyText)
+                    Text("Ejemplo").cenitText(.meta).guideWholeWords(String(localized: "Ejemplo"), .meta)
+                        .padding(.top, CenitSpacing.item)
                 }
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.leading, GuideLayout.margin)
-                .padding(.trailing, isWatch ? Self.watchSpace : GuideLayout.margin)
+                .padding(.trailing, GuideLayout.margin)
+                .padding(.trailing, isWatch ? CenitWatchDrawing.size.width : 0)
+                .padding(.trailing, isWatch ? CenitSpacing.item : 0)
                 if !isWatch {
-                    GuideCoverDrawing(group: group.id).padding(.top, CenitSpacing.controlPadding)
+                    GuideCoverDrawing(group: group.id).allowsHitTesting(false).padding(.top, CenitSpacing.inline)
                 }
             }
             .frame(maxWidth: .infinity, minHeight: isWatch ? Self.watchBlock : 0, alignment: .topLeading)
             .overlay(alignment: .topTrailing) {
-                if isWatch { GuideCoverDrawing(group: group.id).offset(x: Self.watchPeek) }
+                if isWatch { GuideCoverDrawing(group: group.id).allowsHitTesting(false).padding(.trailing, GuideLayout.margin) }
             }
             .padding(.top, CenitSpacing.block)
             .clipped()
@@ -195,8 +191,7 @@ private struct GuideCoverBlock: View {
         .accessibilityIdentifier("guia.\(group.id)")
     }
 
-    private static let watchBlock: CGFloat = 250
-    private static let watchPeek: CGFloat = 34
+    private static let watchBlock = CenitWatchDrawing.size.height
 }
 
 private struct GuideCoverDrawing: View {
@@ -214,14 +209,15 @@ private struct GuideCoverDrawing: View {
     private static let ring: CGFloat = 6
     private static let time: CGFloat = 178
     private static let timeHeight: CGFloat = 132
-    private static let cover = CGSize(width: 152, height: 178)
+    private static let coverHeight: CGFloat = 178
     private static let chart: CGFloat = 150
-    private static let watch: CGFloat = 1.35
     private static let day: CGFloat = 26
 
     var body: some View {
         switch group {
-        case "base": GuideStageView(player: player, height: Self.stage, isStill: true)
+        case "base":
+            GuideStageView(player: player, height: Self.stage, isStill: true)
+                .padding(.horizontal, GuideLayout.margin)
         case "entreno": shapes(TrainingType.empuje)
         case "descanso":
             Text(verbatim: "2:00").guideDisplay(Self.time).foregroundStyle(TrainingType.tiron.color).lineLimit(1).fixedSize()
@@ -238,21 +234,22 @@ private struct GuideCoverDrawing: View {
                         routine.name.cenitFont(.rowTitle).foregroundStyle(CenitColor.label).lineLimit(2).minimumScaleFactor(CenitShrink.tight)
                             .multilineTextAlignment(.leading)
                     }
-                    .padding(CenitSpacing.group)
-                    .frame(width: Self.cover.width, height: Self.cover.height, alignment: .bottomLeading)
+                    .padding(CenitSpacing.item)
+                    .frame(maxWidth: .infinity, alignment: .bottomLeading)
+                    .frame(height: Self.coverHeight, alignment: .bottomLeading)
                     .background(routine.type.tint(.selected), in: RoundedRectangle(cornerRadius: CenitRadius.card, style: .continuous))
                 }
             }
-            .padding(.leading, GuideLayout.margin)
-            .guideRunsOff()
+            .dynamicTypeSize(...DynamicTypeSize.xLarge)
+            .padding(.horizontal, GuideLayout.margin)
             .fixedSize(horizontal: false, vertical: true)
         case "progreso":
             GuideLine(values: GuideSeries.bench, color: TrainingType.tiron.color, selected: GuideSeries.bench.count - 1, markColor: CenitColor.Topic.record)
                 .frame(height: Self.chart).padding(.horizontal, CenitSpacing.group)
         case "reloj":
             CenitWatchDrawing(.init(title: String(localized: "Serie \(3) de \(4)"), exercise: String(localized: GuideExercise.bench.name),
-                                    number: "60 kg", note: "× 10", button: String(localized: "Hecha"), sets: 4, share: 0.5),
-                              color: TrainingType.empuje.color, scale: Self.watch)
+                                    number: GuideText.mass(60), note: "× 10", button: String(localized: "Hecha"), sets: 4, share: 0.5),
+                              color: TrainingType.empuje.color, scale: 1)
         case "datos":
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: CenitSpacing.inline), count: 7), spacing: CenitSpacing.inline) {
                 ForEach(GuideHistory.december.indices, id: \.self) { index in
@@ -296,11 +293,10 @@ private struct GuideCoverDrawing: View {
         let ask = Text(GuideAsk.text)
         return VStack(alignment: .leading, spacing: CenitSpacing.group) {
             ChatBubble(ask, accessibilityLabel: ask).frame(maxWidth: .infinity, alignment: .trailing)
-            HStack(spacing: CenitSpacing.group) {
+            CenitAdaptiveRow {
                 GuideFigure(exercise: GuideAsk.exercise)
                 GuideSetsChange()
-                Text("Espera tu sí").cenitText(.supporting)
-                Spacer(minLength: 0)
+                Text("Espera tu sí").cenitText(.supporting).frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(CenitSpacing.group)
             .background(CenitFill(), in: RoundedRectangle(cornerRadius: CenitRadius.card, style: .continuous))
@@ -335,6 +331,7 @@ struct GuideChapterView: View {
                         if let player {
                             GuideStageView(player: player, height: GuideLayout.stage(in: proxy.size, isSide: isSide))
                                 .guideScene(current.id)
+                                .padding(.horizontal, GuideLayout.margin)
                         }
                         list(group, current)
                     }
@@ -418,7 +415,7 @@ struct GuideChapterView: View {
     private static let settles = Duration.milliseconds(120)
 
     private func open(_ topic: GuideTopic) {
-        guard topic.id != current?.id else { return }
+        guard topic.id != current?.id else { player?.restart(); return }
         withAnimation(GuideRelay.moves(reduceMotion: reduceMotion)) { show(topic) }
     }
 
@@ -531,7 +528,7 @@ struct GuideTryView: View {
                     Text(verbatim: path.last ?? "").cenitFont(.displayTitle).guideWholeWords(path.last ?? "", .displayTitle).accessibilityAddTraits(.isHeader)
                     if path.count > 1 { Text(verbatim: path.joined(separator: " › ")).cenitText(.supporting) }
                 }
-                if let player { GuideStageView(player: player, height: GuideLayout.tryStage).padding(.horizontal, -GuideLayout.margin) }
+                if let player { GuideStageView(player: player, height: GuideLayout.tryStage) }
                 Text("Prueba lo que quieras: aquí no se guarda nada.").cenitText(.supporting)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)

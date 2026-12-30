@@ -281,17 +281,23 @@ public final class ConnectorSettings {
 
     // MARK: Quitar la conexión
 
-    /// Borra la clave del elegido, quita todos sus permisos y deja de usar un modelo externo.
-    public func disconnect() {
-        if let provider {
-            try? secrets.delete(provider.keychainAccount)
-            ledger.revokeAll(for: provider.consentKey)
-        }
-        config.selected = nil
+    /// Revoca siempre. Si el Llavero falla, conserva el proveedor para reintentar el borrado.
+    public func disconnect() -> Bool {
         config.useForInsights = false
         testState = .idle
-        revision += 1
-        persist()
+        defer { persist() }
+        if let provider {
+            ledger.revokeAll(for: provider.consentKey)
+            do {
+                try secrets.delete(provider.keychainAccount)
+            } catch {
+                keychainError = error
+                return false
+            }
+        }
+        keychainError = nil
+        config.selected = nil
+        return true
     }
 
     // MARK: Estado

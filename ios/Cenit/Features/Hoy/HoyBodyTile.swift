@@ -316,9 +316,12 @@ struct BodyGoalEditor: View {
 
     @State private var value: Double = 0
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        CenitSheetScreen(Text("Tu peso meta")) {
+        CenitSheetScreen(Text("Tu peso meta"), pinned: true) {
+            HoySheetClose { dismiss.closingKeyboard() }
+        } content: {
             HStack(alignment: .firstTextBaseline, spacing: CenitSpacing.inline) {
                 Text(MassText.number(value)).cenitFont(.heroNumber, numeric: true, rounded: true)
                     .contentTransition(.numericText(value: value))
@@ -326,8 +329,15 @@ struct BodyGoalEditor: View {
             }
             .frame(maxWidth: .infinity)
             HStack(spacing: CenitSpacing.group) {
-                CapsuleButton("−", role: .secondary, fullWidth: true) { withAnimation(CenitMotion.tick) { value = max(30, value - step) } }
-                CapsuleButton("+", role: .secondary, fullWidth: true) { withAnimation(CenitMotion.tick) { value += step } }
+                CapsuleButton("−", role: .secondary, fullWidth: true) {
+                    withAnimation(CenitMotion.animation(CenitMotion.tick, reduceMotion: reduceMotion)) { value = max(30, value - step) }
+                }
+                .accessibilityLabel(Text("Menos peso"))
+                .disabled(value <= 30)
+                CapsuleButton("+", role: .secondary, fullWidth: true) {
+                    withAnimation(CenitMotion.animation(CenitMotion.tick, reduceMotion: reduceMotion)) { value += step }
+                }
+                .accessibilityLabel(Text("Más peso"))
             }
             if let current {
                 let left = current - value
@@ -359,13 +369,16 @@ struct BodyGoalEditor: View {
 struct BodyWeightEditor: View {
     let title: Text
     let subtitle: Text
-    /// Con qué empieza (tu última lectura); nil: 75 kg.
+    /// Con qué empieza (tu última lectura); nil deja el campo vacío.
     let kilograms: Double?
-    let save: (Double) -> Void
+    let save: (Double) -> Bool
     /// Quitar la anotación (nil si todavía no hay).
-    var delete: (() -> Void)?
+    var delete: (() -> Bool)?
 
-    @State private var shown: Double = 0
+    @State private var failed = false
+    @State private var shown: Double?
+    @State private var initialWeight: Double?
+    @State private var confirmingDiscard = false
     @State private var confirmingDelete = false
     /// Qué pasa en Salud al guardar.
     @State private var permission: BodyWeightHealth.Permission = .saves
@@ -375,12 +388,15 @@ struct BodyWeightEditor: View {
     @State private var pendingSave: Double?
     @FocusState private var typing: Bool
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.openURL) private var openURL
     private static let store = HKHealthStore()
 
     /// Una décima en la unidad que se ve.
     static let step = 0.1
-    static let fallback = 75.0
+    static func initial(today: BodyWeightEntry?, latest: Double?, in context: ModelContext) -> Double? {
+        today?.kilograms ?? latest ?? (try? context.fetch(FetchDescriptor<UserProfile>()).first?.bodyMassKilograms)
+    }
     /// El ancho de la raya bajo el número.
     static let underline: CGFloat = 120
 
@@ -390,21 +406,30 @@ struct BodyWeightEditor: View {
     }
 
     /// Lo que se guarda (kilos) de lo que se ve; nil fuera de lo que pesa una persona.
-    static func kilograms(_ shown: Double, unit: MassUnit = WeightDisplay.unit) -> Double? {
-        let kilograms = unit.kilograms(shown)
+    static func kilograms(_ shown: Double, original: Double? = nil, unit: MassUnit = WeightDisplay.unit) -> Double? {
+        // Guardar sin cambios en libras conserva los kilos exactos del perfil.
+        let kilograms = original.flatMap { Self.shown($0, unit: unit) == shown ? $0 : nil } ?? unit.kilograms(shown)
         return BodyWeightLog.range.contains(kilograms) ? kilograms : nil
     }
 
     var body: some View {
-        let valid = Self.kilograms(shown) != nil
-        CenitSheetScreen(title, subtitle: subtitle) {
+        let value = shown.flatMap { Self.kilograms($0, original: kilograms) }
+        let valid = value != nil
+        let changed = shown != initialWeight
+        CenitSheetScreen(title, subtitle: subtitle, pinned: true) {
+            HoySheetClose {
+                if changed { typing = false; confirmingDiscard = true } else { dismiss.closingKeyboard() }
+            }
+            .disabled(pendingSave != nil)
+        } content: {
             HStack(alignment: .firstTextBaseline, spacing: CenitSpacing.inline) {
                 // El campo mide lo que su número (un texto igual, oculto): la unidad queda junto a él.
-                Text(verbatim: shown.formatted(.number.precision(.fractionLength(0...1))))
+                Text(verbatim: shown?.formatted(.number.precision(.fractionLength(0...1))) ?? "000")
                     .cenitFont(.heroNumber, numeric: true, rounded: true)
                     .hidden()
                     .overlay {
-                        TextField(value: $shown, format: FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...1))) {
+                        TextField(value: $shown, format: FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...1)),
+                                  prompt: Text(verbatim: "—")) {
                             title
                         }
                         .keyboardType(.decimalPad)
@@ -440,29 +465,35 @@ struct BodyWeightEditor: View {
                 CapsuleButton("+", role: .secondary, fullWidth: true) { nudge(Self.step) }
                     .accessibilityLabel(Text("Una décima más"))
             }
-            Text(valid ? Self.healthLine(permission)
-                 : String(localized: "Escribe un peso entre \(MassText.string(BodyWeightLog.range.lowerBound)) y \(MassText.string(BodyWeightLog.range.upperBound))",
-                          comment: "Tu peso: Escribe un peso entre 20 kg y 350 kg"))
-                .cenitText(.supporting)
-                .frame(maxWidth: .infinity)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            if valid, permission == .denied {
+            .disabled(shown == nil)
+            if failed {
+                Text("No se pudo guardar").cenitFont(.supporting)
+                    .foregroundStyle(CenitColor.destructive)
+                    .frame(maxWidth: .infinity)
+            } else {
+                Text(valid ? Self.healthLine(permission)
+                     : String(localized: "Escribe un peso entre \(MassText.string(BodyWeightLog.range.lowerBound)) y \(MassText.string(BodyWeightLog.range.upperBound))",
+                              comment: "Tu peso: Escribe un peso entre 20 kg y 350 kg"))
+                    .cenitText(.supporting)
+                    .frame(maxWidth: .infinity)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if valid, !failed, permission == .denied {
                 // Negado: iOS ya no vuelve a mostrar su hoja; el permiso se da en Salud.
                 CapsuleButton("Dar permiso en Salud", role: .secondary, size: .compact) { openURL(HealthStatus.healthAppURL) }
                     .frame(maxWidth: .infinity)
             }
         } footer: {
             CapsuleButton("Guardar", fullWidth: true) {
-                guard let kilograms = Self.kilograms(shown) else { return }
+                guard let kilograms = value else { return }
                 if permission == .asks, HealthServices.mode == .healthKit {
                     // El permiso nuevo se pide aquí, al guardar; lo anotado se guarda conteste lo que conteste.
                     pendingSave = kilograms
                     healthRequest.toggle()
                     return
                 }
-                save(kilograms)
-                dismiss.closingKeyboard()
+                finish(save(kilograms))
             }
             .disabled(!valid || pendingSave != nil)
             // Guardar manda; Cancelar sobra (la hoja se cierra deslizando) y quitar va como acción de texto en rojo, como
@@ -476,29 +507,41 @@ struct BodyWeightEditor: View {
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.cenitPress)
+                .disabled(pendingSave != nil)
             }
         }
+        .onChange(of: shown) { failed = false }
+        .interactiveDismissDisabled(changed || pendingSave != nil)
+        .cenitConfirm(isPresented: $confirmingDiscard, title: Text("¿Descartar los cambios?"),
+                      confirm: Text("Descartar"), cancel: Text("Seguir editando")) { dismiss.closingKeyboard() }
         .cenitConfirm(isPresented: $confirmingDelete, title: Text("¿Quitar esta anotación?"),
                       message: permission == .saves
                         ? Text("Se borra de Curlift y de Apple Salud. Las lecturas de tu báscula o de otras apps no cambian.")
                         : Text("Se borra de Curlift. Tus lecturas de Apple Salud no cambian."),
                       confirm: Text("Quitar la anotación"), cancel: Text("Conservarla")) {
-            delete?()
-            dismiss.closingKeyboard()
+            if let delete { finish(delete()) }
         }
         .healthDataAccessRequest(store: Self.store, shareTypes: HealthKitAuthorizer.weightShareTypes,
                                  readTypes: HealthKitAuthorizer.weightReadTypes, trigger: healthRequest) { _ in
             Task { @MainActor in
                 permission = HealthServices.bodyMassPermission
-                if let kilograms = pendingSave { save(kilograms) }
+                guard let kilograms = pendingSave else { return }
                 pendingSave = nil
-                dismiss.closingKeyboard()
+                finish(save(kilograms))
             }
         }
         .onAppear {
-            shown = Self.shown(kilograms ?? Self.fallback)
+            if initialWeight == nil, let kilograms {
+                initialWeight = Self.shown(kilograms)
+                shown = initialWeight
+            }
             permission = HealthServices.bodyMassPermission
         }
+    }
+
+    private func finish(_ saved: Bool) {
+        failed = !saved
+        if saved { dismiss.closingKeyboard() }
     }
 
     /// Lo que dice la hoja de dónde queda tu peso.
@@ -513,7 +556,8 @@ struct BodyWeightEditor: View {
 
     private func nudge(_ delta: Double) {
         typing = false
-        withAnimation(CenitMotion.tick) { shown = ((shown + delta) * 10).rounded() / 10 }
+        guard let base = shown else { return }
+        withAnimation(CenitMotion.animation(CenitMotion.tick, reduceMotion: reduceMotion)) { shown = ((base + delta) * 10).rounded() / 10 }
     }
 }
 

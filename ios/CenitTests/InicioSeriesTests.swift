@@ -190,6 +190,26 @@ struct InicioFuerzaTests {
         #expect(HoyReachableRecord.keepingUnits("Bench press 220 lb · 1 rep") == "Bench press 220\u{00A0}lb · 1\u{00A0}rep")
     }
 
+    @Test("Unidades y separadores en la ficha, el gimnasio y la importación")
+    func summaryLines() {
+        for unit in ["kg", "lb"] {
+            let pair = TrainingSummaryText("3 series · 10 reps · 2× 34 \(unit)")
+            #expect(TrainingSummaryText.lines(pair.text, perLine: 2) == "3 series · 10 reps\n2× 34 \(unit)")
+            #expect(HoyReachableRecord.keepingUnits("23 \(unit) → 22,5 \(unit).") == "23 \(unit) → 22,5 \(unit).")
+        }
+        for (source, expected) in [
+            ("«Empuje» · 12 semanas · 3 días · 10 ejercicios", "«Empuje»\n12 semanas · 3 días\n10 ejercicios"),
+            ("“Push” · 12 weeks · 3 days · 10 exercises", "“Push”\n12 weeks · 3 days\n10 exercises"),
+            ("55 min · Jueves", "55 min · Jueves"),
+            ("left (RIR)", "left (RIR)")
+        ] {
+            let text = TrainingSummaryText(source).text
+            #expect(TrainingSummaryText.lines(text, perLine: 2) == expected)
+            #expect(!TrainingSummaryText.lines(text, perLine: 1).contains("·"))
+            #expect(HoyReachableRecord.keepingUnits(text) == text)
+        }
+    }
+
     @Test("Las rayas de la gráfica son pocas y dicen porcentajes redondos", arguments: [0.04, 0.13, 0.42, 1.8])
     func lines(high: Double) {
         let lines = HoyStrengthChart.lines(low: 0, high: high)

@@ -73,6 +73,7 @@ final class TouchTargetUITests: XCTestCase {
         app.launchArguments = ["-cenitScreen"] + screen + ["-cenitToday", "2026-10-22", "-AppleLanguages", "(es)", "-AppleLocale", "es_MX"]
             + (size.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? [])
         app.launch()
+        if screen.first == "ajustes" { app.buttons["ajustes.parte.rest"].firstMatch.tap() }
         let name = screen.joined(separator: " ")
         let controls = app.segmentedControls
         _ = controls.firstMatch.waitForExistence(timeout: 10)
@@ -245,6 +246,7 @@ final class TouchTargetUITests: XCTestCase {
     @MainActor
     func testDraggingFromASelectorScrolls() throws {
         let app = launch("ajustes")
+        app.buttons["ajustes.parte.rest"].firstMatch.tap()
         let control = app.segmentedControls.firstMatch
         XCTAssertTrue(control.waitForExistence(timeout: 10))
         for _ in 0..<5 where !control.isHittable { app.swipeUp() }

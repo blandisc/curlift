@@ -6,13 +6,15 @@ import CenitDesign
 /// Un día del historial: la hoja mide lo que trae, una tarjeta por sesión como la del Historial; tocarla abre la Sesión
 /// pasada.
 ///
-/// Tocar otro día lo elige; deslizar la semana pasa a la anterior o la siguiente. Un día sin sesión lo dice con una frase.
+/// Tocar otro día lo elige; deslizar la semana pasa a la anterior o la siguiente. Si falta entrenar, muestra la rutina prevista.
 struct HoyDaySheet: View {
     let now: Date
     let workouts: [Workout]
     let routines: [Routine]
     var program: EnrolledProgram?
     var onOpen: (PersistentIdentifier) -> Void
+    var onStart: (Routine) -> Void
+    @Query(sort: \DaySwap.createdAt) private var swaps: [DaySwap]
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var day: Date
@@ -21,11 +23,12 @@ struct HoyDaySheet: View {
     @Environment(AppModel.self) private var app
 
     init(day: Date, now: Date, workouts: [Workout], routines: [Routine], program: EnrolledProgram? = nil,
-         onOpen: @escaping (PersistentIdentifier) -> Void) {
+         onStart: @escaping (Routine) -> Void, onOpen: @escaping (PersistentIdentifier) -> Void) {
         self.now = now
         self.workouts = workouts
         self.routines = routines
         self.program = program
+        self.onStart = onStart
         self.onOpen = onOpen
         _day = State(initialValue: day)
     }
@@ -33,35 +36,38 @@ struct HoyDaySheet: View {
     var body: some View {
         let calendar = WeekPlan.calendar
         let offset = Self.weekOffset(of: day, now: now)
-        let data = HoyData(now: now, routines: routines, workouts: workouts, program: program, weekOffset: offset)
+        let data = HoyData(now: now, routines: routines, workouts: workouts, program: program, weekOffset: offset, swaps: swaps.map(\.value))
         let names = Dictionary(routines.map { ($0.key, $0.localizedName) }, uniquingKeysWith: { a, _ in a })
         let selected = data.days.firstIndex { calendar.isDate($0.date, inSameDayAs: day) }
         let sessions = workouts.filter { calendar.isDate($0.startedAt, inSameDayAs: day) }.sorted { $0.startedAt < $1.startedAt }
+        let routine = selected.flatMap { data.routine(data.days[$0].routineKey) }
+        let action = Self.action(day, now: now, empty: sessions.isEmpty, planned: routine != nil)
         // Sale encima de Racha: usa el mismo ancho.
         HoySheetScreen(title: Text(verbatim: Self.title(day)), staysBelowCamera: true, trailing: { EmptyView() }) {
             VStack(alignment: .leading, spacing: CenitSpacing.group) {
-                CenitWeekStrip(days: HoyView.weekDays(data, names: names), selected: selected,
+                CenitWeekStrip(days: spokenDays(data, names: names, selected: selected, sessions: sessions.count), selected: selected,
                                onSelect: { index in
-                                   guard data.days.indices.contains(index), data.days[index].date <= now else { return }
+                                   guard data.days.indices.contains(index) else { return }
                                    withAnimation(glide) { day = data.days[index].date }
                                },
                                onSwipe: { step in move(weeks: step) })
                     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 VStack(alignment: .leading, spacing: CenitSpacing.item) {
-                    if let selected {
-                        let done = data.days.filter { $0.kind == .done }.count
-                        Text("Días entrenados esa semana: \(done) · Sesiones del día: \(sessions.count)")
-                            .cenitText(.meta)
-                            .accessibilityLabel(Text("\(Self.title(data.days[selected].date)) · \(sessions.count) sesiones · \(done) días entrenados esa semana"))
-                    }
                     if sessions.isEmpty {
-                        CenitEmptyNote(Text(verbatim: Self.restLine(day, now: now)))
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        if let routine, action == .start || action == .preview {
+                            Text(verbatim: routine.localizedName).cenitText(.rowTitle).fixedSize(horizontal: false, vertical: true)
+                            if action == .start {
+                                CapsuleButton(fullWidth: true) { onStart(routine) } label: { Text("Empezar") }
+                            }
+                        } else {
+                            CenitEmptyNote(Text(verbatim: Self.restLine(day, now: now)))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
                     }
                     ForEach(sessions) { workout in
                         session(workout)
                     }
-                    if day < calendar.startOfDay(for: now) {
+                    if action == .log {
                         CapsuleButton("Registrar en este día", role: .secondary, fullWidth: true) { logging = true }
                     }
                 }
@@ -80,14 +86,30 @@ struct HoyDaySheet: View {
         }
     }
 
+    private func spokenDays(_ data: HoyData, names: [String: String], selected: Int?, sessions: Int) -> [CenitWeekDay] {
+        var days = HoyView.weekDays(data, names: names)
+        if let selected {
+            let done = data.days.filter { $0.kind == .done }.count
+            days[selected].accessibilityLabel += ". " + String(localized: "Días entrenados esa semana: \(done) · Sesiones del día: \(sessions)")
+        }
+        return days
+    }
+
     private var glide: Animation? { CenitMotion.animation(CenitWeekStrip.glide, reduceMotion: reduceMotion) }
 
-    /// Pasa a la semana anterior o siguiente, al mismo día de la semana (nunca después de hoy).
+    enum Action { case start, preview, log, none }
+
+    static func action(_ day: Date, now: Date, empty: Bool, planned: Bool) -> Action {
+        let calendar = WeekPlan.calendar
+        if day < calendar.startOfDay(for: now) { return .log }
+        guard empty && planned else { return .none }
+        return calendar.isDate(day, inSameDayAs: now) ? .start : .preview
+    }
+
+    /// Al pasar de semana se conserva el día elegido.
     private func move(weeks step: Int) {
         guard let moved = WeekPlan.calendar.date(byAdding: .weekOfYear, value: step, to: day) else { return }
-        let target = min(moved, now)
-        guard Self.weekOffset(of: target, now: now) != Self.weekOffset(of: day, now: now) else { return }
-        withAnimation(glide) { day = target }
+        withAnimation(glide) { day = moved }
     }
 
     /// Cuántas semanas antes de la de hoy está la de `day` (0: esta semana; -1: la pasada).
@@ -100,7 +122,8 @@ struct HoyDaySheet: View {
 
     /// Un día sin sesión: "Descansaste este día." u hoy, "Aún no entrenas hoy.".
     static func restLine(_ day: Date, now: Date) -> String {
-        WeekPlan.calendar.isDate(day, inSameDayAs: now)
+        if WeekPlan.calendar.compare(day, to: now, toGranularity: .day) == .orderedDescending { return String(localized: "Descanso") }
+        return WeekPlan.calendar.isDate(day, inSameDayAs: now)
             ? String(localized: "Aún no entrenas hoy.", comment: "Hoja de un día del historial: hoy, sin sesión")
             : String(localized: "Descansaste este día.", comment: "Hoja de un día del historial: un día sin sesión")
     }

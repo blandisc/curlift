@@ -3,7 +3,7 @@ import CenitDesign
 import SwiftUI
 
 /// Lo que abre la barra dibujada bajo el peso. La barra en grande, qué va
-/// por lado («sin la barra»: el peso son los discos) y los discos que tiene tu gimnasio; se cambian en Tú › Gimnasio.
+/// por lado («sin la barra»: el peso son los discos) y los discos que tiene tu gimnasio; se cambian en Ajustes › Gimnasios y discos.
 struct PlatesSheet: View {
     let model: SessionModel
     @Environment(\.dismiss) private var dismiss
@@ -27,7 +27,7 @@ struct PlatesSheet: View {
                 Text(Self.stock(gym))
                     .cenitText(.supporting)
                     .fixedSize(horizontal: false, vertical: true)
-                Text("Se cambian en Tú › Gimnasio.")
+                Text("Se cambian en Ajustes › Gimnasios y discos.")
                     .cenitText(.meta)
             }
         } footer: {

@@ -75,7 +75,7 @@ final class FirstRunUITests: XCTestCase {
         capture("descanso-1")
         train.tap()
         XCTAssertTrue(app.staticTexts["Hoy quiero entrenar"].firstMatch.waitForExistence(timeout: 5), "«Entrenar» no abrió tus rutinas")
-        let routine = app.buttons.matching(NSPredicate(format: "label CONTAINS ' min · '")).firstMatch
+        let routine = app.buttons.matching(NSPredicate(format: "label MATCHES %@", "(?s).*\\smin\\s·\\s.*")).firstMatch
         XCTAssertTrue(routine.waitForExistence(timeout: 5), "No salen las rutinas del programa")
         sleep(1)
         capture("descanso-2")
@@ -213,8 +213,10 @@ final class FirstRunUITests: XCTestCase {
         XCTAssertTrue(app.buttons["recorrido.modo.free"].waitForExistence(timeout: 5))
         app.tapStep("recorrido.atras")
         app.tapStep("recorrido.historial")
+        XCTAssertTrue(app.staticTexts["Tu historial viene contigo"].firstMatch.waitForExistence(timeout: 5))
         capture("hoja-historial")
-        app.swipeDown(velocity: .fast)
+        app.tapStep("inicio.hoja.cerrar")
+        XCTAssertTrue(app.buttons["inicio.hoja.cerrar"].firstMatch.waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.buttons["recorrido.puerta.start"].waitForExistence(timeout: 5))
     }
 
@@ -355,8 +357,10 @@ final class FirstRunUITests: XCTestCase {
     /// En inglés y con la letra más grande, el camino completo se puede terminar: ningún botón queda fuera de la pantalla.
     @MainActor
     func testWholeWalkthroughInEnglishAtTheLargestType() throws {
+        let onDisk = ProcessInfo.processInfo.environment["CENIT_DISCO"] == "1"
         let app = launch(language: "en", region: "en_US",
-                         extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+                         extra: Self.trainingDay + ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"],
+                         fresh: !onDisk)
         app.tapStep("recorrido.empezar")
         capture("en-grande-necesitas")
         app.tapStep("recorrido.puerta.strength")
@@ -374,7 +378,18 @@ final class FirstRunUITests: XCTestCase {
         XCTAssertTrue(app.buttons["recorrido.luego"].waitForExistence(timeout: 5))
         capture("en-grande-dia")
         app.tapStep("recorrido.luego")
-        XCTAssertTrue(app.buttons["recorrido.luego"].waitForNonExistence(timeout: 8))
+        let row = app.buttons["inicio.rutinas"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        if onDisk {
+            app.terminate()
+            app.launch()
+            XCTAssertTrue(row.waitForExistence(timeout: 15))
+        }
+        for _ in 0..<6 where !row.isHittable { app.swipeUp() }
+        XCTAssertTrue(row.isHittable && row.label.contains("Week 1 of"))
+        row.tap()
+        let program = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Your program: Strength, 3 days.'")).firstMatch
+        XCTAssertTrue(program.waitForExistence(timeout: 5))
     }
 
     /// Una tira del momento en que las hebras se vuelven la foto. Solo con TEST_RUNNER_CENIT_LENTO.
@@ -518,10 +533,6 @@ extension XCUIApplication {
         let again = buttons["ajustes.introduccion"].firstMatch
         if !again.exists {
             buttons.matching(NSPredicate(format: "label BEGINSWITH 'Tú,'")).firstMatch.tap()
-            let settings = buttons.matching(NSPredicate(format: "label BEGINSWITH 'Ajustes'")).firstMatch
-            XCTAssertTrue(settings.waitForExistence(timeout: 6), "No está Ajustes")
-            for _ in 0..<6 where !settings.isHittable { swipeUp() }
-            settings.tap()
             XCTAssertTrue(again.waitForExistence(timeout: 6), "No está «Volver a ver la introducción»")
         }
         for _ in 0..<12 where !again.isHittable { swipeUp() }
@@ -529,16 +540,13 @@ extension XCUIApplication {
         XCTAssertTrue(buttons["recorrido.empezar"].waitForExistence(timeout: 10), "No se abrió otra vez")
     }
 
-    /// Baja la hoja de Ajustes con su tirador, hasta ver el Inicio.
+    /// El recorrido vuelve al mosaico de Ajustes, incluso con la lista desplazada.
     @MainActor
     func closeSettings() {
-        let grabber = buttons["Tirador de la hoja"].firstMatch
-        for _ in 0..<6 where grabber.exists {
-            // Desde la barra: en el Duo abierto, arrastrar un poco más abajo con la lista a medio camino no la mueve.
-            let start = grabber.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: windows.firstMatch.frame.height * 0.85)))
-            sleep(1)
-        }
+        let close = buttons["ajustes.cerrar"].firstMatch
+        XCTAssertTrue(close.wait(for: \.isHittable, toEqual: true, timeout: 6))
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5))
     }
 
     /// «Seguir entrenando» del Inicio. La tarjeta de hoy se llama igual y va primero: se toca el botón, que es el más bajo de alto.

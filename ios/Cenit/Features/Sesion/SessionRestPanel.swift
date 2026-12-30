@@ -165,7 +165,7 @@ struct RestPanel: View {
                     let top = SessionText.clock(Double(maximum))
                     if calm { Text("Tu pulso ya bajó. Faltan \(SessionText.clock(status.remaining ?? 0))") }
                     else if rested { Text("Falta que baje tu pulso. A los \(top) sigues igual") }
-                    else { Text("Sigues cuando cumplas las dos, o a los \(top)", comment: "Regla del descanso por pulso: pulso y mínimo cumplidos, o el tope") }
+                    else { Text("Cumple ambas condiciones o espera hasta \(top)", comment: "Regla del descanso por pulso: pulso y mínimo cumplidos, o el tope") }
                 }
             }
             .cenitText(.meta, numeric: true)
@@ -327,21 +327,31 @@ struct NextSetRow: View {
     /// `-cenitCambiar YES` (capturas): las pastillas de «Cambiar» ya abiertas.
     @State private var open = LaunchFlags.bool("cenitCambiar")
 
+    private func nextLoad(_ line: String) -> Text {
+        let prefix = Text("Sigue").foregroundStyle(CenitColor.secondaryLabel)
+        let value = Text(verbatim: " \(line)").foregroundStyle(CenitColor.label).fontWeight(.semibold)
+        return Text("\(prefix) \(value)")
+    }
+
     var body: some View {
         if let ref = model.current, let spec = model.session.spec(ref), !spec.kind.isTimed,
            let ex = model.session.exercise(ref.slot) {
             let info = model.info(for: ex)
-            let load = SessionText.upcomingLoad(weight: model.draftWeight, reps: model.draftReps, pair: info?.isPair == true,
+            let pair = info?.isPair == true && PairedDumbbells.shows(in: spec.kind, key: ex.exerciseID)
+            let load = SessionText.upcomingLoad(weight: model.draftWeight, reps: model.draftReps, pair: pair,
                                                 bodyweight: info?.isBodyweight ?? false, missing: model.weightMissing)
             VStack(alignment: .leading, spacing: CenitSpacing.item) {
                 CenitAdaptiveRow(spacing: CenitSpacing.item) {
                     // Lo que viene se lee primero; «Sigue», en gris.
-                    (Text("Sigue").foregroundStyle(CenitColor.secondaryLabel)
-                     + Text(verbatim: "  \(load)").foregroundStyle(CenitColor.label).fontWeight(.semibold))
-                        .cenitFont(.supporting, numeric: true)
-                        .lineLimit(1).minimumScaleFactor(CenitShrink.standard)
-                        .contentTransition(.numericText())
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    let line = SessionText.keepingUnits(load)
+                    ViewThatFits(in: .horizontal) {
+                        nextLoad(line).fixedSize()
+                        nextLoad(line.replacingOccurrences(of: " · ", with: "\n"))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .cenitFont(.supporting, numeric: true)
+                    .contentTransition(.numericText())
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     Button { withAnimation(motion) { open.toggle() } } label: {
                         Text(open ? "Listo" : "Cambiar")
                     }
@@ -351,9 +361,15 @@ struct NextSetRow: View {
                 if !open { NextWeightRow(model: model, motion: motion) }
                 if open {
                     // Nunca se parten.
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: CenitSpacing.group) { weightNudges; repNudges }
-                        VStack(spacing: CenitSpacing.item) { weightNudges; repNudges }
+                    Group {
+                        if model.currentFixedForm != nil {
+                            weightNudges
+                        } else {
+                            ViewThatFits(in: .horizontal) {
+                                HStack(spacing: CenitSpacing.group) { weightNudges; repNudges }
+                                VStack(spacing: CenitSpacing.item) { weightNudges; repNudges }
+                            }
+                        }
                     }
                     .transition(.opacity)
                 }

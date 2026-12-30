@@ -10,7 +10,7 @@ enum RecorridoAssistant: String, CaseIterable, Identifiable {
     var name: String { self == .claude ? "Claude" : "ChatGPT" }
     var plan: LocalizedStringResource { self == .claude ? "Cualquiera, hasta la gratis" : "Depende de cuál tengas" }
     var note: LocalizedStringResource {
-        self == .claude ? "Entras con tu cuenta de Claude, desde Ajustes" : "OpenAI lo confirma para Business, Enterprise y Edu"
+        self == .claude ? "Entras con tu cuenta de Claude, desde Ajustes" : "Busca Complementos en chatgpt.com"
     }
 }
 

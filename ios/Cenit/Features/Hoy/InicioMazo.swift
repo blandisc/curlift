@@ -81,6 +81,38 @@ struct HoyCardPose: Equatable, Sendable {
 /// Cuánto lleva movido el dedo, en tarjetas, y dónde van de verdad en la pantalla, también a media animación.
 @MainActor @Observable
 final class HoyDeckMotion {
+    // Solo lo observan las piezas que siguen al dedo. La raíz recibe una única llegada.
+    var destination: Int?
+    @ObservationIgnored private var turn = 0
+
+    func front(_ settled: Int) -> Int { destination ?? settled }
+
+    @discardableResult func interrupt() -> Int {
+        turn += 1
+        return turn
+    }
+
+    func cancel() {
+        interrupt()
+        destination = nil
+        left = nil
+        drag = 0
+        grab = nil
+    }
+
+    func land(_ ticket: Int, select: (Int) -> Void) {
+        guard turn == ticket else { return }
+        left = nil
+        guard let destination else { return }
+        // Todo en un paso y sin animación: si el destino se suelta antes de que el Inicio elija, la tarjeta brinca y llega dos veces.
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) {
+            self.destination = nil
+            select(destination)
+        }
+    }
+
     var drag: CGFloat = 0
     /// Con Reducir movimiento, dónde se quedó el mazo que se va: se funde ahí, sin regresar a su tarjeta.
     var left: (at: Int, drag: CGFloat)?
@@ -122,7 +154,8 @@ final class HoyDeckMotion {
 
 struct HoyDeck<Slot: Identifiable, Card: View, Menu: View>: View {
     let slots: [Slot]
-    let at: Int
+    let settled: Int
+    private var at: Int { motion.front(settled) }
     let motion: HoyDeckMotion
     let look: (Slot) -> HoyCardLook
     /// El día que solo está de visita usa siempre la misma tarjeta: al elegir otro cambian su foto y sus palabras, y nunca se leen dos.
@@ -130,6 +163,8 @@ struct HoyDeck<Slot: Identifiable, Card: View, Menu: View>: View {
     /// La de hoy: de ahí sale y ahí regresa la sesión.
     let zooms: (Slot) -> Bool
     let onSelect: (Slot) -> Void
+    /// Con el dedo, el Inicio se entera cuando la tarjeta ya llegó: enterarse a medio camino la frenaba. Nil: se entera al soltar.
+    var onLand: ((Slot) -> Void)?
     /// Tocar la foto de la que está enfrente.
     let onPhoto: (Slot) -> Void
     @ViewBuilder let menu: (Slot) -> Menu
@@ -154,7 +189,7 @@ struct HoyDeck<Slot: Identifiable, Card: View, Menu: View>: View {
         HoyDeckLayout {
             ForEach(slots.enumerated().map { Place(id: isVisit($1) ? "visita" : AnyHashable($1.id), index: $0, slot: $1) }) { place in
                 let index = place.index, slot = place.slot
-                HoyDeckCard(index: index, at: at, count: slots.count, motion: motion, look: look(slot), zooms: zooms(slot),
+                HoyDeckCard(index: index, settled: settled, count: slots.count, motion: motion, look: look(slot), zooms: zooms(slot),
                             onSelect: { onSelect(slot) }, onPhoto: { onPhoto(slot) }) { card(slot) }
                     .contextMenu { menu(slot) }
                     .transition(.opacity)
@@ -168,6 +203,7 @@ struct HoyDeck<Slot: Identifiable, Card: View, Menu: View>: View {
 
     /// El mazo se agarra donde va, aunque todavía se esté acomodando.
     private func pulled(_ translation: CGFloat) {
+        if motion.grab == nil { motion.interrupt() }
         let grab = motion.grab ?? (from: motion.shown.drag, at: translation)
         motion.grab = grab
         if motion.left != nil { motion.left = nil }
@@ -182,23 +218,36 @@ struct HoyDeck<Slot: Identifiable, Card: View, Menu: View>: View {
         guard motion.grab != nil else { return }
         motion.grab = nil
         let target = HoyDeckMotion.landing(at: at, drag: motion.drag, velocity: -velocity / step, count: slots.count)
+        let ticket = motion.interrupt()
         if reduceMotion, target != at { motion.leave(at) }
-        withAnimation(CenitMotion.animation(CenitMotion.settle, reduceMotion: reduceMotion), completionCriteria: .removed) {
+        withAnimation(CenitMotion.animation(CenitMotion.settle, reduceMotion: reduceMotion), completionCriteria: .logicallyComplete) {
             motion.drag = 0
-            if target != at, slots.indices.contains(target) { onSelect(slots[target]) }
-        } completion: { [motion] in motion.left = nil }
+            if target != at {
+                if onLand != nil { motion.destination = target } else if slots.indices.contains(target) { onSelect(slots[target]) }
+            }
+        } completion: {
+            motion.land(ticket) { index in
+                if slots.indices.contains(index) { onLand?(slots[index]) }
+            }
+        }
     }
 }
 
 /// Todas las tarjetas miden lo mismo: el ancho de la de enfrente y el alto de la que más pide.
 struct HoyDeckLayout: Layout {
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    func makeCache(subviews: Subviews) -> CGSize? { nil }
+    func updateCache(_ cache: inout CGSize?, subviews: Subviews) { cache = nil }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout CGSize?) -> CGSize {
         let room = proposal.replacingUnspecifiedDimensions().width
+        if let cache, room == cache.width { return cache }
         let card = ProposedViewSize(width: HoyCardPose.card(in: room, count: subviews.count), height: nil)
-        return CGSize(width: room, height: subviews.map { $0.sizeThatFits(card).height }.max() ?? 0)
+        let size = CGSize(width: room, height: subviews.map { $0.sizeThatFits(card).height }.max() ?? 0)
+        cache = size
+        return size
     }
 
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout CGSize?) {
         let card = ProposedViewSize(width: HoyCardPose.card(in: bounds.width, count: subviews.count), height: bounds.height)
         for subview in subviews { subview.place(at: bounds.origin, proposal: card) }
     }
@@ -233,7 +282,8 @@ struct HoyCardLook: Equatable {
 /// Lee el dedo y se lo pasa a la tarjeta. Solo esto se rehace en cada cuadro, no las palabras de adentro.
 private struct HoyDeckCard<Content: View>: View {
     let index: Int
-    let at: Int
+    let settled: Int
+    private var at: Int { motion.front(settled) }
     let count: Int
     let motion: HoyDeckMotion
     let look: HoyCardLook

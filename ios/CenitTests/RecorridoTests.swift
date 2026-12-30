@@ -130,7 +130,7 @@ struct RecorridoTests {
         let model = RecorridoModel(context: context, defaults: defaults, now: { firstDayToday })
         model.open(.start)
         model.keepReady()
-        model.saveReady()
+        model.saveReady(try #require(model.readyID))
         let count = try context.fetchCount(FetchDescriptor<Routine>())
         #expect(model.isReady && count > 0)
         model.saveProgram()
@@ -164,8 +164,8 @@ struct RecorridoTests {
             }
         }
         defer { NotificationCenter.default.removeObserver(watch) }
-        model.saveReady()
-        #expect(seen.count >= 1 && !context.hasChanges && model.firstRoutineKey != nil)
+        model.saveReady(try #require(model.readyID))
+        #expect(seen.count == 1 && !context.hasChanges && model.firstRoutineKey != nil)
 
         // «Empezar» después de dejarlo listo sigue en el mismo programa.
         #expect(model.saveProgram()?.key == model.firstRoutineKey)
@@ -337,7 +337,7 @@ struct RecorridoTests {
             // Ni aunque algo llegara a pedirlo.
             #expect(model.saveProgram() == nil)
             model.keepReady()
-            model.saveReady()
+            model.saveReady(UUID())
             model.complete()
             #expect(!model.isReady && !model.yieldsToData)
         }
@@ -445,5 +445,95 @@ struct RecorridoTests {
         // «Saltar intro»: en la franja del Duo cerrado, a 16 del botón y sin salirse; en los demás, arriba.
         #expect(frame.skipsInRail == isClosed)
         if isClosed { #expect(frame.skipX - (frame.x + frame.width) == 16 && frame.skipX + RecorridoFrame.tall <= size.width) }
+    }
+}
+
+extension RecorridoTests {
+    @Test func onlyTheLastLaterTapCanSave() throws {
+        let (context, defaults) = try fresh()
+        let model = RecorridoModel(context: context, defaults: defaults, now: { firstDayToday })
+        model.open(.strength)
+        model.skip()
+        model.keepReady()
+        let first = try #require(model.readyID)
+        model.toggle(1)
+        model.toggle(2)
+        model.keepReady()
+        let last = try #require(model.readyID)
+        #expect(!model.saveReady(first))
+        let before = try Self.saved(in: context.container)
+        #expect(before.programs.isEmpty && before.routines.isEmpty && FirstRun.needsOnboarding(in: before.context))
+        #expect(model.saveReady(last))
+        model.toggle(1)
+        #expect(model.weekdays == [2, 3, 5])
+        let after = try Self.saved(in: context.container)
+        #expect(after.programs.count == 1)
+        #expect(OnboardingState.existing(in: after.context)?.plannedWeekdays == [2, 3, 5])
+        let program = try #require(after.programs.first?.program)
+        #expect(program.days.compactMap(\.preferredWeekday) == [2, 3, 5])
+        for day in program.days {
+            let routine = try #require(after.routines.first { $0.key == day.routineKey })
+            let weekday = try #require(day.preferredWeekday)
+            #expect(routine.weekdays == [weekday])
+        }
+    }
+
+    @Test func failedWriteKeepsTheDayAndRetriesAfterRelaunch() throws {
+        let (context, defaults) = try fresh()
+        let model = RecorridoModel(context: context, defaults: defaults, now: { firstDayToday })
+        model.open(.strength)
+        model.skip()
+        model.toggle(1)
+        model.toggle(2)
+        model.keepReady()
+        let id = try #require(model.readyID)
+        let previous = SaveProblems.current
+        SaveProblems.current = SaveProblems()
+        defer { SaveProblems.current = previous }
+        let failed = FailingSaveTarget()
+        #expect(!model.saveReady(id, target: failed))
+        #expect(SaveProblems.current.notice != nil)
+        #expect(failed.attempts == 1 && !model.isReady && !model.hasSaved && model.step == .day)
+        #expect(!context.hasChanges && FirstRun.needsOnboarding(in: context))
+        let reopened = try Self.saved(in: context.container)
+        #expect(reopened.routines.isEmpty && reopened.programs.isEmpty && FirstRun.needsOnboarding(in: reopened.context))
+        let retry = RecorridoModel(context: reopened.context, defaults: defaults, now: { firstDayToday })
+        #expect(retry.step == .day && retry.weekdays == [2, 3, 5])
+        retry.keepReady()
+        let retryID = try #require(retry.readyID)
+        #expect(retry.saveReady(retryID))
+        #expect(SaveProblems.current.notice == nil)
+        let saved = try Self.saved(in: context.container)
+        #expect(saved.programs.count == 1 && !FirstRun.needsOnboarding(in: saved.context))
+        #expect(OnboardingState.existing(in: saved.context)?.plannedWeekdays == [2, 3, 5])
+        #expect(defaults.data(forKey: RecorridoModel.progressKey) == nil)
+    }
+
+    @Test(arguments: [false, true])
+    func incomingDataWinsAfterCancel(importing: Bool) throws {
+        let (context, defaults) = try fresh()
+        let model = RecorridoModel(context: context, defaults: defaults)
+        let other = ModelContext(context.container)
+        if importing {
+            model.go(.ownWay)
+            other.insert(Workout(startedAt: firstDayToday, routineName: "Reloj", routineKey: "", type: .full))
+        } else {
+            model.open(.strength)
+            model.skip()
+            model.keepReady()
+            model.toggle(1)
+            other.insert(Routine(key: "nube", name: "Nube", nameEN: "Cloud", type: .full, estimatedMinutes: 30))
+        }
+        try other.save()
+        let incoming = try Self.saved(in: context.container)
+        let workouts = try incoming.context.fetchCount(FetchDescriptor<Workout>())
+        let hasData = !incoming.routines.isEmpty || workouts > 0
+        if importing { #expect(!model.shouldYield(hasData: hasData, importing: true)) }
+        #expect(model.shouldYield(hasData: hasData, importing: false))
+        #expect(model.complete())
+        let opened = try Self.saved(in: context.container)
+        #expect(opened.programs.isEmpty && !FirstRun.needsOnboarding(in: opened.context))
+        #expect(OnboardingState.existing(in: opened.context)?.completedAt != nil)
+        #expect(defaults.data(forKey: RecorridoModel.progressKey) == nil)
     }
 }

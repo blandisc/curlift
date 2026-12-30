@@ -29,12 +29,14 @@ struct LibraryRow: View {
 
     var body: some View {
         ZStack(alignment: .trailing) {
-            if isOpen || drag != 0 { actions }
-            // El fondo negro solo mientras se desliza (tapa los botones de abajo). Quieta, la fila deja ver el fondo de la
-            // pantalla: con negro fijo, la lista de un músculo se veía con un velo encima.
-            content
-                .background(isOpen || drag != 0 ? CenitColor.background : Color.clear)
-                .offset(x: offset)
+            if offset < 0 {
+                actions
+                    .fixedSize(horizontal: true, vertical: false)
+                    .frame(width: -offset, alignment: .trailing)
+                    .clipped()
+                    .contentShape(Rectangle())
+            }
+            content.offset(x: offset)
         }
         .clipped()
         .contentShape(Rectangle())

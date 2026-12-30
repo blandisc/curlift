@@ -23,7 +23,7 @@ struct EditDoneSetSheet: View {
         let log = model.session.log(ref)
         let alternative = model.watchAlternativeReps(ref)
         let done = Text("\(exercise?.name ?? "") · hecha")
-        let subtitle = alternative != nil ? Text(SessionText.watchReview(reps: log?.performance.reps ?? 0)) : done
+        let subtitle = alternative != nil ? Text(SessionText.keepingUnits(SessionText.watchReview(reps: log?.performance.reps ?? 0))) : done
         DoneSetEditor(title: spec?.kind == .warmup ? Text("Calentamiento \(model.setNumber(ref))") : Text("Editar serie \(model.setNumber(ref)) ya registrada"),
                           subtitle: subtitle, correctedSubtitle: done,
                           weight: log?.performance.weight ?? 0, reps: log?.performance.reps ?? 0,
@@ -37,7 +37,10 @@ struct EditDoneSetSheet: View {
                               model.editDoneSet(ref, change)
                               dismiss()
                           },
-                          onDelete: { model.deleteDoneSet(ref) })
+                          onDelete: {
+                              model.deleteDoneSet(ref)
+                              dismiss()
+                          })
     }
 }
 
@@ -84,7 +87,7 @@ struct DoneSetEditor: View {
     let watchAlternative: Int?
     /// Los tipos a los que puede pasar la serie (los que se miden igual). Vacío: no se ofrece.
     let kindChoices: [SetKind]
-    /// La pantalla que presenta el editor decide a dónde regresar al guardar.
+    /// La pantalla que presenta el editor decide a dónde regresar al guardar o borrar.
     var onSave: (DoneSetChange) -> Void
     var onDelete: () -> Void
 
@@ -116,7 +119,6 @@ struct DoneSetEditor: View {
     @Environment(\.cenitLandscape) private var landscape
     @Environment(\.cenitShort) private var short
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(title: Text, subtitle: Text, correctedSubtitle: Text? = nil, weight: Double, reps: Int, effort: EffortLevel?, kind: SetKind, seconds: Int?,
@@ -149,10 +151,18 @@ struct DoneSetEditor: View {
     /// El tipo que se ve: el elegido en la hoja o el de la serie.
     private var shownKind: SetKind { chosenKind ?? kind }
 
+    private var changed: Bool {
+        loaded && (weight != initialWeight || reps != initialReps || effort != initialEffort ||
+                   seconds != (initialSeconds ?? 0) || segments != initialSegments ||
+                   side != initialSide || shownKind != kind)
+    }
+
     var body: some View {
         // «Guardar» y «Borrar» van fijos al pie de la hoja (en el Duo cerrado se salían de la pantalla).
-        CenitSheetScreen(fit: large ? .large : .content, background: background) {
-            SheetHeader(title, subtitle: keepsWatchCount ? subtitle : correctedSubtitle ?? subtitle)
+        CenitSheetScreen(title, subtitle: keepsWatchCount ? subtitle : correctedSubtitle ?? subtitle,
+                         fit: large || short ? .large : .content, background: background, pinned: true) {
+            SessionEditClose(changed: changed)
+        } content: {
             if !segments.isEmpty {
                 SegmentedCapsule(selection: $segment, options: (0...segments.count).map {
                     .init($0, title: Text("Tramo \($0 + 1)"))
@@ -162,7 +172,7 @@ struct DoneSetEditor: View {
                 let before = segment == 0 ? SetPerformance(weight: initialWeight, reps: initialReps) : initialSegments[segment - 1]
                 let after = SetPerformance(weight: shownWeight, reps: shownReps)
                 if before != after {
-                    Text("Antes \(FinText.performance(before, bodyweight: isBodyweight)) · Ahora \(FinText.performance(after, bodyweight: isBodyweight))")
+                    TrainingSummaryText(String(localized: "Antes \(FinText.performance(before, bodyweight: isBodyweight)) · Ahora \(FinText.performance(after, bodyweight: isBodyweight))"))
                         .cenitText(.supporting, numeric: true).fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -179,16 +189,18 @@ struct DoneSetEditor: View {
                     }
                 }
             }
-            // «Está bien» confirma lo que contó el reloj: en cuanto cambias el peso o las reps se quita y la corrección no
-            // se pierde. En su lugar, del mismo alto, cómo regresar: si el renglón desapareciera, la hoja se encogería y el
-            // + se iría de debajo del dedo. Los dos ocupan su lugar siempre: con letra muy grande no miden lo mismo.
+            // Las dos alternativas reservan el mismo espacio. Solo Guardar confirma el conteo.
             if let watchAlternative {
                 let corrected = !keepsWatchCount
                 ZStack(alignment: .top) {
-                    WatchReviewButtons(alternativeTitle: Text(SessionText.watchAlternative(watchAlternative)),
-                                       confirmTitle: Text("Está bien"),
-                                       onAlternative: { onSave(change(reps: watchAlternative)) },
-                                       onConfirm: { onSave(change()) })
+                    CapsuleButton(.secondary, fullWidth: true) {
+                        withAnimation(motion) {
+                            close()
+                            reps = watchAlternative
+                        }
+                    } label: {
+                        Text(SessionText.watchAlternative(watchAlternative))
+                    }
                         .opacity(corrected ? 0 : 1).allowsHitTesting(!corrected).accessibilityHidden(corrected)
                     CapsuleButton(.secondary, fullWidth: true) {
                         withAnimation(motion) {
@@ -197,7 +209,7 @@ struct DoneSetEditor: View {
                             reps = initialReps
                         }
                     } label: {
-                        Text("Regresar a \(FinText.performance(SetPerformance(weight: initialWeight, reps: initialReps), bodyweight: isBodyweight, pair: showsPair))",
+                        Text("Regresar a \(SessionText.keepingUnits(FinText.performance(SetPerformance(weight: initialWeight, reps: initialReps), bodyweight: isBodyweight, pair: showsPair)))",
                              comment: "Editar una serie que contó el reloj, ya corregida: regresar a 34 kg × 9")
                     }
                     .opacity(corrected ? 1 : 0).allowsHitTesting(corrected).accessibilityHidden(!corrected)
@@ -231,10 +243,10 @@ struct DoneSetEditor: View {
                               message: Text("Se quita de hoy y de tu historial. No se puede deshacer."),
                               confirm: Text("Borrar"), cancel: Text("Conservar la serie")) {
                     onDelete()
-                    dismiss()
                 }
             }
         }
+        .interactiveDismissDisabled(changed)
         .onAppear(perform: load)
     }
 
@@ -359,7 +371,7 @@ struct DoneSetEditor: View {
         !loaded || Self.reviewsWatch(weight: weight, reps: reps, initialWeight: initialWeight, initialReps: initialReps)
     }
 
-    /// Las dos salidas del reloj («Eran 10», «Está bien») solo mientras la serie sigue como él la contó.
+    /// El atajo del reloj («Eran 10») solo mientras la serie sigue como él la contó.
     nonisolated static func reviewsWatch(weight: Double, reps: Int, initialWeight: Double, initialReps: Int) -> Bool {
         weight == initialWeight && reps == initialReps
     }
@@ -373,8 +385,8 @@ struct DoneSetEditor: View {
         if segment == 0 { reps = value } else { segments[segment - 1].reps = value }
     }
 
-    private func change(reps override: Int? = nil) -> DoneSetChange {
-        DoneSetChange(weight: weight, reps: override ?? reps, effort: effort, seconds: isTimed ? seconds : nil,
+    private func change() -> DoneSetChange {
+        DoneSetChange(weight: weight, reps: reps, effort: effort, seconds: isTimed ? seconds : nil,
                       dropSegments: segments, side: shownKind == .unilateral ? side : kind == .unilateral ? .both : initialSide,
                       kind: chosenKind.flatMap { $0 == kind ? nil : $0 })
     }

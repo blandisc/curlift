@@ -106,7 +106,7 @@ extension DemoScreen {
         let model = ImportModel(step: importStep ?? .origin, library: { LibraryExercise.all(in: context) })
         switch self {
         case .importarArchivoElegido:
-            model.pick(fileNamed: "strong_workouts.csv", contents: ImportDemo.strongCSV())
+            model.pick(fileNamed: "strong_workouts.csv", contents: ImportDemo.strongCSV(), unit: .kilograms)
         case .importarRevision:
             if let plan = try? Cenit1.read(ImportDemo.cenit1Answer) {
                 model.review = ImportReview(plan: plan, library: LibraryExercise.all(in: context))
@@ -120,7 +120,7 @@ extension DemoScreen {
                 for item in earlier.days.flatMap(\.items) where item.needsDecision { earlier.accept(item.id) }
                 _ = try? ImportSaver(context: context).save(earlier, options: ImportSaveOptions(routines: false, history: true))
             }
-            model.pick(fileNamed: "strong_workouts.csv", contents: ImportDemo.strongCSV())
+            model.pick(fileNamed: "strong_workouts.csv", contents: ImportDemo.strongCSV(), unit: .kilograms)
             model.bringRoutines = false
             model.reviewFile()
         default: break

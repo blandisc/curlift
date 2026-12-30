@@ -10,7 +10,7 @@ import CenitDesign
 struct ProgramView: View {
     /// Nil: el programa activo. Si no, un programa del catálogo.
     var programID: String?
-    var onRoutine: (String) -> Void = { _ in }
+    var onRoutine: ((String) -> Void)? = nil
     var onExplore: () -> Void = {}
     /// Después de empezar un programa desde la vista previa.
     var onStarted: () -> Void = {}
@@ -42,6 +42,7 @@ struct ProgramView: View {
     private var activePrograms: [EnrolledProgram]
 
     @State private var confirmsEnd = false
+    @State private var restoreFailed = false
     /// Empezar este programa, o cambiar el tuyo por este: se pregunta antes.
     @State private var asksStart = false
     /// «Por qué funciona» de tu programa: su ficha.
@@ -87,6 +88,9 @@ struct ProgramView: View {
         .cenitStagePage()
         .foregroundStyle(CenitColor.label)
         .ownHeader()
+        .alert("No se pudo guardar tu último cambio.", isPresented: $restoreFailed) {
+            Button("Listo") { restoreFailed = false }
+        }
         .sheet(item: $sheet) { sheet in
             if let data { ProgramSettingsSheet(sheet: sheet, data: data) }
         }
@@ -127,7 +131,7 @@ struct ProgramView: View {
     private func content(_ data: ProgramData) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: CenitStage<EmptyView>.blockGap) {
+                VStack(alignment: .leading, spacing: CenitStage<EmptyView>.blockGap - CenitStage<EmptyView>.bottomPadding) {
                     CenitStage(weekday: WeekPlan.mondayBasedWeekday(app.now)) {
                         VStack(alignment: .leading, spacing: CenitSpacing.headerGap) {
                             // El encabezado de toda pantalla empujada (sistema §5); lo de "···", en su botón redondo.
@@ -141,7 +145,7 @@ struct ProgramView: View {
                             .frame(maxWidth: width)
                             .frame(maxWidth: .infinity)
                     }
-                    Group {
+                    VStack(alignment: .leading, spacing: CenitStage<EmptyView>.blockGap) {
                         week(data)
                         rules(data)
                         // Los programas que ya no se ofrecen no tienen ficha.
@@ -192,7 +196,7 @@ struct ProgramView: View {
                 CenitLadder(steps: data.ladder, height: Self.ladderHeight, gap: CenitSpacing.inline, radius: CenitRadius.tight,
                             currentStroke: CenitStroke.now, numbers: true)
                     .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                Text(data.isActive ? data.ladderSentence(long: true) : data.summary)
+                TrainingSummaryText(data.isActive ? data.ladderSentence(long: true) : data.summary)
                     .cenitText(.supporting)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -220,22 +224,22 @@ struct ProgramView: View {
             Button { asksStart = true } label: {
                 Text(activePrograms.isEmpty ? "Empezar este programa" : "Cambiar a este programa")
             }
-            .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true))
+            .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true, wraps: true))
             // En el botón: en iOS 26 la pregunta sale como globo y apunta a lo que la abrió.
             .modifier(ProgramStartQuestion(program: data.program, isPresented: $asksStart, onStarted: onStarted))
         } else if let enrolled = data.enrolled, enrolled.pausedAt != nil {
             Button("Reanudar el programa") { ProgramStore.setPaused(false, enrolled, context: context, now: app.now) }
-                .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true))
+                .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true, wraps: true))
         } else if data.status.isFinished {
             Button("Explorar programas") { onExplore() }
-                .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true))
+                .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true, wraps: true))
         } else if let routine = data.nextRoutine, data.today?.isScheduledToday == true {
             Button {
                 app.start(routine, context: context)
             } label: {
                 Label { Text("Empezar \(routine.localizedName)") } icon: { Image(systemName: "play.fill").cenitFont(.chartLabel) }
             }
-            .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true))
+            .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true, wraps: true))
         }
     }
 
@@ -247,12 +251,17 @@ struct ProgramView: View {
             VStack(spacing: 0) {
                 ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                     if index > 0 { RowSeparator() }
-                    Button {
-                        if let key = row.routineKey, routines.contains(where: { $0.key == key }) { onRoutine(key) }
-                    } label: {
+                    if let enrolled = data.enrolled, row.routineKey == nil {
+                        Button {
+                            restoreFailed = !ProgramStore.restoreRoutine(dayID: row.id, enrolled, context: context, now: app.now)
+                        } label: { weekRow(row) }
+                        .buttonStyle(.cenitPress)
+                    } else if let onRoutine, let key = row.routineKey, routines.contains(where: { $0.key == key }) {
+                        Button { onRoutine(key) } label: { weekRow(row) }
+                            .buttonStyle(.cenitPress)
+                    } else {
                         weekRow(row)
                     }
-                    .buttonStyle(.cenitPress)
                 }
             }
             .padding(.vertical, CenitSpacing.inline)
@@ -276,19 +285,20 @@ struct ProgramView: View {
                 Text(row.weekday.map(ProgramData.shortWeekday) ?? "–")
                     .cenitFont(.supporting, weight: .medium)
                     .foregroundStyle(row.state == .today ? CenitColor.label : CenitColor.secondaryLabel)
-                    .frame(width: large ? nil : Self.weekdayColumn, alignment: .leading)
+                    .fixedSize()
+                    .frame(minWidth: large ? nil : Self.weekdayColumn, alignment: .leading)
                 ZStack {
                     switch row.state {
                     case .done: pill.fill(row.type.color)
                     case .today, .next: pill.strokeBorder(row.type.color, lineWidth: CenitStroke.todayPill)
-                    case .pending: pill.fill(row.type.planned)
+                    case .pending, .missing: pill.fill(row.type.planned)
                     }
                 }
                 .frame(width: Self.pill.width, height: Self.pill.height)
             }
             VStack(alignment: .leading, spacing: CenitSpacing.line) {
                 Text(row.name).cenitFont(.rowTitle)
-                Text(row.detail).cenitText(.meta, numeric: true)
+                TrainingSummaryText(row.detail).cenitText(.meta, numeric: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             // Lo pendiente dice su día, que ya está en la columna de la izquierda: no se repite. "Hoy" va en la etiqueta,
@@ -490,36 +500,52 @@ struct ProgramSettingsSheet: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
 
+    @State private var removedDay: Text?
+
     /// El punto del tipo junto a cada día.
     static let dotDiameter: CGFloat = 10
 
     var body: some View {
-        CenitSheetScreen(background: CenitColor.background) {
+        let title = sheet == .days ? Text("Días de entrenamiento") : Text("Descarga")
+        CenitSheetScreen(title, background: CenitColor.background, pinned: true) {
+            HoySheetClose { dismiss() }
+        } content: {
             switch sheet {
             case .days: days
             case .deload: deload
             }
-        }
+        } footer: { EmptyView() }
+        .alert("Días de entrenamiento", isPresented: Binding(get: { removedDay != nil }, set: { if !$0 { removedDay = nil } })) {
+            Button("Listo") { removedDay = nil }
+        } message: { removedDay }
     }
 
     private var days: some View {
         VStack(alignment: .leading, spacing: CenitSpacing.group) {
-            SheetHeader(Text("Días de entrenamiento"),
-                        subtitle: Text(data.trainingDays).accessibilityLabel(Text(data.spokenTrainingDays)))
+            Text(data.trainingDays).cenitText(.supporting).accessibilityLabel(Text(data.spokenTrainingDays))
             ForEach(data.program.days) { day in
                 CenitAdaptiveRow {
                     HStack(spacing: CenitSpacing.group) {
                         TypeDot(ProgramData.type(of: day), filled: true, diameter: Self.dotDiameter)
                         Text(data.dayName(day)).cenitFont(.bodyText).frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    Picker(selection: Binding(get: { day.preferredWeekday ?? 1 }, set: { weekday in
-                        if let enrolled = data.enrolled { ProgramStore.setWeekday(weekday, dayID: day.id, enrolled, context: context) }
+                    let saved = data.enrolled?.sortedDays.first { $0.dayID == day.id }
+                    Picker(selection: Binding(get: { saved?.preferredWeekday ?? 0 }, set: { weekday in
+                        if weekday > 0, let enrolled = data.enrolled {
+                            let lost = ProgramStore.setWeekday(weekday, dayID: day.id, enrolled, context: context)
+                            if !lost.isEmpty {
+                                let names = lost.formatted(.list(type: .and))
+                                removedDay = Text("El \(RoutineDays.spoken([weekday])) ya no está en el calendario de \(names).")
+                            }
+                        }
                     })) {
+                        if saved?.preferredWeekday == nil { Text("Sin día").tag(0).disabled(true) }
                         ForEach(1...7, id: \.self) { weekday in Text(ProgramData.weekdayName(weekday)).tag(weekday) }
                     } label: {
                         Text(data.dayName(day))
                     }
                     .pickerStyle(.menu)
+                    .disabled(data.routine(of: day) == nil || !data.routines.contains { $0.key == saved?.routineKey })
                     .tint(CenitColor.label)
                 }
             }
@@ -529,7 +555,7 @@ struct ProgramSettingsSheet: View {
     @ViewBuilder
     private var deload: some View {
         VStack(alignment: .leading, spacing: CenitSpacing.group) {
-            SheetHeader(Text("Descarga"), subtitle: Text(data.deloadValue))
+            Text(data.deloadValue).cenitText(.supporting)
             Text("Esa semana haces el 60 % de las series con un 10 % menos de peso.")
                 .cenitText(.supporting)
                 .fixedSize(horizontal: false, vertical: true)
@@ -543,7 +569,7 @@ struct ProgramSettingsSheet: View {
                         ProgramStore.acceptDeload(week: data.status.currentWeek, enrolled, context: context)
                         dismiss()
                     }
-                    .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true))
+                    .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true, wraps: true))
                 }
             } else {
                 Text("Por ahora no hace falta otra: tu fuerza sigue subiendo.")
@@ -571,8 +597,11 @@ struct StartWeightSheet: View {
     }
 
     var body: some View {
-        CenitSheetScreen(background: CenitColor.background) {
-            SheetHeader(Text(row.name), subtitle: Text("Elige un peso con el que hagas todas las reps con buena técnica. Mejor de menos que de más: Curlift sube desde ahí."))
+        CenitSheetScreen(Text(row.name), background: CenitColor.background, pinned: true) {
+            HoySheetClose { dismiss() }
+        } content: {
+            Text("Elige un peso con el que hagas todas las reps con buena técnica. Mejor de menos que de más: Curlift sube desde ahí.")
+                .cenitText(.supporting)
             HStack(spacing: CenitSpacing.group) {
                 RoundIconButton(Text("Menos"), systemImage: "minus") { weight = max(0, weight - row.step) }
                 Text(verbatim: MassText.string(weight))
@@ -583,11 +612,12 @@ struct StartWeightSheet: View {
                 RoundIconButton(Text("Más"), systemImage: "plus") { weight += row.step }
             }
             .accessibilityElement(children: .contain)
+        } footer: {
             Button("Guardar") {
                 ProgramStore.setStartWeight(weight, exerciseKey: row.id, enrolled, context: context)
                 dismiss()
             }
-            .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true))
+            .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true, wraps: true))
         }
     }
 }

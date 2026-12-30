@@ -23,6 +23,7 @@ struct ExerciseFormView: View {
     /// Sube al guardar para dar un toque suave.
     @State private var savedCount = 0
     @State private var photo: PhotosPickerItem?
+    @State private var photoFailed = false
     @State private var confirmsCancel = false
     @FocusState private var nameFocused: Bool
 
@@ -103,11 +104,17 @@ struct ExerciseFormView: View {
         }
         .interactiveDismissDisabled(draft != original)
         .onAppear(perform: load)
-        .onChange(of: photo) { _, item in
-            Task {
-                guard let item, let data = try? await item.loadTransferable(type: Data.self) else { return }
-                draft.photoData = Self.downsized(data)
+        .task(id: photo) {
+            guard let item = photo else { return }
+            photoFailed = false
+            let data = try? await item.loadTransferable(type: Data.self)
+            guard !Task.isCancelled, item == photo else { return }
+            if let data, let image = Self.downsized(data) {
+                draft.photoData = image
+            } else {
+                photoFailed = true
             }
+            photo = nil
         }
         .cenitConfirm(isPresented: $confirmsCancel, title: Text("¿Descartar los cambios?"),
                       confirm: Text("Descartar"), cancel: Text("Seguir editando")) { dismiss.closingKeyboard() }
@@ -116,41 +123,14 @@ struct ExerciseFormView: View {
     // MARK: Arriba
 
     private var topBar: some View {
-        let title = Text(editing == nil ? "Nuevo ejercicio" : "Editar ejercicio")
-            .cenitFont(.rowTitle)
-            .accessibilityAddTraits(.isHeader)
-        let cancel = Button {
+        TrainingEditorHeader(title: Text(editing == nil ? "Nuevo ejercicio" : "Editar ejercicio"),
+                             action: Text(editing == nil ? "Crear" : "Guardar"),
+                             enabled: draft.canSave && !duplicate && photo == nil, nameFocused: nameFocused,
+                             cancelID: "ejercicio.cancelar", saveID: "ejercicio.guardar", cancel: {
             if draft != original { confirmsCancel = true } else { dismiss.closingKeyboard() }
-        } label: {
-            Text("Cancelar").fixedSize().padding(.horizontal, CenitSpacing.line)
-        }
-        .buttonStyle(.cenitCapsule(.secondary, size: .compact))
-        .accessibilityIdentifier("ejercicio.cancelar")
-        let confirm = Button { save() } label: {
-            Text(editing == nil ? "Crear" : "Guardar").fixedSize()
-        }
-        .buttonStyle(.cenitCapsule(.primary, size: .compact))
-        .accessibilityIdentifier("ejercicio.guardar")
-        .disabled(!draft.canSave || duplicate)
+        }, save: save)
         .sensoryFeedback(.impact(weight: .light), trigger: savedCount)
-        let buttons = ViewThatFits(in: .horizontal) {
-            HStack(spacing: CenitSpacing.item) {
-                cancel
-                Spacer(minLength: 0)
-                confirm
-            }
-            VStack(alignment: .leading, spacing: CenitSpacing.item) {
-                cancel
-                confirm
-            }
-        }
-        return VStack(alignment: .leading, spacing: CenitSpacing.item) {
-            buttons
-            if !nameFocused || !typeSize.isAccessibilitySize {
-                title.fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(.top, CenitSpacing.headerGap)
+        .padding(.top, CenitSpacing.item)
     }
 
     private var photoPicker: some View {
@@ -171,11 +151,16 @@ struct ExerciseFormView: View {
                 .contentShape(Circle())
             }
             .accessibilityLabel(draft.photoData == nil ? Text("Agregar foto") : Text("Cambiar foto"))
+            if photo != nil {
+                ProgressView().accessibilityLabel(Text("Foto · opcional"))
+            } else if photoFailed {
+                Text("No se pudo preparar la imagen.").cenitText(.supporting)
+            }
             Text("Foto · opcional")
                 .cenitFont(.meta)
                 .foregroundStyle(CenitColor.secondaryLabel)
-            if draft.photoData != nil {
-                Button("Quitar foto") { draft.photoData = nil; photo = nil }
+            if draft.photoData != nil || photo != nil {
+                Button("Quitar foto") { draft.photoData = nil; photo = nil; photoFailed = false }
                     .buttonStyle(.plain)
                     .cenitFont(.meta, weight: .semibold)
                     .foregroundStyle(CenitColor.destructive)
@@ -191,6 +176,11 @@ struct ExerciseFormView: View {
         }
         .cenitFont(.screenTitle)
         .focused($nameFocused)
+        .onChange(of: draft.name) { _, name in
+            guard name.contains(where: \.isNewline) else { return }
+            draft.name = name.filter { !$0.isNewline }
+            nameFocused = false
+        }
         .submitLabel(.done)
         .padding(.horizontal, CenitSpacing.inline)
         .padding(.bottom, CenitSpacing.item)
@@ -322,7 +312,7 @@ struct ExerciseFormView: View {
     }
 
     private func save() {
-        guard draft.canSave, !duplicate else { return }
+        guard draft.canSave, !duplicate, photo == nil else { return }
         let exercise: Exercise
         if let editing {
             let restore = ExerciseDraft.restorePoint(for: editing)
@@ -367,21 +357,10 @@ private struct FormChoiceView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: CenitSpacing.stack) {
-                HStack {
-                    RoundIconButton(Text("Atrás"), systemImage: "chevron.left") { dismiss.closingKeyboard() }
-                    Spacer()
-                }
-                SheetHeader(title, subtitle: subtitle)
-                SeparatedRows { options }
-            }
-            .padding(.horizontal, CenitSpacing.screenMargin)
-            .padding(.bottom, CenitSpacing.screenBottom)
+        CenitDetailScreen(title, subtitle: subtitle, backLabel: Text("Atrás"), onBack: { dismiss.closingKeyboard() }) {
+            SeparatedRows { options }
         }
-        .cenitScreenBackground()
-        .foregroundStyle(CenitColor.label)
-        .ownHeader()
+        .cenitBalancedEdges()
     }
 
     private var title: Text {

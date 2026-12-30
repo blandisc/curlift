@@ -504,8 +504,8 @@
     "es": "También entrenando: toca ··· y «Descanso»."
    },
    "place": {
-    "en": "You › Settings › your next set",
-    "es": "Tú › Ajustes › tu próxima serie"
+    "en": "Settings › Rest",
+    "es": "Ajustes › Descanso"
    },
    "steps": [
     {
@@ -531,13 +531,13 @@
     "es": "En calentamiento el mínimo es 0:30; en series pesadas esperas hasta 4:00. Sin pulso, cuenta el tiempo."
    },
    "place": {
-    "en": "You › Settings › your next set",
-    "es": "Tú › Ajustes › tu próxima serie"
+    "en": "Settings › Rest",
+    "es": "Ajustes › Descanso"
    },
    "steps": [
     {
      "en": "With Apple Watch, choose “Heart rate” in Rest.",
-     "es": "Con Apple Watch, escoge «Pulso» en Descanso."
+     "es": "Con Apple Watch, escoge «Por pulso» en Descanso."
     },
     {
      "en": "You go when it drops, 2:00 at the least. If it doesn’t, you go at 3:30.",
@@ -554,8 +554,8 @@
    "group": "descanso",
    "id": "sinlimite",
    "place": {
-    "en": "You › Settings › your next set",
-    "es": "Tú › Ajustes › tu próxima serie"
+    "en": "Settings › Rest",
+    "es": "Ajustes › Descanso"
    },
    "steps": [
     {
@@ -577,8 +577,8 @@
    "group": "descanso",
    "id": "aviso",
    "place": {
-    "en": "You › Settings › your next set",
-    "es": "Tú › Ajustes › tu próxima serie"
+    "en": "Settings › Rest ends",
+    "es": "Ajustes › Fin del descanso"
    },
    "steps": [
     {
@@ -586,8 +586,8 @@
      "es": "Bloquea el iPhone: el descanso sigue ahí."
     },
     {
-     "en": "It alerts you at the end. Choose how in Settings, under “When it ends”.",
-     "es": "Al acabar te avisa. Escoge cómo en Ajustes, en «Al terminar»."
+     "en": "It alerts you at the end. Choose how in Settings, under “Rest ends”.",
+     "es": "Al acabar te avisa. Escoge cómo en Ajustes, en «Fin del descanso»."
     }
    ],
    "title": {
@@ -810,8 +810,8 @@
    "group": "plan",
    "id": "pausarprog",
    "place": {
-    "en": "You › Program",
-    "es": "Tú › Programa"
+    "en": "Settings › Program",
+    "es": "Ajustes › Programa"
    },
    "steps": [
     {
@@ -1159,8 +1159,8 @@
     "es": "No cuenta todos los ejercicios: en «Qué cuenta y qué no» ves cuáles."
    },
    "place": {
-    "en": "You › Settings › Apple Watch",
-    "es": "Tú › Ajustes › Apple Watch"
+    "en": "Settings › Apple Watch",
+    "es": "Ajustes › Apple Watch"
    },
    "steps": [
     {
@@ -1205,8 +1205,8 @@
    "group": "datos",
    "id": "salud",
    "place": {
-    "en": "You › Settings › Apple Health",
-    "es": "Tú › Ajustes › Apple Salud"
+    "en": "Settings › Apple Health",
+    "es": "Ajustes › Apple Salud"
    },
    "steps": [
     {
@@ -1255,8 +1255,8 @@
     "es": "Restaurar reemplaza lo que haya en ese iPhone."
    },
    "place": {
-    "en": "You › Settings › Backup",
-    "es": "Tú › Ajustes › Respaldo"
+    "en": "Settings › Backup",
+    "es": "Ajustes › Respaldo"
    },
    "steps": [
     {
@@ -1282,8 +1282,8 @@
     "es": "Tus entrenamientos se guardan en tu iPhone."
    },
    "place": {
-    "en": "You › Settings › Export",
-    "es": "Tú › Ajustes › Exportar"
+    "en": "Settings › Export",
+    "es": "Ajustes › Exportar"
    },
    "steps": [
     {
@@ -1305,8 +1305,8 @@
    "group": "datos",
    "id": "gimnasio",
    "place": {
-    "en": "You › Gyms and plates",
-    "es": "Tú › Gimnasios y discos"
+    "en": "Settings › Gyms and plates",
+    "es": "Ajustes › Gimnasios y discos"
    },
    "steps": [
     {
@@ -1328,17 +1328,17 @@
    "group": "datos",
    "id": "libras",
    "place": {
-    "en": "You › Settings › your next set",
-    "es": "Tú › Ajustes › tu próxima serie"
+    "en": "Settings › Unit",
+    "es": "Ajustes › Unidad"
    },
    "steps": [
     {
-     "en": "In Settings, tap the weight of your next set.",
-     "es": "En Ajustes, toca el peso de tu próxima serie."
+     "en": "Under “Unit”, tap kg or lb.",
+     "es": "En «Unidad», toca kg o lb."
     },
     {
-     "en": "Choose kilograms or pounds. Your history stays.",
-     "es": "Escoge kilos o libras. Tu historial se conserva."
+     "en": "Your workout history stays the same.",
+     "es": "Tu historial se conserva."
     }
    ],
    "title": {
@@ -1351,13 +1351,13 @@
    "group": "datos",
    "id": "avisos",
    "place": {
-    "en": "You › Settings",
-    "es": "Tú › Ajustes"
+    "en": "Settings",
+    "es": "Ajustes"
    },
    "steps": [
     {
-     "en": "In Settings, tap “Screen” or “When it ends” on your next set.",
-     "es": "En Ajustes, toca «Pantalla» o «Al terminar» en tu próxima serie."
+     "en": "Tap the phone to keep the screen on. Tap the waves to change sound and vibration.",
+     "es": "Toca el teléfono para mantener la pantalla encendida. Toca las ondas para cambiar el sonido y la vibración."
     },
     {
      "en": "Further down is the reminder, only on your training days.",
@@ -1374,8 +1374,8 @@
    "group": "datos",
    "id": "borrar",
    "place": {
-    "en": "You › Settings",
-    "es": "Tú › Ajustes"
+    "en": "Settings",
+    "es": "Ajustes"
    },
    "steps": [
     {
@@ -1420,8 +1420,8 @@
    "group": "ia",
    "id": "preguntale",
    "place": {
-    "en": "You › Your assistant",
-    "es": "Tú › Tu asistente"
+    "en": "Settings › Your assistant",
+    "es": "Ajustes › Tu asistente"
    },
    "steps": [
     {
@@ -1444,12 +1444,12 @@
    "id": "claude",
    "needs": "assistants",
    "note": {
-    "en": "Claude, on any plan. ChatGPT, only on Business, Enterprise or Edu. The names you wrote are sent; Health, notes and photos are not.",
-    "es": "Claude, con cualquier plan. ChatGPT, solo con Business, Enterprise o Edu. Salen los nombres que escribiste; Salud, notas y fotos, no."
+    "en": "Routine and exercise names are shared. History may include start times and durations from Apple Health. Notes and photos stay private.",
+    "es": "Se comparten nombres de rutinas y ejercicios. El historial puede incluir hora y duración de Apple Salud. Las notas y fotos quedan fuera."
    },
    "place": {
-    "en": "You › Settings › Claude and ChatGPT",
-    "es": "Tú › Ajustes › Claude y ChatGPT"
+    "en": "Settings › Claude and ChatGPT",
+    "es": "Ajustes › Claude y ChatGPT"
    },
    "steps": [
     {
@@ -1670,13 +1670,13 @@
    "group": "trucos",
    "id": "calentar",
    "place": {
-    "en": "You › Settings › your next set",
-    "es": "Tú › Ajustes › tu próxima serie"
+    "en": "Settings › Warm-up",
+    "es": "Ajustes › Calentamiento"
    },
    "steps": [
     {
-     "en": "In Settings, tap “Warm-up” and turn it on.",
-     "es": "En Ajustes, toca «Calentamiento» y préndelo."
+     "en": "If warm-up is off, tap “Warm-up”.",
+     "es": "Si está apagado, toca «Calentamiento»."
     },
     {
      "en": "It adds three sets before heavy barbell work.",

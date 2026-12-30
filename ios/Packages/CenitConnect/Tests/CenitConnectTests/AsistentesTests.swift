@@ -235,6 +235,10 @@ struct AsistentesCopiaTests {
     @Test("Lo que nadie puede leer no sale: sin historial no hay entrenamientos, y sin rutinas no hay plan")
     func permissions() throws {
         let plan = CopyBuilder.pieces(source(), permissions: [.routines])
+        var later = source(workouts: [])
+        later.now = later.now.addingTimeInterval(300)
+        let unchanged = CopyBuilder.pieces(later, permissions: [.routines])
+        #expect(plan == unchanged)
         #expect(Set(plan.keys) == ["indice", "semana", "programa", "rutinas"])
         #expect(!plan.values.contains { String(decoding: $0, as: UTF8.self).contains("102.5") })
         let week = try JSONDecoder().decode(CopyShape.Semana.self, from: #require(plan["semana"]))
@@ -384,7 +388,11 @@ private final class FakeHost: AssistantLinkHost {
     var source: CopySource? = CenitConnectTests.source()
     var answers: [String: AssistantProposal.Outcome] = [:]
     var seen: [[AssistantProposal]] = []
-    func copySource() async -> CopySource? { source }
+    var historyRequests: [Bool] = []
+    func copySource(historyInPlan: Bool) async -> CopySource? {
+        historyRequests.append(historyInPlan)
+        return source
+    }
     func review(_ proposals: [AssistantProposal]) -> [String: AssistantProposal.Outcome] {
         seen.append(proposals)
         return answers
@@ -396,7 +404,7 @@ private final class FakeHost: AssistantLinkHost {
 private final class CountingHost: AssistantLinkHost {
     var reads = 0
     var copyStamp: String { reads += 1; return "1" }
-    func copySource() async -> CopySource? { reads += 1; return nil }
+    func copySource(historyInPlan: Bool) async -> CopySource? { reads += 1; return nil }
     func review(_ proposals: [AssistantProposal]) -> [String: AssistantProposal.Outcome] { [:] }
 }
 
@@ -577,6 +585,14 @@ struct AsistentesEnlaceTests {
         try phone.service.store.withLock { $0.proposals = [(id, connection, try keys.seal(Data(#"{"tipo":"dia","rutina":"empuje","desde":1,"hasta":5}"#.utf8), at: "propuesta|\(id)"))] }
         await phone.link.sync()
         #expect(phone.host.seen.last?.isEmpty == true && phone.service.store.withLock { $0.outcomes[id] } == "no_encaja")
+    }
+
+    @Test func mixedPermissionsUseTheStoredPlan() async throws {
+        let phone = Phone()
+        try await phone.connect()
+        #expect(phone.host.historyRequests.last == true)
+        try await phone.connect([.routines])
+        #expect(phone.host.historyRequests.last == false)
     }
 
     @Test("Quitar el historial lo borra allá; quitar rutinas quita también proponer")

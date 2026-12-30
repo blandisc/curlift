@@ -192,6 +192,7 @@ struct FinView: View {
                 }
             }
             .clipped()
+            .modifier(CenitSheetFade(amount: mode == .justFinished ? 1 : 0, bottom: true))
             .task { if DemoClock.scrollTarget == "fondo" { proxy.scrollTo("fondo", anchor: .bottom) } }
         }
     }
@@ -223,8 +224,7 @@ struct FinView: View {
                 .accessibilityLabel(Text(headline))
             Text(summary.routineName)
                 .cenitFont(.screenTitle)
-                .lineLimit(2)
-                .minimumScaleFactor(CenitShrink.tight)
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             // La fecha corta en su renglón, en blanco tenue sobre la foto (en el renglón de "Hecho" se perdía).
             if mode == .justFinished {
@@ -269,7 +269,7 @@ struct FinView: View {
                     Image(systemName: "chart.line.uptrend.xyaxis").cenitIcon(.chevron)
                         .foregroundStyle(CenitColor.Progress.strong.color)
                         .accessibilityHidden(true)
-                    Text(comparison).cenitText(.meta).fixedSize(horizontal: false, vertical: true)
+                    Text(SessionText.keepingUnits(comparison)).cenitText(.meta).fixedSize(horizontal: false, vertical: true)
                 }
             }
             if listsRecords || !(insight ?? "").isEmpty { CenitSeparator() }
@@ -400,7 +400,7 @@ struct FinView: View {
             ForEach(cells, id: \.icon) { cell in
                 VStack(alignment: .leading, spacing: CenitSpacing.line) {
                     // Sin ícono delante: el nombre y el número empiezan en la misma orilla.
-                    Text(cell.label).cenitText(.meta).lineLimit(1)
+                    Text(cell.label).cenitText(.meta).fixedSize(horizontal: false, vertical: true)
                     HStack(alignment: .firstTextBaseline, spacing: CenitSpacing.inline) {
                         // La duración rueda hasta su valor al llegar al Fin (en la Sesión pasada, ya puesta).
                         if cell.icon == "clock", mode == .justFinished {
@@ -431,7 +431,7 @@ struct FinView: View {
     private var records: some View {
         VStack(alignment: .leading, spacing: CenitSpacing.group) {
             ForEach(Array(trainingMax.enumerated()), id: \.offset) { index, row in
-                TrainingMaxRow(title: Text("Sube tu Training Max"), detail: Text(FinText.trainingMaxDetail(row)),
+                TrainingMaxRow(title: Text("Sube tu Training Max"), detail: Text(SessionText.keepingUnits(FinText.trainingMaxDetail(row))),
                                change: Text(FinText.trainingMaxChange(row.update)))
                     .cenitListRow()
                     .padding(.horizontal, CenitSpacing.inline)
@@ -446,7 +446,11 @@ struct FinView: View {
         CenitSection(Text("Lo que hiciste"), icon: "list.bullet") {
           VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(summary.exercises.enumerated()), id: \.offset) { index, exercise in
-                HStack(spacing: CenitSpacing.group) {
+                let working = exercise.sets.filter(\.kind.isWorking)
+                let stacked = typeSize >= .xxLarge || working.count > 4
+                let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: CenitSpacing.item))
+                                     : AnyLayout(HStackLayout(spacing: CenitSpacing.group))
+                layout {
                     // El récord vive en su ejercicio, con una estrella y su marca en ámbar; sin tarjetas.
                     VStack(alignment: .leading, spacing: CenitSpacing.line) {
                         HStack(spacing: CenitSpacing.inline) {
@@ -461,20 +465,18 @@ struct FinView: View {
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    HStack(spacing: SetDot.rowSpacing) {
-                        ForEach(Array(exercise.sets.filter(\.kind.isWorking).enumerated()), id: \.offset) { _, set in
-                            SetDot(set.status == .done ? .done : .pending, isRecord: set.isRecord, size: .small)
-                        }
+                    SessionDotRows(count: working.count) { index in
+                        let set = working[index]
+                        SetDot(set.status == .done ? .done : .pending, isRecord: set.isRecord, size: .small)
                     }
-                    .accessibilityHidden(true)
                     HStack(spacing: WatchCountedGlyph.spacing) {
                         if watchSlots.contains(exercise.slot) { WatchCountedGlyph() }
-                        Text(FinText.best(exercise, bodyweight: bodyweightIDs.contains(exercise.exerciseID), pair: pairIDs.contains(exercise.exerciseID)))
+                        Text(SessionText.keepingUnits(FinText.best(exercise, bodyweight: bodyweightIDs.contains(exercise.exerciseID), pair: pairIDs.contains(exercise.exerciseID))))
                     }
                     // El color va antes del rol de letra para que gane el ámbar del récord.
                     .foregroundStyle(exercise.hasRecord ? AnyShapeStyle(CenitColor.Topic.record) : AnyShapeStyle(CenitColor.secondaryLabel))
                     .cenitText(.supporting, numeric: true)
-                    .frame(minWidth: Self.bestColumn, alignment: .trailing)
+                    .frame(minWidth: Self.bestColumn, alignment: stacked ? .leading : .trailing)
                 }
                 .cenitListRow()
                 .padding(.horizontal, CenitSpacing.rowInset)
@@ -532,11 +534,11 @@ struct FinView: View {
         } trailing: {
             // Al tocar la curva, lo que dice ese punto en lugar del pico.
             if let point = pulsePoint, trace.indices.contains(point) {
-                Text(verbatim: Self.pulseReadout(point, value: trace[point]))
+                Text(verbatim: SessionText.keepingUnits(Self.pulseReadout(point, value: trace[point])))
                     .cenitText(.meta, numeric: true)
                     .contentTransition(.numericText(value: trace[point]))
             } else {
-                Text("pico \(Int(summary.health?.peakHeartRate ?? 0)) · \(MassText.volume(summary.tonnes * 1000)) levantadas")
+                TrainingSummaryText(String(localized: "pico \(Int(summary.health?.peakHeartRate ?? 0)) · \(MassText.volume(summary.tonnes * 1000)) levantadas"))
                     .cenitText(.meta, numeric: true)
             }
         }
@@ -620,7 +622,7 @@ struct FinInsight: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        Text(text)
+        Text(SessionText.keepingUnits(text))
             .cenitFont(.bodyText)
             .foregroundStyle(CenitColor.secondaryLabel)
             .fixedSize(horizontal: false, vertical: true)
@@ -660,7 +662,7 @@ struct FinRecordRow: View {
                 Text(record.name).cenitFont(.bodyText)
                     .fixedSize(horizontal: !stacked && !typeSize.isAccessibilitySize, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Text(verbatim: Self.mark(record, bodyweight: bodyweight, pair: pair))
+                Text(verbatim: SessionText.keepingUnits(Self.mark(record, bodyweight: bodyweight, pair: pair)))
                     .cenitFont(.bodyText, weight: .semibold, numeric: true)
                     .foregroundStyle(CenitColor.Topic.record)
                     .fixedSize(horizontal: !stacked && !typeSize.isAccessibilitySize, vertical: true)
@@ -671,7 +673,7 @@ struct FinRecordRow: View {
     }
 
     /// «18 kg · 10 reps», «2× 34 kg · 10 reps» (con lastre, «+10 kg · 8 reps»; solo reps con tu peso): como en la sesión.
-    static func mark(_ record: RecordHighlight, bodyweight: Bool, pair: Bool = false) -> String {
+    nonisolated static func mark(_ record: RecordHighlight, bodyweight: Bool, pair: Bool = false) -> String {
         SessionText.load(weight: record.performance.weight, reps: record.performance.reps, pair: pair, bodyweight: bodyweight)
     }
 }

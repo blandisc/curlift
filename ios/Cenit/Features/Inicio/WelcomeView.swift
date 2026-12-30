@@ -65,6 +65,7 @@ struct WelcomeView: View {
         .cenitSessionBackground()
         .foregroundStyle(CenitColor.label)
         .task { appear() }
+        .onChange(of: reduceMotion) { _, reduced in if reduced { skip() } }
         .onDisappear { script?.cancel() }
     }
 

@@ -487,6 +487,62 @@ struct LibraryTests {
         #expect(Planner.plan(for: routine, history: TrainingHistory(workouts: []), now: canvasToday).exercises.contains { $0.exerciseID == incline.key })
     }
 
+    @Test("Fallar al agregar conserva el orden, y reintentar inserta una sola vez")
+    func retryAdd() throws {
+        let context = try libraryContext()
+        let routine = try pushRoutine(context)
+        let exercise = try #require(LibraryActions.exercise("db-fly", in: context))
+        let before = routine.sortedItems.compactMap { $0.exercise?.key }
+        let order = try #require(LibraryActions.slots(in: routine).first { $0.order == 2 }).order
+        let previous = SaveProblems.current
+        SaveProblems.current = SaveProblems()
+        defer { SaveProblems.current = previous }
+        let disk = FailingSaveTarget()
+        let result = LibraryActions.add(exercise, to: routine, at: order, workouts: [], context: context, target: disk)
+        #expect(result == nil && disk.attempts == 1)
+        #expect(!context.hasChanges && !SaveProblems.current.canRetry)
+        #expect(routine.sortedItems.map(\.order) == Array(before.indices))
+        #expect(routine.sortedItems.compactMap { $0.exercise?.key } == before)
+        let afterFailure = ModelContext(context.container)
+        #expect(try pushRoutine(afterFailure).sortedItems.compactMap { $0.exercise?.key } == before)
+        let added = try #require(LibraryActions.add(exercise, to: routine, at: order, workouts: [], context: context))
+        let reopened = ModelContext(context.container)
+        var expected = before
+        expected.insert(exercise.key, at: order)
+        let saved = try pushRoutine(reopened)
+        #expect(saved.sortedItems.compactMap { $0.exercise?.key } == expected)
+        #expect(saved.sortedItems[order].sortedSets.count == 3 && SaveProblems.current.notice == nil)
+        LibraryActions.undoAdd(added, context: context)
+        let undone = ModelContext(context.container)
+        #expect(try pushRoutine(undone).sortedItems.compactMap { $0.exercise?.key } == before)
+    }
+
+    @Test("La primera nota inglesa se lee en la ficha y sobrevive al cambio de nombre")
+    func firstEnglishNote() throws {
+        let context = try libraryContext()
+        let push = try pushRoutine(context)
+        let item = try #require(push.sortedItems.first)
+        let exercise = try #require(item.exercise)
+        exercise.note = nil
+        item.pinnedNote = nil
+        item.pinnedNoteEN = nil
+        try context.save()
+        let origin = FichaOrigin.routine(name: push.localizedName, number: 1, routineKey: push.key, itemID: item.persistentModelID)
+        let note = "Keep elbows in"
+        try #require(FichaNotes.save(note, exercise: exercise, origin: origin, routines: [push], context: context, english: true))
+        let editing = ModelContext(context.container)
+        let saved = try pushRoutine(editing)
+        let lift = try #require(saved.sortedItems.first?.exercise)
+        #expect(FichaData(exercise: lift, workouts: [], now: canvasToday).note(routines: [saved], origin: origin) == note)
+        var draft = RoutineDraft(routine: saved)
+        #expect(draft.items.first?.note == note)
+        draft.name = "Renombrada"
+        try #require(RoutineEditorTarget.edit(saved.key).commit(draft, into: saved, context: editing, now: canvasToday))
+        let reopened = ModelContext(context.container)
+        let row = try #require(try pushRoutine(reopened).sortedItems.first)
+        #expect(row.pinnedNoteEN == note && row.pinnedNote == nil && row.localizedNote == note)
+    }
+
     @Test("Agregar a una rutina: en el lugar elegido, sin partir la superserie, y deshacer")
     func addToRoutine() throws {
         let context = try libraryContext()
@@ -498,7 +554,7 @@ struct LibraryTests {
         #expect(slots.first?.order == 0)
         let afterIncline = try #require(slots.first { $0.order == 2 })
         let push = try #require(LibraryActions.exercise("db-fly", in: context))
-        let entry = LibraryActions.add(push, to: routine, at: afterIncline.order, workouts: all(Workout.self, context), context: context)
+        let entry = try #require(LibraryActions.add(push, to: routine, at: afterIncline.order, workouts: all(Workout.self, context), context: context))
         let keys = routine.sortedItems.compactMap { $0.exercise?.key }
         #expect(keys[2] == "db-fly")
         #expect(Array(keys.prefix(2)) == Array(before.prefix(2)))
@@ -596,13 +652,13 @@ struct LibraryTests {
         let routines = [other, chosen]
         let origin = FichaOrigin.session(routine: chosen.localizedName, number: 1, routineKey: chosen.key)
         let data = FichaData(exercise: exercise, workouts: [], now: canvasToday)
-        let first = LibraryActions.add(exercise, to: chosen, at: 0, workouts: [], context: context)
+        let first = try #require(LibraryActions.add(exercise, to: chosen, at: 0, workouts: [], context: context))
         first.pinnedNote = "Fila 1"
         try context.save()
         #expect(data.note(routines: routines, origin: origin) == "Fila 1")
         #expect(data.note(routines: routines, origin: .library(.chest)) == "General")
         #expect(data.note(routines: routines, origin: .session(routine: other.localizedName, number: 1)) == "General")
-        let second = LibraryActions.add(exercise, to: chosen, at: 1, workouts: [], context: context)
+        let second = try #require(LibraryActions.add(exercise, to: chosen, at: 1, workouts: [], context: context))
         second.pinnedNote = "Fila 2"
         try context.save()
         #expect(data.noteItem(routines: routines, origin: origin) == nil)
@@ -620,6 +676,25 @@ struct LibraryTests {
         #expect(first.localizedNote == "Fila 1")
         #expect(second.localizedNote == "Fila 2")
         #expect(original.localizedNote == untouched)
+    }
+
+    @Test func failedNoteRestoresBothLanguagesAndNeverFallsBackToGeneral() throws {
+        let context = try libraryContext()
+        let exercise = try #require(LibraryActions.exercise("incline-db-press", in: context))
+        let routine = try pushRoutine(context)
+        let item = try #require(routine.sortedItems.first { $0.exercise === exercise })
+        let origin = FichaOrigin.routine(name: routine.localizedName, number: 2, routineKey: routine.key, itemID: item.persistentModelID)
+        let original = (item.pinnedNote, item.pinnedNoteEN, exercise.note)
+        let disk = FailingSaveTarget()
+        let previous = SaveProblems.current
+        SaveProblems.current = SaveProblems()
+        defer { SaveProblems.current = previous }
+        let failed = FichaNotes.save("Nueva", exercise: exercise, origin: origin, routines: [routine], context: context, target: disk)
+        #expect(!failed && disk.attempts == 1)
+        #expect(item.pinnedNote == original.0 && item.pinnedNoteEN == original.1)
+        let missing = FichaNotes.save("Sin destino", exercise: exercise, origin: origin, routines: [], context: context, target: disk)
+        #expect(!missing && disk.attempts == 1)
+        #expect(exercise.note == original.2)
     }
 
     @Test func noteSavesWhereItLives() throws {

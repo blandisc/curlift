@@ -16,6 +16,7 @@ struct HoyZone: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .footnote) private var letter: CGFloat = 1
     @State private var board = HoyBoard()
+    @State private var longestName: CGFloat = 0
     @State private var names: CGFloat = 0
     @State private var numbers: CGFloat = 0
     /// Récord recién roto: la línea sube del peso de antes (0) al de hoy (1).
@@ -28,7 +29,7 @@ struct HoyZone: View {
                 HoyZoneList(facts: facts, extended: extended, onOpen: open).id(extended).transition(.opacity)
             } else {
                 ZStack(alignment: .top) {
-                    HoyZoneStage(p: motion.p, grow: grow, at: scrub.at, on: scrub.on, scrubbed: scrub.id, facts: facts, plan: plan, names: names, numbers: numbers,
+                    HoyZoneStage(p: motion.p, grow: grow, at: scrub.at, on: scrub.on, scrubbed: scrub.id, facts: facts, plan: plan, longestName: longestName, names: names, numbers: numbers,
                                  extended: extended, shown: motion.shown, onOpen: open, onScrub: scrubbing)
                         // Con Reducir movimiento un modo se funde en el otro y nada se mueve.
                         .id(reduceMotion && extended)
@@ -57,7 +58,13 @@ struct HoyZone: View {
         ZStack {
             VStack {
                 ForEach(facts.panorama.marks) { mark in
-                    Text(verbatim: mark.short).cenitFont(.supporting, weight: .semibold)
+                    HoyWordsView(words: HoyWords(text: mark.short, style: .supporting))
+                }
+            }
+            .fixedSize()
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { longestName = $0 }
+            VStack {
+                ForEach(facts.panorama.marks) { mark in
                     Text(verbatim: facts.when(mark)).cenitFont(.meta, weight: .semibold)
                 }
             }
@@ -79,8 +86,16 @@ struct HoyZone: View {
     /// Dos toques seguidos, o uno mientras cambia de modo o se recorre una gráfica, no abren dos cosas.
     private func open(_ route: HoyRoute, _ tile: String) {
         guard !motion.isBusy, scrub.id == nil else { return }
-        if route == .weight, facts.weight == nil { stage?.actions.body(); return }
-        stage?.open(route, from: board, tile: tile)
+        Self.present(route, stage: stage, board: board, tile: tile)
+    }
+
+    static func present(_ route: HoyRoute, stage: HoyStage?, board: HoyBoard, tile: String) {
+        guard let stage else { return }
+        if case .day(let date) = route, let day = stage.facts?.week.first(where: { $0.date == date }), case .open = day.state {
+            stage.finish { stage.actions.show(date) }
+        } else {
+            stage.open(route, from: board, tile: tile)
+        }
     }
 
     private func released(_ velocity: CGFloat) {
@@ -117,7 +132,7 @@ struct HoyZone: View {
         guard let mark = facts.panorama.marks.first, let last = mark.points.last, mark.points.count > 1, mark.isRecordToday(facts.now), !reduceMotion,
               CenitOnce.first("inicio.marca", period: "\(mark.id)|\(Int(last.date.timeIntervalSince1970))") else { return }
         grow = 0
-        try? await Task.sleep(for: Self.wait)
+        do { try await Task.sleep(for: Self.wait) } catch { grow = 1; return }
         withAnimation(CenitMotion.settle) { grow = 1 } // diseño: libre — con Reducir movimiento no se llega aquí
     }
 
@@ -186,6 +201,19 @@ enum HoyInk {
     static var weight: Color { CenitColor.Topic.body.color }
 }
 
+/// Un solo tamaño por columna. Al llegar al mínimo, se presta espacio de la gráfica para dos líneas.
+struct HoyMarkNames {
+    let scale: CGFloat
+    let width: CGFloat
+    let wraps: Bool
+
+    init(longest: CGFloat, available: CGFloat, limit: CGFloat) {
+        scale = max(CenitShrink.standard, min(1, available / max(1, longest)))
+        wraps = longest * scale > available + 0.5
+        width = wraps ? max(available, min(limit, ceil(longest * scale * 2 / 3))) : available
+    }
+}
+
 // MARK: - La zona dibujada
 
 /// Lee `p` en cada cuadro y acomoda todo: nada se vuelve a calcular, solo cambia de lugar.
@@ -197,6 +225,7 @@ struct HoyZoneStage: View, Animatable {
     let scrubbed: String?
     let facts: HoyFacts
     private(set) var plan: HoyZonePlan
+    let longestName: CGFloat
     let names: CGFloat
     let numbers: CGFloat
     let extended: Bool
@@ -325,18 +354,21 @@ struct HoyZoneStage: View, Animatable {
     private static let smallNumber: CGFloat = 22 / 28
     private static let smallNote: CGFloat = 12 / 13
 
+    private var column: HoyMarkNames {
+        let gap = CenitSpacing.group
+        let limit = plan.width - numbers - 3 * HoyZonePlan.side - 20 - gap
+        return HoyMarkNames(longest: longestName, available: plan.width * 0.36, limit: limit)
+    }
+
     /// Dónde va la línea de un ejercicio, contando desde la esquina de la ficha. `spread` es lo que abarcan sus sesiones.
     private func line(_ index: Int, _ mark: HoyLiftMark, width: CGFloat, top: CGFloat) -> CGRect {
-        let mix = HoyEase.mix, y = laneTop(index), left = HoyZonePlan.side + min(names, plan.width * 0.36) + HoyZonePlan.side
+        let mix = HoyEase.mix, y = laneTop(index), left = HoyZonePlan.side + min(max(names, longestName), column.width) + HoyZonePlan.side
         let right = max(left + 1, width - HoyZonePlan.side - numbers - 20)
-        let extent = (mark.points.map(\.value).max() ?? 0) - mark.low
         guard index > 0 else {
             let x = mix(14, left, wide), end = max(x + 1, mix(third - 17, right, wide)), base = mix(44 * unit, y + 57 * unit, wide), high = mix(31 * unit, y + 21 * unit, wide)
-            let tall = (base - high) * CGFloat(extent / mix(CGFloat(max(1, extent)), top, wide))
-            return CGRect(x: x, y: base - tall, width: end - x, height: tall)
+            return mark.lineFrame(in: CGRect(x: x, y: high, width: end - x, height: base - high), scale: Double(mix(CGFloat(mark.spread), top, wide)))
         }
-        let tall = 36 * unit * CGFloat(extent) / top
-        return CGRect(x: left, y: y + 57 * unit - tall, width: right - left, height: tall)
+        return mark.lineFrame(in: CGRect(x: left, y: y + 21 * unit, width: right - left, height: 36 * unit), scale: Double(top))
     }
 
     private func laneTop(_ index: Int) -> CGFloat { 4 * unit + plan.lane * CGFloat(index) }
@@ -375,13 +407,16 @@ struct HoyZoneStage: View, Animatable {
             }
             if !mark.isSingle { HoyShared("l:\(mark.id)", .trace(trace)).opacity(isScrubbed ? dim : isFirst ? crossing : 1).hoySpot(line) }
             if isScrubbed { HoyTraceFinger(trace: trace, at: at, on: on, reach: mix(3, 8, p)).hoySpot(line) }
-            HoyShared("n:\(mark.id)", HoyWords(text: mark.short, style: .supporting))
-                .hoySpot(x: mix(14, 16, q), y: mix(9 * unit, y + 17 * unit, k), scale: mix(Self.small, 1, k), fits: mix(third - 24, plan.width * 0.36, q))
+            HoyShared("n:\(mark.id)", HoyWords(text: mark.short, style: .supporting, lines: q == 1 ? 2 : 1))
+                .minimumScaleFactor(q == 1 ? 1 : CenitShrink.standard)
+                .hoySpot(x: mix(14, 16, q), y: mix(9 * unit, y + (column.wraps ? 9 : 17) * unit, k),
+                         scale: mix(Self.small, column.scale, k), fits: mix(third - 24, column.width, q))
             HoyShared("k:\(mark.id)", .number(said.number, mark.symbol, style: .dataNumber))
+                .minimumScaleFactor(CenitShrink.last)
                 .hoySpot(x: mix(14, right, q), y: mix(48 * unit, y + 10 * unit, q), end: q, scale: mix(Self.smallNumber, 1, k), fits: mix(third - 20, plan.width * 0.4, q))
             if arriving > 0.01 {
                 Text(verbatim: said.note).cenitFont(.meta, weight: said.isGold ? .semibold : .regular).foregroundStyle(said.isGold ? CenitColor.Topic.record : CenitColor.secondaryLabel)
-                    .opacity(arriving).hoySpot(x: HoyZonePlan.side, y: y + 39 * unit, fits: plan.width * 0.36)
+                    .opacity(arriving).hoySpot(x: HoyZonePlan.side, y: y + (column.wraps ? 45 : 39) * unit, fits: column.width)
                 HoyShared("g:\(mark.id)", .change(said.change ?? mark.change(to: mark.first), mark))
                     .opacity(arriving).hoySpot(x: right, y: y + 43 * unit, end: 1)
             }
@@ -481,6 +516,7 @@ struct HoyZoneStage: View, Animatable {
                 if weight.weeks.count > 1 { HoyShared("l:peso", .trace(trace)).opacity(isScrubbed ? dim : crossing).hoySpot(line) }
                 if isScrubbed { HoyTraceFinger(trace: trace, at: at, on: on, reach: mix(3, 8, p)).hoySpot(line) }
                 HoyShared("k:peso", .number(MassText.number(weight.weeks[index].kilograms), MassText.symbol(), style: .dataNumber))
+                    .minimumScaleFactor(CenitShrink.last)
                     .hoySpot(x: x, y: mix(47, 36, down) * unit, scale: mix(Self.smallNumber, 1, down), fits: room)
                 let note = isScrubbed ? (p > 0.5 ? weight.week(index) : HoyStrengthCard.day(weight.weeks[index].start)) : weight.changed(since: weight.since)
                 HoyShared("g:peso", HoyWords(text: note, style: .meta, weight: .regular, ink: CenitColor.secondaryLabel))
@@ -490,6 +526,9 @@ struct HoyZoneStage: View, Animatable {
                 }
             } else if facts.weightLoaded {
                 CenitEmptyNote(Text(verbatim: HoyEmpty.weight)).lineLimit(3).hoySpot(x: x, y: mix(34, 42, down) * unit, scale: mix(Self.smallNote, 1, down), fits: room)
+            } else {
+                Text("Buscando tu peso…").cenitText(.meta).lineLimit(2)
+                    .hoySpot(x: x, y: mix(34, 42, down) * unit, scale: mix(Self.smallNote, 1, down), fits: room)
             }
         }
     }
@@ -564,6 +603,8 @@ struct HoyZoneStage: View, Animatable {
         .allowsHitTesting(false).accessibilityHidden(true)
         if extended {
             hit(titleBox(0), HoyZoneTitle.marks(panorama).spoken, .marks, "marks").accessibilityAddTraits(.isHeader)
+            // Sin marcas todavía, su tarjeta también abre, como las demás.
+            if all.isEmpty { hit(box.marks, "\(String(localized: "Tus marcas")): \(HoyEmpty.marks)", .marks, "marks") }
             ForEach(Array(all.enumerated()), id: \.element.id) { index, mark in
                 hit(CGRect(x: 0, y: box.marks.minY + laneTop(index), width: plan.width, height: plan.lane), spoken(mark), .mark(mark.id), "mark:\(mark.id)", isTile: true)
                     .modifier(HoyScrubbed(id: mark.id, trace: trace(index, mark), line: line(index, mark, width: plan.width, top: top), onScrub: onScrub))
@@ -860,8 +901,9 @@ enum HoyColumn {
             : String(localized: "hechas", comment: "Series por músculo, bajo el número: ya no falta ninguna")
     }
 
-    static func bar(_ row: HoySeries.Row) -> some View {
-        HoyShared("co:\(row.id)", .figure(HoyFigure(fill: HoyInk.ahead, radius: radius, share: row.total > 0 ? row.done / row.total : 0, shareFill: HoyInk.done)))
+    static func bar(_ row: HoySeries.Row, selected: Bool = false) -> some View {
+        HoyShared("co:\(row.id)", .figure(HoyFigure(fill: HoyInk.ahead, stroke: selected ? CenitColor.label : nil, line: selected ? CenitStroke.now : 0,
+                                                       radius: radius, share: row.total > 0 ? row.done / row.total : 0, shareFill: HoyInk.done)))
     }
 
     /// - Parameter crowded: con seis columnas, un punto más chico: todos los nombres igual, y ninguno encogido.
@@ -892,7 +934,7 @@ struct HoyZoneTitle: View {
         guard panorama.recordCount > 0 else {
             return HoyZoneTitle(id: "marks", title: String(localized: "Tus marcas"), count: "", rest: String(localized: "Tu serie más pesada, cada vez", comment: "Tus marcas sin récords todavía: qué enseña la gráfica"))
         }
-        let rest = panorama.hasRecordToday ? String(localized: "y uno es de hoy", comment: "Tus marcas: 7 récords y uno es de hoy") : panorama.sinceTitle
+        let rest = panorama.hasRecordToday ? String(localized: "· el último, hoy") : panorama.sinceTitle
         return HoyZoneTitle(id: "marks", title: String(localized: "Tus marcas"), count: panorama.recordsLine, rest: rest)
     }
 
@@ -985,8 +1027,8 @@ struct HoyZoneList: View {
             }
             if let weight = facts.weight {
                 row(String(localized: "Tu peso"), MassText.string(weight.latest), weight.changed(since: weight.since), .weight, "weight")
-            } else if facts.weightLoaded {
-                row(String(localized: "Tu peso"), nil, HoyEmpty.weight, .weight, "weight")
+            } else {
+                row(String(localized: "Tu peso"), nil, facts.weightLoaded ? HoyEmpty.weight : String(localized: "Buscando tu peso…"), .weight, "weight")
             }
             if extended {
                 title(HoyZoneTitle.series(facts.series), .series, "series")

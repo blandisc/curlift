@@ -27,22 +27,28 @@ struct WhySheet: View {
     var body: some View {
         let exercise = model.session.exercise(slot)
         let info = exercise.flatMap { model.info(for: $0) }
-        CenitSheetScreen(Text(verbatim: SessionText.change(in: SessionText.hint(info))), subtitle: Text(exercise?.name ?? ""),
+        CenitSheetScreen(Text(verbatim: SessionText.keepingUnits(SessionText.change(in: SessionText.hint(info)))), subtitle: Text(exercise?.name ?? ""),
                          background: CenitColor.background) {
             if let climb { ClimbChart(climb: climb, picked: $picked) }
             if let input = model.progressionInsight(for: slot) {
-                Text(model.insights.progressionTemplate(input).text)
-                    .cenitFont(.bodyText)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .opacity(pickedDetail == nil ? 1 : 0)
-                    // Encima y no en su lugar: la hoja no cambia de alto al deslizar.
-                    .overlay(alignment: .topLeading) {
-                        if let pickedDetail {
-                            Text(verbatim: pickedDetail)
-                                .cenitFont(.bodyText, numeric: true)
-                                .lineLimit(2).minimumScaleFactor(CenitShrink.tight)
+                // Reserva el alto del día más largo para que al deslizar no se tape el estudio.
+                ZStack(alignment: .topLeading) {
+                    Text(SessionText.keepingUnits(model.insights.progressionTemplate(input).text))
+                        .cenitFont(.bodyText)
+                        .opacity(pickedDetail == nil ? 1 : 0)
+                        .accessibilityHidden(pickedDetail != nil)
+                    if let climb {
+                        ForEach(climb.steps.indices, id: \.self) { index in
+                            if let detail = climb.steps[index].detail {
+                                Text(verbatim: SessionText.keepingUnits(detail))
+                                    .cenitFont(.bodyText, numeric: true)
+                                    .opacity(picked == index ? 1 : 0)
+                                    .accessibilityHidden(picked != index)
+                            }
                         }
                     }
+                }
+                .fixedSize(horizontal: false, vertical: true)
                 if let evidence = ProgressionEvidence(input.proposal, isBodyweight: input.isBodyweight) { support(evidence) }
             }
         } footer: {
@@ -239,7 +245,7 @@ private struct ClimbChart: View {
     }
 
     private func weight(_ text: String, isToday: Bool) -> some View {
-        Text(verbatim: text).cenitFont(.bodyText, weight: .semibold, numeric: true)
+        Text(verbatim: SessionText.keepingUnits(text)).cenitFont(.bodyText, weight: .semibold, numeric: true)
             .foregroundStyle(isToday && climb.trend == .up ? CenitColor.Progress.strong.color : CenitColor.label)
     }
 
@@ -270,7 +276,7 @@ private struct ClimbChart: View {
                     Circle().fill(isToday ? accent : isOn ? CenitColor.label : CenitColor.secondaryLabel)
                         .frame(width: size, height: size)
                         .position(point)
-                    Text(verbatim: climb.steps[index].text)
+                    Text(verbatim: SessionText.keepingUnits(climb.steps[index].text))
                         .cenitFont(isToday ? .bodyText : .meta, weight: .semibold, numeric: true)
                         .foregroundStyle(isOn ? CenitColor.label : CenitColor.secondaryLabel)
                         .lineLimit(1).minimumScaleFactor(CenitShrink.number)

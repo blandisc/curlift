@@ -10,6 +10,8 @@ import CenitDesign
 /// `ConsistencyCalendar`); aquí se juntan los datos y se arma el texto.
 @MainActor
 struct TrainingWeekData {
+    let seriesMemo = RenderMemo<Set<String>, HoySeries>()
+
     let now: Date
     let routines: [Routine]
     /// Entrenamientos terminados antes de ahora, del más viejo al más nuevo.

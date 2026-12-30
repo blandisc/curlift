@@ -358,7 +358,7 @@ struct HoyBodySheet: View {
                 Image(systemName: "scalemass").cenitIcon(.inRow).foregroundStyle(CenitColor.Topic.body.color)
                 Group {
                     if let today {
-                        Text("Hoy: \(MassText.string(today.kilograms)) · Corregir", comment: "Cuerpo: Hoy: 78.4 kg · Corregir")
+                        TrainingSummaryText(String(localized: "Hoy: \(MassText.string(today.kilograms)) · Corregir", comment: "Cuerpo: Hoy: 78.4 kg · Corregir"))
                     } else {
                         Text("Anotar tu peso de hoy")
                     }
@@ -376,12 +376,12 @@ struct HoyBodySheet: View {
 
     @ViewBuilder
     private func weighSheet(_ target: Weighing) -> some View {
-        let latest = readings(.bodyMass).last?.kilograms ?? UserProfile.current(in: context).bodyMassKilograms
+        let latest = readings(.bodyMass).last?.kilograms
         switch target {
         case .today:
             let today = ownWeights.last { WeekPlan.calendar.isDate($0.date, inSameDayAs: now) }
             BodyWeightEditor(title: Text("Tu peso de hoy"), subtitle: Text(Self.day(now, now: now)),
-                             kilograms: today?.kilograms ?? latest, save: { BodyWeightLog.record($0, now: now, in: context) },
+                             kilograms: BodyWeightEditor.initial(today: today, latest: latest, in: context), save: { BodyWeightLog.record($0, now: now, in: context) != nil },
                              delete: today.map { entry in { BodyWeightLog.delete(entry, in: context) } })
         case .entry(let id):
             if let entry = ownWeights.first(where: { $0.persistentModelID == id }) {
@@ -402,8 +402,8 @@ struct HoyBodySheet: View {
                 Image(systemName: "flag.checkered").cenitIcon(.inRow).foregroundStyle(CenitColor.Topic.body.color)
                 Group {
                     if let goal {
-                        Text("Meta \(MassText.string(goal)) · faltan \(MassText.string(abs(latest - goal)))",
-                             comment: "Cuerpo: Meta 76 kg · faltan 2.4 kg")
+                        TrainingSummaryText(String(localized: "Meta \(MassText.string(goal)) · faltan \(MassText.string(abs(latest - goal)))",
+                             comment: "Cuerpo: Meta 76 kg · faltan 2.4 kg"))
                     } else {
                         Text("Pon tu peso meta")
                     }

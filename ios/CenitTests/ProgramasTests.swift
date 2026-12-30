@@ -171,7 +171,12 @@ struct ProgramasDataTests {
         let file = try #require(bundle.url(forResource: "Localizable", withExtension: "strings"))
         let texts = try #require(NSDictionary(contentsOf: file) as? [String: String])
         #expect(texts.count > 1000)
+        #expect(texts["Porcentajes por semana"] == "Percentages by week")
+        #expect(texts["5/3/1 de Wendler"] == "Wendler's 5/3/1")
         for (key, text) in texts {
+            if key != "5/3/1 de Wendler" {
+                #expect(!key.contains("5/3/1") && !text.contains("5/3/1"), "\(key): \(text)")
+            }
             for word in ["planes probados", "programas probados", "proven plan", "proven program", "especialistas", "by experts", "by specialists"] {
                 #expect(!key.localizedStandardContains(word) && !text.localizedStandardContains(word), "\(key): \(text)")
             }
@@ -291,6 +296,72 @@ struct ProgramasTrainingTests {
         try #require(plan.exercises.first { $0.exerciseID == exerciseKey }).sets
     }
 
+    private func screen(_ context: ModelContext, now: Date) throws -> ProgramData {
+        let enrolled = try #require(ProgramStore.active(in: context))
+        return ProgramData(program: try #require(enrolled.program), mode: .active(enrolled), now: now,
+                           routines: try context.fetch(FetchDescriptor<Routine>()), workouts: try context.fetch(FetchDescriptor<Workout>()),
+                           exercises: try context.fetch(FetchDescriptor<Exercise>()))
+    }
+
+    @Test("Cómo sube usa la banca del jueves, con el historial del lunes", arguments: [MassUnit.kilograms, .pounds])
+    func thursdayBench(_ unit: MassUnit) throws {
+        try WeightDisplay.$scope.withValue(WeightDisplay.Box(unit)) {
+            try ActiveGym.$scope.withValue(ActiveGym.Box(.standard(for: .kilograms))) {
+                let context = try makeFreshContext()
+                let enrolled = try ProgramStore.start(offered("fuerza-4"), context: context, now: Self.monday)
+                for (index, lift) in ["bench-press", "squat"].enumerated() {
+                    let key = enrolled.sortedDays[index].routineKey
+                    let workout = try train(key, lift, weight: 100, reps: 4, sets: 4, rpe: 8, at: day(index), context)
+                    ProgramStore.tag(workout, routine: try routine(key, context), context: context, now: day(index))
+                    try context.save()
+                }
+                let reopened = ModelContext(context.container)
+                let data = try screen(reopened, now: day(3))
+                let key = try #require(data.nextRoutine?.key)
+                #expect(key == "fuerza-4-press-militar-pesado")
+                let bench = try sets("bench-press", in: plan(key, reopened, now: day(3))).filter(\.kind.isWorking)
+                #expect(bench.map(\.reps) == [7, 7, 7])
+                #expect(bench.map(\.weight) == [87.5, 87.5, 87.5])
+                let row = try #require(data.ruleRows.first { $0.id == "bench-press" })
+                #expect(row.next == bench.first?.weight && row.history.isEmpty)
+                #expect(row.unit == String(localized: "\(MassText.symbol()) hoy"))
+                #expect(row.accessibility.contains(MassText.number(87.5)))
+            }
+        }
+    }
+
+    @Test("Borrar y recrear la rutina mantiene el turno y permite cerrar la semana")
+    func restoreMissingDay() throws {
+        let context = try makeFreshContext()
+        let start = try ProgramStore.start(offered("fuerza-3"), context: context, now: Self.monday)
+        let id = start.sortedDays[0].dayID
+        RoutineDeletion.delete(try routine(start.sortedDays[0].routineKey, context), context: context)
+        let repair = ModelContext(context.container)
+        let missing = try screen(repair, now: Self.monday)
+        let row = try #require(missing.weekRows.first { $0.id == id })
+        #expect(row.state == .missing && row.detail == String(localized: "Sin rutina"))
+        #expect(missing.nextRoutine == nil)
+        let enrolled = try #require(missing.enrolled)
+        try #require(ProgramStore.restoreRoutine(dayID: id, enrolled, context: repair, now: Self.monday))
+        let reopened = ModelContext(context.container)
+        let data = try screen(reopened, now: Self.monday)
+        let restored = try #require(data.nextRoutine)
+        #expect(restored.weekdays == [1] && !restored.sortedItems.isEmpty)
+        #expect(data.routines.count == 3)
+        for (index, lift) in ["squat", "deadlift", "bench-press"].enumerated() {
+            let now = day(index * 2)
+            let next = try #require(try screen(reopened, now: now).nextRoutine)
+            let workout = try train(next.key, lift, weight: 80, reps: 4, at: now, reopened)
+            ProgramStore.tag(workout, routine: next, context: reopened, now: now)
+            #expect(workout.programTag == ProgramSessionTag(runID: start.runID, week: 1, dayID: start.sortedDays[index].dayID))
+            try reopened.save()
+        }
+        let reading = ModelContext(context.container)
+        let result = try screen(reading, now: day(7))
+        #expect(result.status.currentWeek == 2 && result.status.completedSessions == 3)
+        #expect(result.nextRoutine?.key == restored.key)
+    }
+
     // MARK: Empezar de cero: A y B se alternan
 
     @Test("Con tres días: A, B, A y la semana que sigue B, A, B, con dos rutinas y no tres")
@@ -316,6 +387,31 @@ struct ProgramasTrainingTests {
             #expect(workout.programTag?.week == (offset < 7 ? 1 : 2), "día \(offset)")
             try context.save()
         }
+    }
+
+    @Test("Recuperar B en la segunda semana de A/B/A no reemplaza A")
+    func restoreRotation() throws {
+        let context = try makeFreshContext()
+        let enrolled = try ProgramStore.start(offered("empezar"), context: context, now: Self.monday)
+        let keys = enrolled.sortedDays.map(\.routineKey)
+        for (index, key) in keys.enumerated() {
+            let now = day(index * 2)
+            let lift = index == 1 ? "leg-press" : "goblet-squat"
+            let workout = try train(key, lift, weight: 20, reps: 10, at: now, context)
+            ProgramStore.tag(workout, routine: try routine(key, context), context: context, now: now)
+            try context.save()
+        }
+        RoutineDeletion.delete(try routine(keys[1], context), context: context)
+        let editing = ModelContext(context.container)
+        let missing = try screen(editing, now: day(7))
+        #expect(missing.weekRows.map(\.state) == [.missing, .pending, .missing])
+        let active = try #require(missing.enrolled)
+        try #require(ProgramStore.restoreRoutine(dayID: "1", active, context: editing, now: day(7)))
+        let reopened = ModelContext(context.container)
+        let restored = try screen(reopened, now: day(7))
+        #expect(restored.routines.count == 2 && restored.status.completedSessions == 3)
+        #expect(restored.program.days.map(\.routineKey) == [keys[1], keys[0], keys[1]])
+        #expect(restored.program.inWeek(3).days.map(\.routineKey) == keys)
     }
 
     @Test("Con dos días: A y B, iguales todas las semanas")

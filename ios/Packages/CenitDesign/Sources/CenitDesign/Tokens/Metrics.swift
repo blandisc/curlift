@@ -160,9 +160,9 @@ public enum CenitButtonHeight {
     /// Lo que crece el toque de un control de `height` a cada lado para llegar a 44 (`cenitTouchTarget`). Todo control más
     /// chico que 44 (redondo de 40 o 32, segmentado de 36, stepper de 32) se toca en 44 sin cambiar cómo se ve.
     public static func touchInset(_ height: CGFloat) -> CGFloat { max(0, (minTapTarget - height) / 2) }
-    /// 46: el toque de un selector. iOS dibuja las hojas flotantes al 96 % y con 44 quedaban 42 en pantalla (iPhone Air).
-    /// Solo el selector: va detrás de sus vecinos y no les quita toque.
-    static func selectorInset(_ height: CGFloat) -> CGFloat { max(0, (46 - height) / 2) }
+    /// Cierres y selectores de hojas flotantes. 46 × 386/402 todavía supera los 44 visibles.
+    public static let sheetTapTarget: CGFloat = 46
+    static func selectorInset(_ height: CGFloat) -> CGFloat { max(0, (sheetTapTarget - height) / 2) }
     /// 56: el alto mínimo de toda fila de lista (`CenitListRow`, `cenitListRow`): el toque de 44 y aire (era 60 en unas
     /// listas y unos 44 en otras).
     public static let row: CGFloat = 56

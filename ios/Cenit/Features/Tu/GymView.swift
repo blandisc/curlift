@@ -11,7 +11,6 @@ struct GymView: View {
     var onBack: () -> Void
 
     @Environment(\.modelContext) private var context
-    @Environment(\.horizontalSizeClass) private var sizeClass
     @Query(sort: \Gym.createdAt) private var gyms: [Gym]
 
     @State private var naming: GymNaming?
@@ -22,34 +21,35 @@ struct GymView: View {
     private var active: Gym? { gyms.first(where: \.isActive) ?? gyms.first }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: CenitSpacing.block) {
-                ScreenHeader(title: Text("Gimnasios y discos"), subtitle: Text("Curlift redondea cada peso a lo que hay aquí."),
-                             onBack: onBack)
-                picker
-                if let active {
-                    let example = active.setup.equipment(for: .machine).rounded(23)
-                    let input = MassText.native(active.unit.value(23), unit: active.unit)
-                    let output = MassText.native(active.unit.value(example), unit: active.unit)
-                    Text("En \(active.name), la máquina ajusta \(input) a \(output).")
+        CenitDetailScreen(Text("Gimnasios y discos"), subtitle: Text("Curlift redondea cada peso a lo que hay aquí."),
+                          backLabel: Text("Atrás"), onBack: onBack) {
+            picker
+            if let active {
+                let example = active.setup.equipment(for: .machine).rounded(23)
+                let input = MassText.native(active.unit.value(23), unit: active.unit)
+                let output = MassText.native(active.unit.value(example), unit: active.unit)
+                HStack(spacing: CenitSpacing.item) {
+                    TrainingSummaryText(String(localized: "En \(active.name), la máquina ajusta \(input) a \(output)."))
                         .cenitText(.meta).fixedSize(horizontal: false, vertical: true)
-                    plates(active)
-                    others(active)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Menu { gymMenu } label: {
+                        Image(systemName: "ellipsis")
+                            .cenitFont(.bodyText, weight: .semibold)
+                            .foregroundStyle(CenitColor.secondaryLabel)
+                            .frame(width: CenitButtonHeight.compact, height: CenitButtonHeight.compact)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Opciones de \(active.name)"))
+                    .accessibilityIdentifier("gym.options")
                 }
+                plates(active)
+                others(active)
             }
-            .padding(.horizontal, CenitSpacing.screenMargin)
-            .padding(.horizontal, CenitSpacing.inline)
-            .padding(.bottom, CenitSpacing.screenBottom)
-            .frame(maxWidth: sizeClass == .regular ? TuView.regularWidth : .infinity, alignment: .leading)
-            .frame(maxWidth: .infinity)
         }
-        .scrollIndicators(.hidden)
+        .ownHeader()
         // `-cenitScroll fondo` (capturas): abre al final.
         .defaultScrollAnchor(DemoClock.scrollTarget == "fondo" ? .bottom : .top)
-        .cenitBalancedEdges()
-        .cenitPushedPage()
-        .foregroundStyle(CenitColor.label)
-        .ownHeader()
         .task {
             // Sin gimnasios todavía: el primero con lo estándar ("Mi gimnasio"), para tener qué editar.
             if gyms.isEmpty { GymStore.create(name: String(localized: "Mi gimnasio"), context: context) }
@@ -59,6 +59,7 @@ struct GymView: View {
             TextField(String(localized: "Nombre"), text: $name)
             Button("Ahora no", role: .cancel) {}
             Button("Guardar el nombre") { saveName() }
+                .disabled(trimmedName.isEmpty)
         }
         .cenitConfirm(isPresented: $confirmsDelete, title: Text("¿Borrar \(active?.name ?? "")?"),
                       message: Text("Tu historial se queda. Curlift redondeará con el otro gimnasio."),
@@ -75,7 +76,7 @@ struct GymView: View {
     private enum Choice: Hashable { case gym(String), new }
 
     private var picker: some View {
-        SegmentedCapsule(selection: Binding<Choice> {
+        ReadableOptions(selection: Binding<Choice> {
             active.map { .gym($0.id) } ?? .new
         } set: { choice in
             switch choice {
@@ -85,7 +86,6 @@ struct GymView: View {
                 naming = .new
             }
         }, options: gyms.map { .init(Choice.gym($0.id), title: Text($0.name)) } + [.init(.new, title: Text("+ Nuevo"))])
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityLabel(Text("Gimnasio activo"))
         .contextMenu { gymMenu }
         .accessibilityActions { gymMenu }
@@ -104,8 +104,10 @@ struct GymView: View {
         }
     }
 
+    private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+
     private func saveName() {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = trimmedName
         guard !trimmed.isEmpty else { return }
         switch naming {
         case .new: GymStore.create(name: trimmed, context: context)
@@ -129,6 +131,18 @@ struct GymView: View {
                 toggle(weight, in: gym)
             }
             .contextMenu { pairsMenu(gym) }
+            if gym.plates.contains(where: \.isAvailable) {
+                Menu { pairsMenu(gym) } label: {
+                    HStack(spacing: CenitSpacing.item) {
+                        Text("Pares por disco").cenitFont(.bodyText)
+                        Image(systemName: "chevron.down").cenitFont(.meta)
+                    }
+                    .frame(minWidth: CenitButtonHeight.compact, minHeight: CenitButtonHeight.compact)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("gym.pairs")
+            }
         } trailing: {
             Text("Lleno: los hay").cenitText(.meta)
         }
@@ -146,7 +160,7 @@ struct GymView: View {
     @ViewBuilder
     private func pairsMenu(_ gym: Gym) -> some View {
         ForEach(gym.plates.filter(\.isAvailable)) { plate in
-            Menu(MassText.native(plate.weight, unit: gym.unit)) {
+            Menu(GymText.pairOption(plate, unit: gym.unit)) {
                 Button { setPairs(nil, plate.weight, gym) } label: {
                     if plate.pairs == nil { Label("Alcanzan", systemImage: "checkmark") } else { Text("Alcanzan") }
                 }
@@ -171,10 +185,10 @@ struct GymView: View {
 
     private func others(_ gym: Gym) -> some View {
         RowGroup(Text("Lo demás"), icon: "dumbbell") {
-            DisclosureRow(Text("Mancuernas"), value: Text(GymText.dumbbells(gym))) { sheet = .dumbbells }
-            DisclosureRow(Text("Barras"), value: Text(GymText.bars(gym))) { sheet = .bars }
-            DisclosureRow(Text("Máquinas"), value: Text(GymText.machines(gym))) { sheet = .machines }
-            DisclosureRow(Text("Peso corporal"), value: Text(GymText.bodyweight(gym))) { sheet = .bodyweight }
+            DisclosureRow(Text("Mancuernas"), value: Text(verbatim: HoyReachableRecord.keepingUnits(GymText.dumbbells(gym)))) { sheet = .dumbbells }
+            DisclosureRow(Text("Barras"), value: Text(verbatim: HoyReachableRecord.keepingUnits(GymText.bars(gym)))) { sheet = .bars }
+            DisclosureRow(Text("Máquinas"), value: Text(verbatim: HoyReachableRecord.keepingUnits(GymText.machines(gym)))) { sheet = .machines }
+            DisclosureRow(Text("Peso corporal"), value: Text(verbatim: HoyReachableRecord.keepingUnits(GymText.bodyweight(gym)))) { sheet = .bodyweight }
             DisclosureRow(Text("Discos en"), value: Text(GymText.unitName(gym.unit))) { sheet = .unit }
         }
     }
@@ -225,6 +239,11 @@ enum GymText {
 
     static func pairs(_ count: Int) -> String { String(localized: "\(count) pares", comment: "Pares de un disco") }
 
+    static func pairOption(_ plate: GymPlate, unit: MassUnit) -> String {
+        let count = plate.pairs.map(pairs) ?? String(localized: "Alcanzan")
+        return "\(MassText.native(plate.weight, unit: unit)) · \(count)"
+    }
+
     static func plateAccessibility(_ plate: GymPlate, unit: MassUnit) -> String {
         let weight = MassText.native(plate.weight, unit: unit)
         guard plate.isAvailable else { return String(localized: "Disco de \(weight), no lo hay") }
@@ -237,13 +256,14 @@ enum GymText {
 struct GymDetailSheet: View {
     let sheet: GymSheet
     @Bindable var gym: Gym
+    @State private var pendingUnit: MassUnit?
     private var unit: MassUnit { gym.unit }
     private var pounds: Bool { gym.unit == .pounds }
 
     @Environment(\.modelContext) private var context
 
     var body: some View {
-        CenitSheetScreen {
+        SettingsDetailSheet(title) {
             switch sheet {
             case .dumbbells: dumbbells
             case .bars: bars
@@ -252,9 +272,28 @@ struct GymDetailSheet: View {
             case .unit: unitChoice
             }
         }
+        .alert("¿Cambiar de unidad?", isPresented: Binding {
+            pendingUnit != nil
+        } set: { if !$0 { pendingUnit = nil } }, presenting: pendingUnit) { choice in
+            Button("Cambiar", role: .destructive) { Self.changeUnit(of: gym, to: choice) }
+            Button("Ahora no", role: .cancel) {}
+        } message: { _ in
+            let items = Self.customEquipment(in: gym).joined(separator: " · ")
+            Text("Perderás tus ajustes de este equipo.\n\(items)")
+        }
         .onChange(of: gym.setup) {
             context.saveOrReport()
             GymStore.publish(context: context)
+        }
+    }
+
+    private var title: Text {
+        switch sheet {
+        case .dumbbells: Text("Mancuernas")
+        case .bars: Text("Barras")
+        case .machines: Text("Poleas y máquinas")
+        case .unit: Text("Discos en")
+        case .bodyweight: Text("Peso corporal")
         }
     }
 
@@ -262,13 +301,13 @@ struct GymDetailSheet: View {
                                                format: @escaping (V) -> String) -> some View where V.Stride: Sendable {
         CenitAdaptiveRow {
             title.cenitFont(.bodyText).frame(maxWidth: .infinity, alignment: .leading)
-            CenitStepper(title, value: value, in: range, step: step, format: format).fixedSize()
+            CenitStepper(title, value: value, in: range, step: step, format: format)
         }
     }
 
     private var dumbbells: some View {
         Group {
-            SheetHeader(Text("Mancuernas"), subtitle: Text(GymText.dumbbells(gym)))
+            Text(verbatim: HoyReachableRecord.keepingUnits(GymText.dumbbells(gym))).cenitText(.supporting)
             // En libras las mancuernas van de 2.5 en 2.5 hasta 200; en kilos, de 0.5 en 0.5 hasta 100.
             let fine = pounds ? 2.5 : 0.5
             row(Text("Desde"), value: $gym.dumbbellMinimum, in: fine...gym.dumbbellMaximum, step: fine) { MassText.native($0, unit: unit) }
@@ -279,21 +318,21 @@ struct GymDetailSheet: View {
 
     private var bars: some View {
         Group {
-            SheetHeader(Text("Barras"), subtitle: Text("La primera es la de los ejercicios con barra."))
-            ForEach(Array(gym.bars.enumerated()), id: \.element.id) { index, bar in
+            Text("La primera es la de los ejercicios con barra.").cenitText(.supporting)
+            ForEach(gym.bars) { bar in
                 CenitAdaptiveRow {
                     Text(bar.localizedName).cenitFont(.bodyText).frame(maxWidth: .infinity, alignment: .leading)
-                    HStack(spacing: CenitSpacing.group) {
-                        CenitStepper(Text(bar.localizedName), value: Binding(get: { gym.bars[index].weight }, set: { value in
-                            var bars = gym.bars
-                            bars[index].weight = value
-                            gym.bars = bars
+                    CenitAdaptiveRow {
+                        CenitStepper(Text(bar.localizedName), value: Binding(get: {
+                            gym.bars.first { $0.id == bar.id }?.weight ?? bar.weight
+                        }, set: { value in
+                            Self.setWeight(value, for: bar, in: gym)
                         }), in: pounds ? 5...70 : 2.5...30, step: pounds ? 5 : 2.5) { MassText.native($0, unit: unit) }
-                            .fixedSize()
                         if gym.bars.count > 1 {
                             Button {
                                 var bars = gym.bars
-                                bars.remove(at: index)
+                                guard bars.count > 1 else { return }
+                                bars.removeAll { $0.id == bar.id }
                                 gym.bars = bars
                             } label: {
                                 Image(systemName: "minus.circle.fill").foregroundStyle(CenitColor.destructive)
@@ -321,9 +360,22 @@ struct GymDetailSheet: View {
         }
     }
 
+    static func setWeight(_ weight: Double, for bar: GymBar, in gym: Gym) {
+        var bars = gym.bars
+        if let index = bars.firstIndex(where: { $0.id == bar.id }) {
+            bars[index].weight = weight
+        } else {
+            // Sin datos legibles, el modelo genera una olímpica con identidad nueva en cada lectura.
+            guard bar.kind == .olympic, bars.count == 1, bars.first?.id != gym.bars.first?.id else { return }
+            bars = [bar]
+            bars[0].weight = weight
+        }
+        gym.bars = bars
+    }
+
     private var machines: some View {
         Group {
-            SheetHeader(Text("Poleas y máquinas"), subtitle: Text("De cuánto en cuánto suben las placas."))
+            Text("De cuánto en cuánto suben las placas.").cenitText(.supporting)
             SeparatedRows {
                 ForEach(pounds ? [2.5, 5, 10, 15] : [1.0, 2.5, 5, 10], id: \.self) { step in
                     RadioRow(Text(MassText.native(step, unit: unit)), isOn: gym.machineStep == step) { gym.machineStep = step }
@@ -336,21 +388,52 @@ struct GymDetailSheet: View {
     /// son los de kilos convertidos: 45 lb no es un disco de 20.4 kg).
     private var unitChoice: some View {
         Group {
-            SheetHeader(Text("Discos en"), subtitle: Text("Cambiarla pone los discos, las barras y las mancuernas de siempre en esa unidad."))
+            Text("Al cambiar, se usa el equipo estándar de la nueva unidad.").cenitText(.supporting)
             SeparatedRows {
                 ForEach(MassUnit.allCases, id: \.self) { choice in
                     RadioRow(Text(GymText.unitName(choice)), isOn: gym.unit == choice) {
-                        guard gym.unit != choice else { return }
-                        gym.apply(.standard(for: choice))
+                        guard choice != unit else { return }
+                        if Self.customEquipment(in: gym).isEmpty {
+                            Self.changeUnit(of: gym, to: choice)
+                        } else {
+                            pendingUnit = choice
+                        }
                     }
                 }
             }
         }
     }
 
+    /// El resumen de redondeo omite barras secundarias y discos desactivados. La identidad de la barra no es un ajuste.
+    static func customEquipment(in gym: Gym) -> [String] {
+        let standard = GymSetup.standard(for: gym.unit)
+        var items: [String] = []
+        let bars = gym.bars
+        if bars.count != 1 || bars.first?.kind != .olympic || bars.first?.weight != standard.bar {
+            items.append(String(localized: "Barras"))
+        }
+        if gym.plates.sorted(by: { $0.weight > $1.weight }) != GymPlate.defaults(gym.unit) {
+            items.append(String(localized: "Discos"))
+        }
+        if gym.dumbbellMinimum != standard.dumbbells.first || gym.dumbbellMaximum != standard.dumbbells.last
+            || gym.dumbbellStep != standard.dumbbells[1] - standard.dumbbells[0] {
+            items.append(String(localized: "Mancuernas"))
+        }
+        if gym.machineStep != standard.machineStep {
+            items.append(String(localized: "Incrementos de máquina"))
+        }
+        return items
+    }
+
+    static func changeUnit(of gym: Gym, to unit: MassUnit) {
+        guard gym.unit != unit else { return }
+        var setup = GymSetup.standard(for: unit)
+        setup.hasWeightBelt = gym.hasWeightBelt
+        gym.apply(setup)
+    }
+
     private var bodyweight: some View {
         Group {
-            SheetHeader(Text("Peso corporal"))
             MonoToggle(Text("Lastre"), subtitle: Text("Cinturón o chaleco para dominadas y fondos. Sin lastre, Curlift no les sube peso."),
                        isOn: $gym.hasWeightBelt)
         }

@@ -30,14 +30,20 @@ final class InicioRecorridoUITests: XCTestCase {
     private func tap(_ text: String, exact: Bool = false, scroll: Bool = false) -> Bool {
         let format = exact ? "label == %@ OR identifier == %@" : "label BEGINSWITH %@ OR identifier == %@"
         let found = app.descendants(matching: .any).matching(NSPredicate(format: format, text, text))
-        for _ in 0..<(scroll ? 9 : 1) {
+        for _ in 0..<(scroll ? 9 : 4) {
             // El lugar va antes que `isHittable`, que truena con lo que está fuera de la pantalla (una rutina del final del carrusel).
             let screen = app.windows.firstMatch.frame
             let near = found.allElementsBoundByIndex.filter { $0.exists && screen.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }
             let hit = near.first { $0.elementType != .staticText && $0.isHittable } ?? near.first { $0.isHittable }
             if let hit { hit.tap(); return true }
-            guard scroll else { break }
-            app.swipeUp(velocity: .slow)
+            // En la tarjeta de un día hecho el sistema dice que no se puede tocar, aunque sí responde: se toca en su lugar y
+            // quien llama comprueba a dónde llegó.
+            if !scroll, let button = near.first(where: { $0.elementType == .button && screen.contains($0.frame) }) {
+                button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+                return true
+            }
+            // Sin bajar, espera: recién abierta, la pantalla aún puede no recibir el toque.
+            if scroll { app.swipeUp(velocity: .slow) } else { Thread.sleep(forTimeInterval: 1) }
         }
         XCTFail("FALTA \(text)")
         return false
@@ -92,7 +98,7 @@ final class InicioRecorridoUITests: XCTestCase {
         if tap("Bajar la sesión") { save("sesion-abajo"); listTouchables("sesion") }
         if tap("Descartar", exact: true) { save("descartar") }
         open()
-        if tap("Cambiar", exact: true), tap("Solo en el iPhone") { save("empezar-solo") }
+        if tap("Cambiar", exact: true), tap("Solo en el iPhone", scroll: true) { save("empezar-solo") }
     }
 
     @MainActor
@@ -130,10 +136,11 @@ final class InicioRecorridoUITests: XCTestCase {
     func testComoVas() {
         let tiles: [(String, String, String)] = [
             ("inicio.zona.marks", "marcas", "como-vas"), ("inicio.zona.week", "semana", "como-vas"), ("inicio.zona.weight", "peso", "como-vas"),
-            ("inicio.zona.series", "series", "como-vas"), ("inicio.zona.history", "historial", "como-vas"), ("inicio.rutinas", "rutinas", "como-vas"),
+            ("inicio.zona.series", "series", "como-vas"), ("inicio.zona.history", "historial", "como-vas"), ("inicio.rutinas", "rutinas", ""),
         ]
         for (text, name, place) in tiles {
-            open(["-cenitScroll", place])
+            // Rutinas está arriba: se abre sin bajar.
+            open(place.isEmpty ? [] : ["-cenitScroll", place])
             if tap(text, scroll: true) { save("vas-\(name)") }
         }
     }
@@ -142,6 +149,9 @@ final class InicioRecorridoUITests: XCTestCase {
     func testHecho() {
         open(["-cenitHoy", "hecho"])
         save("hecho")
-        if tap("Ver resumen") { save("hecho-resumen") }
+        if tap("Ver resumen") {
+            XCTAssertTrue(app.staticTexts["Lo que hiciste"].firstMatch.waitForExistence(timeout: 6), "«Ver resumen» no abrió la sesión")
+            save("hecho-resumen")
+        }
     }
 }

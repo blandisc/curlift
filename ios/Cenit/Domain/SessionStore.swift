@@ -29,6 +29,38 @@ final class SessionStore {
         // La de un ejercicio sin series vive en la foto de la sesión; la de sus series manda si hay.
         for (slot, note) in workout.session?.exerciseNotes ?? [:] where !note.isEmpty { todayNotes[slot] = note }
         for set in workout.sets ?? [] { if let note = set.note, !note.isEmpty { todayNotes[set.slot] = note } }
+        if workout.endedAt == nil, let url = stopwatchURL, let data = try? Data(contentsOf: url),
+           let draft = try? JSONDecoder().decode(StoppedStopwatch.self, from: data), draft.workout == workout.persistentModelID {
+            stopped = draft
+        }
+    }
+
+    /// Borrador local de la placa. El objetivo de la rutina y la foto de la sesión conservan su formato.
+    private struct StoppedStopwatch: Codable {
+        let workout: PersistentIdentifier
+        let ref: SetRef
+        let exerciseID: String
+        let seconds: Int
+    }
+
+    private var stopped: StoppedStopwatch?
+    private var stopwatchURL: URL? {
+        guard let config = context.container.configurations.first, let id = workout.persistentModelID.storeIdentifier else { return nil }
+        let directory = config.isStoredInMemoryOnly ? URL.temporaryDirectory : config.url.deletingLastPathComponent()
+        return directory.appending(path: "stopwatch-\(id)-\(workout.startedAt.timeIntervalSinceReferenceDate.bitPattern).json")
+    }
+
+    func stoppedSeconds(for ref: SetRef, in session: WorkoutSession) -> Int? {
+        guard let stopped, stopped.ref == ref, stopped.exerciseID == session.exercise(ref.slot)?.exerciseID,
+              session.endedAt == nil, session.stopwatch?.ref != ref, session.spec(ref)?.kind.isTimed == true,
+              session.status(of: ref) == .current || session.status(of: ref) == .pending else { return nil }
+        return stopped.seconds
+    }
+
+    private func clearStopwatch() {
+        guard stopped != nil else { return }
+        stopped = nil
+        if let url = stopwatchURL { try? FileManager.default.removeItem(at: url) }
     }
 
     func exercise(_ key: String) -> Exercise? {
@@ -39,10 +71,17 @@ final class SessionStore {
     }
 
     /// Guarda la foto de la sesión.
-    func save(_ session: WorkoutSession) {
+    func save(_ session: WorkoutSession, stoppedSeconds: Int? = nil) {
         // Si la foto no se puede codificar, se queda la última buena (antes quedaba nil y la sesión no se podía retomar).
         do {
             workout.sessionData = try JSONEncoder().encode(session)
+            if let stoppedSeconds, let ref = session.current, let exercise = session.exercise(ref.slot), let url = stopwatchURL {
+                let draft = StoppedStopwatch(workout: workout.persistentModelID, ref: ref, exerciseID: exercise.exerciseID, seconds: stoppedSeconds)
+                try JSONEncoder().encode(draft).write(to: url, options: .atomic)
+                stopped = draft
+            } else if let stopped, self.stoppedSeconds(for: stopped.ref, in: session) == nil {
+                clearStopwatch()
+            }
         } catch {
             SaveProblems.current.report(error, target: nil, origin: "SessionStore.save: codificar la sesión")
         }
@@ -157,6 +196,7 @@ final class SessionStore {
 
     /// Descarta: no se guarda nada.
     func discard() {
+        clearStopwatch()
         context.delete(workout)
         context.saveOrReport()
     }
@@ -213,6 +253,11 @@ final class SessionStore {
 
     // MARK: Notas
 
+    /// El lugar pasa a otro ejercicio. Las notas de series ya guardadas no se tocan.
+    func forgetTodayNote(slot: String) {
+        todayNotes[slot] = nil
+    }
+
     /// La nota "solo de hoy" de un ejercicio: se guarda en sus series de hoy.
     func setTodayNote(_ note: String?, slot: String) {
         let clean = note?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -249,14 +294,29 @@ final class SessionStore {
     }
 
     /// Reemplazo "Siempre en la rutina": el ejercicio cambia en la rutina, con el peso propuesto en sus series de trabajo.
-    func replaceInRoutine(_ fromKey: String, with toKey: String, weight: Double?) {
-        guard let item = routineItem(exerciseKey: fromKey), let new = exercise(toKey) else { return }
+    func replaceInRoutine(_ fromKey: String, with new: Exercise, weight: Double, defaultSpec: SetSpec) {
+        guard let item = routineItem(exerciseKey: fromKey) else { return }
         item.exercise = new
         item.pinnedNote = nil
         item.pinnedNoteEN = nil
         item.progressionData = nil
-        if let weight {
-            for set in item.sortedSets where set.kind.isWorking && !set.kind.isTimed { set.weight = weight }
+        // La duración y la carga son las del sustituto, también entre dos ejercicios por tiempo.
+        let sets = item.sortedSets
+        if defaultSpec.kind.isTimed, sets.contains(where: { $0.kind.isWorking }) {
+            for set in sets where set.kind == .warmup { context.delete(set) }
+        }
+        for set in sets where set.kind.isWorking {
+            if set.kind.isTimed || defaultSpec.kind.isTimed {
+                set.kindRaw = defaultSpec.kind.rawValue
+                set.sideRaw = defaultSpec.side.rawValue
+                set.weight = defaultSpec.weight
+                set.reps = defaultSpec.reps ?? 0
+                set.seconds = defaultSpec.seconds
+                set.targetRPE = defaultSpec.targetRPE
+                set.dropWeightsData = nil
+            } else {
+                set.weight = weight
+            }
         }
         context.saveOrReport()
     }
@@ -274,9 +334,10 @@ final class SessionStore {
         let all = ((try? context.fetch(FetchDescriptor<Exercise>(sortBy: [SortDescriptor(\.key)]))) ?? []).filter { !$0.isHidden }
         return all.map { ex in
             let outcomes = history.outcomes(of: ex.key)
+            let seconds = ex.measure.isTimed ? ex.defaultSpec(last: nil, seconds: history.lastSeconds(of: ex.key)).seconds : nil
             return CatalogEntry(key: ex.key, name: ex.localizedName, equipment: ex.localizedEquipment, muscle: ex.muscle,
                                 loadKind: ex.loadKind, isBodyweight: ex.isBodyweight, lastSets: outcomes.last?.sets ?? [],
-                                sessions: outcomes.count, nameES: ex.name, nameEN: ex.nameEN)
+                                sessions: outcomes.count, nameES: ex.name, nameEN: ex.nameEN, timedSeconds: seconds)
         }
     }
 

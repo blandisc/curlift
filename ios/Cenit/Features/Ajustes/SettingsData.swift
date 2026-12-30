@@ -3,6 +3,7 @@ import SwiftData
 import UserNotifications
 import AudioToolbox
 import CenitCore
+import CenitMotion
 
 /// El texto de los valores de Ajustes.
 enum SettingsText {
@@ -110,11 +111,11 @@ enum WatchStatus: Hashable {
     var detail: String {
         switch self {
         case .none:
-            String(localized: "Empareja un Apple Watch con este iPhone para contar tus series en la muñeca y medir el pulso del descanso.")
+            String(localized: "Empareja tu reloj con este iPhone para contar series y medir el pulso.")
         case .appMissing:
-            String(localized: "Curlift todavía no está en tu Apple Watch. En la app Watch del iPhone, busca Curlift en Apps disponibles y toca Instalar. Cuando quede, aquí dirá «Emparejado».")
+            String(localized: "En la app Watch del iPhone, busca Curlift en Apps disponibles y toca Instalar.")
         case .paired:
-            String(localized: "Emparejado significa que Curlift está instalado. Si falta una rutina o sesión, acerca el reloj al iPhone y abre Curlift en ambos. Sin conexión puedes usar la rutina que ya está en el reloj.")
+            String(localized: "Curlift está instalado. Si falta algo, abre la app en el reloj y el iPhone.")
         }
     }
 }
@@ -157,13 +158,15 @@ enum HealthStatus: Hashable {
         case .notConnected:
             String(localized: "Conecta Apple Salud para ver tu pulso durante el descanso, tus calorías y tu peso, y para guardar tus sesiones en Salud. Si ya dijiste que no, cámbialo en Salud: Perfil, Apps, Curlift.")
         case .denied:
-            String(localized: "Curlift no tiene permiso de Apple Salud: sin pulso en el descanso ni calorías, y tus sesiones no se guardan en Salud. Para darlo: abre Salud, toca tu perfil, Apps, Curlift, y enciende todo.")
+            String(localized: "Curlift no puede guardar sesiones en Salud. Para dar permiso, abre Salud y toca tu perfil › Apps › Curlift.")
         case .partial:
-            String(localized: "A Curlift le falta una parte de los permisos (si conectaste antes del 10 de noviembre, el de guardar tu peso). Tócalo abajo; lo que ya negaste se cambia en Salud: Perfil, Apps, Curlift.")
+            String(localized: "Faltan permisos para guardar datos. Si ya los negaste, abre Salud y toca tu perfil › Apps › Curlift.")
         case .connected:
-            String(localized: "Curlift lee tu pulso, tus calorías, tu peso y tu estatura, y guarda en Salud cada sesión (también las que registras a mano) con su esfuerzo, y el peso que anotas. Si el Apple Watch ya registró el entrenamiento, no se guarda otro.")
+            String(localized: "Curlift puede guardar sesiones, esfuerzo y peso. Solo lee los datos que permites en Salud. Si el reloj ya guardó la sesión, Curlift no la duplica.")
         }
     }
+
+    var canRequestAccess: Bool { self == .notConnected || self == .partial }
 
     /// La dirección que abre la app Salud.
     static let healthAppURL = URL(string: "x-apple-health://")!
@@ -391,14 +394,43 @@ enum DataReset {
     /// Una instalación real ya nunca siembra el ejemplo (ver `CenitApp`); la marca queda como registro.
     static var wasErased: Bool { UserDefaults.standard.bool(forKey: erasedKey) }
 
-    static func eraseAll(in context: ModelContext, defaults: UserDefaults = .standard) throws {
+    /// La fecha de creación de un ejercicio recién sembrado viaja en el mismo guardado
+    /// que elimina los datos. Una preferencia escrita después dejaría una ventana al cerrar.
+    static func recoverRecordings(in context: ModelContext, recordings: MotionRecordingArchive) throws {
+        try recordings.recoverErase { date in
+            let catalog = try context.fetch(FetchDescriptor<Exercise>())
+            return catalog.contains { !$0.isCustom && $0.createdAt == date }
+        }
+    }
+
+    static func eraseAll(in context: ModelContext, defaults: UserDefaults = .standard,
+                         recordings: MotionRecordingArchive, save: @escaping (ModelContext) throws -> Void = { try $0.save() }) throws {
         // Aislar el borrado para que un error en una tabla no deje eliminaciones para el autoguardado.
         if context.hasChanges { try context.save() }
+        try recoverRecordings(in: context, recordings: recordings)
         do {
             for model in CenitSchema.models {
                 try delete(model, in: context)
             }
-            try context.save()
+            // El catálogo también forma parte del único guardado que confirma el borrado.
+            try LibraryCatalog.reset(in: context, defaults: defaults) { database in
+                let date = Date.now
+                guard let exercise = database.insertedModelsArray.first(where: { $0 is Exercise }) as? Exercise else {
+                    throw CocoaError(.fileWriteUnknown)
+                }
+                exercise.createdAt = date
+                var saved = false
+                do {
+                    try recordings.eraseRecordings(catalogDate: date) {
+                        try save(database)
+                        saved = true
+                    }
+                } catch {
+                    // Tras guardar, terminar también el cierre de sesión. La limpieza se reintenta al abrir.
+                    guard saved else { throw error }
+                    SaveProblems.current.report(error, target: nil, origin: #function)
+                }
+            }
         } catch {
             context.rollback()
             throw error
@@ -410,9 +442,6 @@ enum DataReset {
         defaults.removeObject(forKey: PlanBackup.failureKey)
         defaults.removeObject(forKey: YouTubeTerms.acceptedKey)
         ChatStore.reset()
-        _ = Seed.Catalog(context: context)
-        LibraryCatalog.ensure(in: context)
-        try context.save()
         Reminder.cancel()
         // Lo de la bienvenida ya se borró: no hay nada que copiar a Ajustes.
         defaults.set(true, forKey: ReminderMigration.doneKey)

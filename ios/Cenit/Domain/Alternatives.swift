@@ -10,6 +10,7 @@ struct Alternative: Identifiable, Hashable, Sendable {
     var loadKind: LoadKind
     var isBodyweight: Bool
     var suggestion: SubstituteSuggestion
+    var timedSeconds: Int?
 
     var id: String { key }
 }
@@ -43,6 +44,7 @@ struct CatalogEntry: Hashable, Sendable {
     /// Sus nombres en los dos idiomas, para buscarlo en cualquiera (`AddExerciseSheet.matcher`). Vacío: `name`.
     var nameES: String = ""
     var nameEN: String = ""
+    var timedSeconds: Int?
 
     var lastTop: SetPerformance? { lastSets.max { ($0.weight, $0.reps) < ($1.weight, $1.reps) } }
 }
@@ -83,7 +85,8 @@ struct CatalogAlternatives: AlternativesProvider {
     /// El sustituto con su peso (`Substitute.suggest`).
     static func alternative(_ entry: CatalogEntry, request: AlternativesRequest) -> Alternative {
         Alternative(key: entry.key, name: entry.name, equipment: entry.equipment, loadKind: entry.loadKind,
-                    isBodyweight: entry.isBodyweight, suggestion: suggestion(for: entry, request: request))
+                    isBodyweight: entry.isBodyweight, suggestion: suggestion(for: entry, request: request),
+                    timedSeconds: entry.timedSeconds)
     }
 
     /// Menor es mejor. Cada motivo pone primero lo suyo; luego lo que ya has hecho y las variantes del mismo movimiento.

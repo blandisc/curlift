@@ -37,7 +37,7 @@ public enum InsightFacts {
         case .doubleProgression(let minReps, let maxReps, let increment):
             return es ? "doble progresión de \(minReps) a \(maxReps) reps, sube \(InsightFormat.mass(increment, c))"
                 : "double progression from \(minReps) to \(maxReps) reps, add \(InsightFormat.mass(increment, c))"
-        case .percentOfTrainingMax: return es ? "porcentaje del Training Max (5/3/1)" : "percent of Training Max (5/3/1)"
+        case .percentOfTrainingMax: return es ? "porcentaje del Training Max" : "percent of Training Max"
         case .reserve(let reps, let targetRIR, _):
             let rir = targetRIR.formatted(.number.precision(.fractionLength(0...1)).locale(c.locale))
             return es ? "por reserva: \(reps) reps dejando \(rir) en reserva" : "by reserve: \(reps) reps leaving \(rir) in reserve"

@@ -33,6 +33,9 @@ struct HoyHowYouDo: View {
     var onRoute: (EntrenarRoute) -> Void
     /// Para medir los huecos con el Duo acostado (`hoyPiece`).
     var column = 0
+    var detail: HoyDetail?
+    var initialAnswer: HoyBodySheet.Answer?
+    @Environment(\.hoyPane) private var pane
 
     @Environment(AppModel.self) private var app
     @Environment(\.hoyStage) private var stage
@@ -56,9 +59,6 @@ struct HoyHowYouDo: View {
     @State var bentoSheet: BentoSheet?
     /// El día del historial abierto en su hoja.
     @State private var openDay: OpenDay?
-    @State private var selectedWeek: Int?
-    /// Series por semana con el periodo anterior a la vista. `-cenitComparar YES` (capturas): ya encendido.
-    @State private var comparing = LaunchFlags.bool("cenitComparar")
 
     static let radius: CGFloat = CenitRadius.card
     static let padding: CGFloat = CenitSpacing.cardPadding
@@ -67,17 +67,39 @@ struct HoyHowYouDo: View {
     var body: some View {
         let progress = memo.progress(now: now, routines: routines, workouts: workouts, goal: goal,
                                      pauses: goalsList.first?.pauses ?? [])
+        if let detail {
+            switch detail {
+            case .panel(let sheet): bentoDetail(sheet, progress: progress)
+            case .date(let date):
+                HoyDaySheet(day: date, now: now, workouts: workouts.filter { $0.endedAt != nil && $0.startedAt <= now },
+                            routines: routines, program: program, onStart: { routine in
+                    if let stage { stage.finish { if !routine.isDeleted { stage.actions.start(routine) } } }
+                    else if !routine.isDeleted { app.start(routine, context: context) }
+                }) { id in leaveFor(.session(id)) }
+            }
+        } else { zone(progress) }
+    }
+
+    private func leaveFor(_ route: EntrenarRoute) {
+        if detail != nil, let stage { stage.finish { onRoute(route) } }
+        else { bentoSheet = nil; onRoute(route) }
+    }
+
+    private func zone(_ progress: HoyProgress) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             // También sin entrenamientos: cada ficha dice qué va a aparecer ahí.
             let facts = facts(progress)
             HoyZone(facts: facts, motion: motion, onMode: onMode)
-                .onChange(of: FactsKey(facts), initial: true) { stage?.facts = facts }
-        }
-        .onAppear {
-            stage?.actions.body = { bentoSheet = .body }
-            stage?.actions.strength = { bentoSheet = .strength }
-            stage?.actions.streak = { bentoSheet = .streak }
-            stage?.actions.weekly = { bentoSheet = .muscles }
+                .onChange(of: FactsKey(facts), initial: true) {
+                    stage?.facts = facts
+                    // Una vista nueva por destino, con su propio periodo, consultas y selección.
+                    stage?.detailView = { kind in
+                        HoyHowYouDo(now: now, routines: routines, workouts: workouts, goal: goal, week: week,
+                                    program: program, days: days, motion: motion, onMode: onMode,
+                                    strandsMemo: strandsMemo, memo: memo, onRoute: onRoute,
+                                    detail: kind, initialAnswer: bodyAnswer, bodyWeight: bodyWeight)
+                    }
+                }
         }
         // Tu fuerza vuelve a abrir en 3 meses, aunque la vez pasada vieras otro periodo.
         .sheet(item: $bentoSheet, onDismiss: { strengthPeriod = .threeMonths }) { sheet in bentoDetail(sheet, progress: progress) }
@@ -89,7 +111,10 @@ struct HoyHowYouDo: View {
             if LaunchFlags.bool("cenitPausa"), activePause == nil { pause(.travel) }
             // `-cenitCuerpoHoja YES` (capturas): Cuerpo ya abierto en su hoja; `-cenitFicha <ficha>`, la hoja de esa ficha.
             if LaunchFlags.bool("cenitCuerpoHoja") { bentoSheet = .body }
-            if let raw = LaunchFlags.string("cenitFicha") { bentoSheet = BentoSheet(rawValue: raw) }
+            if let raw = LaunchFlags.string("cenitFicha") {
+                if raw == "muscles" { stage?.open(.series, from: nil, tile: "series") }
+                else { bentoSheet = BentoSheet(rawValue: raw) }
+            }
             // `-cenitDia 2026-10-20` (capturas): la hoja de ese día de Tu mes.
             if let raw = LaunchFlags.string("cenitDia"),
                let day = try? Date(raw, strategy: Date.ISO8601FormatStyle(timeZone: WeekPlan.calendar.timeZone).year().month().day()) {
@@ -131,7 +156,7 @@ struct HoyHowYouDo: View {
             HoyPanorama(now: now, routines: routines, workouts: workouts, progress: progress, week: week, days: days, reachable: nextRecord)
         }
         return HoyFacts(now: now, panorama: panorama, series: weekSeries, week: panorama.thisWeek(session: session, routines: routines),
-                        weight: HoyWeeklyWeight(bodyWeight?.readings ?? (bodyWeightLate ? ownWeights.map(\.reading) : []), now: now), weightLoaded: bodyWeightLoaded || bodyWeightLate, inSession: session != nil,
+                        weight: HoyWeeklyWeight(bodyWeight?.readings ?? (bodyWeightLate ? ownWeights.map(\.reading) : []), now: now), weightLoaded: bodyWeightLoaded, inSession: session != nil,
                         routines: routines, workouts: workouts, program: HoyProgress.programTile(program, workouts: workouts, now: now),
                         programID: program?.programID, todayKey: todayKey, next: next)
     }
@@ -165,7 +190,8 @@ struct HoyHowYouDo: View {
 
     /// Lo que cuenta Series por músculo y su hoja.
     var weekSeries: HoySeries {
-        week.series(light: Set(LightWeek.stored().filter { $0.contains(now) }.map(\.exerciseKey)))
+        let light = Set(LightWeek.stored().filter { $0.contains(now) }.map(\.exerciseKey))
+        return week.seriesMemo.value(for: light) { week.series(light: light) }
     }
 
     /// La meta por omisión cuenta entrenamientos, no minutos (los minutos premian estar mucho, no entrenar bien). Una sola
@@ -200,8 +226,7 @@ struct HoyHowYouDo: View {
             let evidence = Self.strengthEvidence(workouts, data: data, now: now)
             if let latest = evidence.last {
                 CapsuleButton(.secondary, size: .filter) {
-                    bentoSheet = nil
-                    onRoute(.session(latest.id))
+                    leaveFor(.session(latest.id))
                 } label: {
                     Text("Última sesión con datos · \(HoyStrengthCard.day(latest.startedAt))")
                 }
@@ -440,7 +465,7 @@ struct OpenDay: Identifiable, Hashable {
 
 /// Lo que ya tenía su hoja antes del Inicio nuevo.
 enum BentoSheet: String, Identifiable, Hashable {
-    case strength, streak, body, muscles
+    case strength, streak, body
     var id: String { rawValue }
 }
 
@@ -503,9 +528,11 @@ extension HoyHowYouDo {
                           animates: false,
                           celebrationPeriod: CenitOnce.week(now, calendar: WeekPlan.calendar),
                           legend: .init(trained: Text("entrenaste"), met: Text("semana cumplida"), streak: Text("racha")),
-                          showsWeek: false) { column, row in
-                openDay = OpenDay(date: model.weeks[column].days[row].date)
-            }
+                          showsWeek: false, onCell: { column, row, rect in
+                let date = model.weeks[column].days[row].date
+                if let pane, let stage { stage.replace(.date(date), from: pane, rect: rect) }
+                else { openDay = OpenDay(date: date) }
+            })
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text(verbatim: Self.historyAccessibility(model, progress: progress, week: week, sessions: sessions)))
             // U3d: la racha en pausa lo dice con palabras, no solo con la columna atenuada.
@@ -521,7 +548,7 @@ extension HoyHowYouDo {
                 .accessibilityElement(children: .combine)
             }
             if goalsList.first?.setByYouAt == nil, isFirstWeek {
-                Button { bentoSheet = nil; onRoute(.goals) } label: {
+                Button { leaveFor(.goals) } label: {
                     HStack(spacing: CenitSpacing.item) {
                         Image(systemName: "target").cenitIcon(.inRow).foregroundStyle(CenitColor.Progress.strong.color)
                         Text("Pon tu meta").cenitFont(.supporting, weight: .semibold)
@@ -539,7 +566,11 @@ extension HoyHowYouDo {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .sheet(item: $openDay) { open in
-            HoyDaySheet(day: open.date, now: now, workouts: finished, routines: routines, program: program) { id in
+            HoyDaySheet(day: open.date, now: now, workouts: finished, routines: routines, program: program, onStart: { routine in
+                openDay = nil
+                bentoSheet = nil
+                if !routine.isDeleted { app.start(routine, context: context) }
+            }) { id in
                 openDay = nil
                 bentoSheet = nil
                 onRoute(.session(id))
@@ -605,7 +636,7 @@ extension HoyHowYouDo {
         let data = progress.progreso
         switch sheet {
         case .body:
-            HoyBodySheet(now: now, first: bodyAnswer, strengthChange: data.strength.change, strengthCurve: data.strengthIndex,
+            HoyBodySheet(now: now, first: initialAnswer ?? bodyAnswer, strengthChange: data.strength.change, strengthCurve: data.strengthIndex,
                          strengthPoints: Self.strengthPoints(data),
                          strengthLifts: strengthLifts(data))
         case .strength:
@@ -622,39 +653,6 @@ extension HoyHowYouDo {
             }
         case .streak:
             bentoSheetScreen(Text("Racha")) { streakDetail(progress) }
-        case .muscles:
-            let series = weekSeries
-            bentoSheetScreen(Text("Series esta semana"), subtitle: weekSpan(series)) {
-                HoySeriesPanel(series: series, now: now)
-                CenitCardHeader(Text("Series por semana"), subtitle: data.weeklyAverageText.map { Text($0) }) { EmptyView() }
-                setsDetail(data)
-            }
-        }
-    }
-
-    /// «Del lunes 19 al domingo 25».
-    private func weekSpan(_ series: HoySeries) -> Text? {
-        guard let first = series.first, let last = series.last else { return nil }
-        let format = Date.FormatStyle.dateTime.weekday(.wide).day()
-        if series.ahead > 0 { return Text("Hecho y por hacer, al \(last.formatted(format))") }
-        return Text("Del \(first.formatted(format)) al \(last.formatted(format))")
-    }
-
-    @ViewBuilder
-    private func setsDetail(_ data: ProgresoData) -> some View {
-        // Adentro, el mismo estilo que afuera: rayitas apiladas.
-        WeekColumns(weeks: data.weeklyColumns, average: data.weeklyTotals.average,
-                    axis: data.weeklyAxis.map { Text($0) },
-                    previous: comparing && data.weeklyPrevious.contains { $0 > 0 } ? data.weeklyPrevious : nil,
-                    ticks: true, selection: $selectedWeek)
-        Text("Últimas 12 semanas. Cada pila cuenta series de trabajo sin calentamientos. La raya marca tu promedio.")
-            .cenitText(.meta).fixedSize(horizontal: false, vertical: true)
-        if data.weeklyPrevious.contains(where: { $0 > 0 }) {
-            // Al centro, bajo la gráfica.
-            CapsuleButton(.secondary, size: .filter) { comparing.toggle() } label: {
-                Text(comparing ? "Punteado: las 12 semanas de antes" : "Comparar con las 12 semanas de antes")
-            }
-            .frame(maxWidth: .infinity)
         }
     }
 
@@ -674,9 +672,9 @@ extension HoyHowYouDo {
 
 
 /// Cuándo se vuelve a leer la ficha Cuerpo: al volver a la app y al cambiar tu peso anotado. Cuánto se espera a Salud antes
-/// de que «Tu peso» diga «Anota tu peso o conecta Salud».
+/// de mostrar las anotaciones locales mientras llega la respuesta.
 enum BodyWeightWait {
-    /// Si la vez pasada Salud sí tenía tu peso, se le espera más: la nota no aparece para irse enseguida.
+    /// Si la vez pasada Salud sí tenía tu peso, se le espera más antes de usar solo tus anotaciones.
     static func patience(known: Bool) -> Duration { known ? .seconds(2) : .milliseconds(250) }
 }
 

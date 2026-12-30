@@ -5,14 +5,13 @@ import CenitDesign
 /// «¿Cuánto pesas?»: el segundo de tres pasos. Se trae de Apple Salud pidiendo el permiso de leer tu peso (no abre Salud);
 /// si no llega, se escribe. El peso queda en tu perfil y en Cuerpo, y lo ve la pantalla principal.
 struct OnboardingWeightStep: View {
-    let model: OnboardingModel
+    @Bindable var model: OnboardingModel
     /// Lo que trajo Salud (nil: aún nada).
     @State private var fromHealth: Double?
     /// Ya se intentó traer de Salud y no llegó.
     @State private var notArrived = false
     @State private var asking = false
     @State private var healthRequest = false
-    @State private var typed: Double?
     @FocusState private var typing: Bool
     private static let store = HKHealthStore()
 
@@ -37,7 +36,7 @@ struct OnboardingWeightStep: View {
             VStack(alignment: .leading, spacing: CenitSpacing.item) {
                 Text("O escríbelo").cenitText(.meta)
                 HStack(alignment: .firstTextBaseline, spacing: CenitSpacing.inline) {
-                    TextField(value: $typed, format: .number.precision(.fractionLength(0...1)), prompt: Text("Tu peso")) {
+                    TextField(value: $model.typedWeight, format: .number.precision(.fractionLength(0...1)), prompt: Text("Tu peso")) {
                         Text("Tu peso")
                     }
                     .keyboardType(.decimalPad)
@@ -47,15 +46,16 @@ struct OnboardingWeightStep: View {
                 }
                 CapsuleButton("Guardar mi peso", role: .secondary, fullWidth: true) {
                     typing = false
-                    model.saveWeight(typed.map { WeightDisplay.unit.kilograms($0) })
+                    model.saveWeight(model.typedWeight.map { WeightDisplay.unit.kilograms($0) })
                 }
-                .disabled(typed.flatMap { BodyWeightLog.range.contains(WeightDisplay.unit.kilograms($0)) ? $0 : nil } == nil)
+                .disabled(model.typedWeight.flatMap { BodyWeightLog.range.contains(WeightDisplay.unit.kilograms($0)) ? $0 : nil } == nil)
             }
-            Button("Ahora no") { model.saveWeight(nil) }
-                .buttonStyle(.plain)
-                .cenitFont(.supporting, weight: .semibold)
-                .frame(maxWidth: .infinity, minHeight: CenitButtonHeight.compact)
-                .contentShape(Capsule())
+            Button { model.saveWeight(nil) } label: {
+                Text("Ahora no").cenitFont(.supporting, weight: .semibold)
+                    .frame(maxWidth: .infinity, minHeight: CenitButtonHeight.compact)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
         }
         .scrollDismissesKeyboard(.interactively)
         .healthDataAccessRequest(store: Self.store, shareTypes: [], readTypes: HealthKitAuthorizer.weightReadTypes,

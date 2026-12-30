@@ -45,6 +45,10 @@ struct LibraryPrograms: View {
             .accessibilityLabel(Text("¿Qué necesitas?"))
             if groups.isEmpty {
                 CenitEmptyState(systemImage: "magnifyingglass", title: Text("Ningún programa se llama así"))
+                if need != nil {
+                    Button("Quitar filtros") { need = nil }
+                        .buttonStyle(.cenitCapsule(.secondary, size: .compact))
+                }
             }
             VStack(alignment: .leading, spacing: CenitSpacing.block) {
                 ForEach(groups, id: \.need) { group in

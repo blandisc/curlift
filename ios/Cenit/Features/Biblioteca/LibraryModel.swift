@@ -380,10 +380,13 @@ enum LibraryActions {
     /// (o vacío si nunca lo has hecho) y las reps de su "Cómo sube".
     @discardableResult
     static func add(_ exercise: Exercise, to routine: Routine, at order: Int, workouts: [Workout],
-                    context: ModelContext) -> RoutineExercise {
+                    context: ModelContext, target: (any SaveTarget)? = nil) -> RoutineExercise? {
+        // La hoja conserva la posición para reintentar. Aislar los cambios ajenos antes de renumerar.
+        guard !context.hasChanges || context.saveOrReport() else { return nil }
         let items = routine.sortedItems
         let position = min(max(0, order), items.count)
-        for item in items where item.order >= position { item.order += 1 }
+        let previous = items.filter { $0.order >= position }.map { ($0, $0.order) }
+        for (item, _) in previous { item.order += 1 }
         let index = ExerciseHistoryIndex(workouts: workouts)
         let last = index.logs(exercise.key).last?.top
         let reps: Int = switch exercise.progression {
@@ -401,7 +404,13 @@ enum LibraryActions {
             context.insert(set)
             set.item = entry
         }
-        context.saveOrReport()
+        guard SaveProblems.current.saveDraft(target ?? context, revert: {
+            // SwiftData puede dejar la fila insertada en la relación en memoria tras rollback().
+            entry.routine = nil
+            entry.exercise = nil
+            for (item, oldOrder) in previous { item.order = oldOrder }
+            context.rollback()
+        }) else { return nil }
         return entry
     }
 

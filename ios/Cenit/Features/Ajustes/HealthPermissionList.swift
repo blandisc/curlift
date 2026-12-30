@@ -26,10 +26,16 @@ struct HealthPermissionList: View {
     ]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: CenitSpacing.line) {
-            ForEach(Self.items, id: \.systemImage) { item in
-                PermissionRow(systemImage: item.systemImage, title: Text(item.title), detail: Text(item.detail),
-                              access: Self.accessText(item.access))
+        ForEach([Item.Access.readsAndSaves, .reads, .saves], id: \.self) { access in
+            let items = Self.items.filter { $0.access == access }
+            if !items.isEmpty {
+                SettingsDetailCard {
+                    Self.accessText(access).cenitText(.rowTitle).accessibilityAddTraits(.isHeader)
+                    ForEach(items, id: \.systemImage) { item in
+                        PermissionRow(systemImage: item.systemImage, title: Text(item.title), detail: Text(item.detail))
+                            .accessibilityValue(Self.accessText(access))
+                    }
+                }
             }
         }
     }

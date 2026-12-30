@@ -39,6 +39,27 @@ struct PastSessionTimeTests {
         #expect(PastSession.setTime(of: workout, start: start, end: end, context: context) == nil)
     }
 
+    @Test func failedTimeEditRestoresSessionAndAllowsRetry() throws {
+        let context = try makeContext()
+        let workout = try todayPush(context)
+        try context.save()
+        let old = workout.startedAt, end = try #require(workout.endedAt)
+        let sets = workout.sortedSets.map(\.completedAt)
+        let snapshot = workout.sessionData
+        let start = old.addingTimeInterval(-600)
+        let disk = FailingSaveTarget()
+        let previous = SaveProblems.current
+        SaveProblems.current = SaveProblems()
+        defer { SaveProblems.current = previous }
+        let failed = PastSession.setTime(of: workout, start: start, end: end, context: context, target: disk)
+        #expect(failed == nil && disk.attempts == 1)
+        #expect(workout.startedAt == old && workout.endedAt == end)
+        #expect(workout.sessionData == snapshot && workout.sortedSets.map(\.completedAt) == sets)
+        #expect(!context.hasChanges)
+        let retry = PastSession.setTime(of: workout, start: start, end: end, context: context)
+        #expect(retry?.start == old && workout.startedAt == start)
+    }
+
     @Test("Sin foto (sembrada): también, con sus series")
     func setTimeWithoutPhoto() throws {
         let context = try makeContext()

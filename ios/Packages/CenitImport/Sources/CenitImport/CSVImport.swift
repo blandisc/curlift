@@ -43,12 +43,13 @@ public enum CSVImport {
         return nil
     }
 
+    /// - Parameter unitIsPounds: unidad del archivo para pesos sin unidad explícita. Nil pide confirmarla.
     /// - Parameter library: para saber qué ejercicios van con el peso del cuerpo. Solo en esos un peso negativo es ayuda;
     ///   sin la biblioteca, en los que se llaman "asistido".
-    public static func read(_ text: String, unitIsPounds: Bool = false, library: [LibraryExercise] = []) throws(PlanReadError) -> ImportedPlan {
+    public static func read(_ text: String, unitIsPounds: Bool? = false, library: [LibraryExercise] = []) throws(PlanReadError) -> ImportedPlan {
         guard let app = detect(text), let table = CSVTable(text: text) else { throw .unknownCSV }
         let (workouts, issues) = switch app {
-        case .strong: strong(table, unitIsPounds: unitIsPounds, library: library)
+        case .strong: try strong(table, unitIsPounds: unitIsPounds, library: library)
         case .hevy: hevy(table)
         }
         let routines = routinesFromHistory(workouts)
@@ -70,7 +71,7 @@ public enum CSVImport {
 
     // MARK: Strong
 
-    static func strong(_ table: CSVTable, unitIsPounds: Bool, library: [LibraryExercise]) -> ([ImportedWorkout], [ImportIssue]) {
+    static func strong(_ table: CSVTable, unitIsPounds: Bool?, library: [LibraryExercise]) throws(PlanReadError) -> ([ImportedWorkout], [ImportIssue]) {
         let col = table.columns(fold)
         var issues: [ImportIssue] = []
         guard let date = col["date"], let exercise = col["exercisename"] else { return ([], [ImportIssue(.unknownColumns, severity: .error)]) }
@@ -95,8 +96,17 @@ public enum CSVImport {
             default: break
             }
             var kilos = Double(row[safe: weight ?? -1].replacingOccurrences(of: ",", with: "."))
-            let pounds = unit.map { row[safe: $0].lowercased().hasPrefix("lb") } ?? unitIsPounds
-            if pounds, let value = kilos { kilos = Units.kilos(fromPounds: value) }
+            if let value = kilos, value.isFinite, value != 0 {
+                let pounds: Bool
+                switch fold(row[safe: unit ?? -1]) {
+                case "lb", "lbs", "pound", "pounds", "libra", "libras": pounds = true
+                case "kg", "kgs", "kilogram", "kilograms", "kilo", "kilos", "kilogramo", "kilogramos": pounds = false
+                default:
+                    guard let unitIsPounds else { throw .missingWeightUnit }
+                    pounds = unitIsPounds
+                }
+                if pounds { kilos = Units.kilos(fromPounds: value) }
+            }
             let repCount = Double(row[safe: reps ?? -1]).flatMap(Int.init(imported:))
             let secs = Double(row[safe: seconds ?? -1]).flatMap(Int.init(imported:)).flatMap { $0 > 0 ? $0 : nil }
             if secs != nil, (repCount ?? 0) == 0 { kind = .timed }

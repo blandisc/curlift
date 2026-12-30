@@ -113,15 +113,41 @@ struct HoyGaps: ViewModifier {
 
 // MARK: - Las hojas de Inicio, centradas
 
-/// En el Duo cerrado, la hora y la cámara viven en una columna a la derecha y las hojas se cargaban a la izquierda. Aquí la
-/// hoja usa todo su ancho y solo el título, que queda junto a la cámara, le deja su lugar.
+@MainActor enum HoySheetLimit {
+    static func height(in window: CGSize, bottom: CGFloat, content: CGFloat) -> CGFloat {
+        min(content, max(1, window.height - HoyStageLayer.camera - HoyStage.margin - bottom)) // diseño: libre — la detención excluye la barra inferior
+    }
+}
+
+struct HoySheetClose: View {
+    var inSheet = true
+    private var target: CGFloat { inSheet ? CenitButtonHeight.sheetTapTarget : CenitButtonHeight.minTapTarget }
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: CenitSymbol.close).cenitIcon(.chevron).foregroundStyle(CenitColor.secondaryLabel)
+                .frame(width: CenitButtonHeight.roundInRow, height: CenitButtonHeight.roundInRow)
+                .background(CenitColor.fill, in: Circle())
+                .frame(width: target, height: target)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.cenitPress)
+        // El centro y el espacio reservado en la cabecera no cambian.
+        .frame(width: CenitButtonHeight.minTapTarget, height: CenitButtonHeight.minTapTarget)
+        .accessibilityLabel(Text("Cerrar"))
+    }
+}
+
 struct HoySheetScreen<Trailing: View, Content: View, Footer: View>: View {
+    @Environment(\.hoyPane) private var pane
+    @Environment(\.hoyStage) private var stage
     let title: Text
     var subtitle: Text?
     var isLarge = false
     /// Al cambiar lo de adentro, la hoja no se achica (Cuerpo).
     var keepsHeight = false
-    /// Si lo de adentro es tan alto que la hoja llega a la cámara, el encabezado le deja su lugar (las hojas de Cómo vas).
+    /// Compatibilidad con las llamadas anteriores. En el Duo cerrado todas respetan la cámara.
     var clearsCamera = false
     /// La hoja se queda debajo de la cámara y lo que no quepa se desplaza adentro: el título no se mueve al cambiar lo de adentro
     /// (la hoja de un día, que cambia de alto con cada día).
@@ -133,36 +159,43 @@ struct HoySheetScreen<Trailing: View, Content: View, Footer: View>: View {
     @ViewBuilder var content: Content
     @ViewBuilder var footer: Footer
     @State private var side: CGFloat = 0
-    @State private var contentHeight: CGFloat = 0
-    /// Algo de la hoja ya pasó por debajo de la hora: solo entonces lleva la sombra del sistema, como en Inicio.
-    @State private var scrolledUnder = false
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dismiss) private var dismiss
 
-    /// Alto del encabezado en una hoja que llega arriba: lo que sigue empieza debajo de la cámara, la hora y la señal.
-    private static var belowCamera: CGFloat { 96 }
-    /// Lo más alto que puede ser lo de adentro sin que la hoja llegue a la cámara del Duo cerrado.
-    private static var roomBelowCamera: CGFloat { 390 }
-    /// Eso mismo, contando el aire de arriba y el título.
-    private static var tallestBelowCamera: CGFloat {
-        CenitSpacing.sheetTop + CenitButtonHeight.minTapTarget + CenitSpacing.sheetGap + roomBelowCamera // diseño: libre — suma lo que ya mide la hoja
+    private var limit: CGFloat {
+        guard beside, let window = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first else { return .infinity }
+        return HoySheetLimit.height(in: window.bounds.size, bottom: window.safeAreaInsets.bottom, content: .infinity)
     }
 
     private var beside: Bool { sizeClass == .compact && side > 0 }
-    private var reachesCamera: Bool { isLarge || (clearsCamera && contentHeight > Self.roomBelowCamera) }
+    private var close: some View {
+        HoySheetClose { dismiss() }.accessibilityIdentifier("inicio.hoja.cerrar")
+    }
 
     var body: some View {
-        CenitSheetScreen(title, subtitle: subtitle, fit: isLarge ? .large : keepsHeight ? .contentKeepingHeight : .content,
-                         showsFooter: showsFooter, tallest: staysBelowCamera && beside ? Self.tallestBelowCamera : .infinity) {
-            HStack(spacing: 0) {
+        if let pane, case .detail = pane.route, let stage {
+            HoySheet(pane: pane, tallest: stage.tallest, title: "", detailTitle: title,
+                     hasFoot: showsFooter && Footer.self != EmptyView.self) {
+                if let subtitle { subtitle.cenitText(.supporting).frame(maxWidth: .infinity, alignment: .leading) }
                 trailing
-                Color.clear.frame(width: beside ? side : 0, height: beside && reachesCamera ? Self.belowCamera : CenitStroke.outline)
+            } list: {
+                VStack(alignment: .leading, spacing: CenitSpacing.sheetGap) { content }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } foot: { if showsFooter { footer } }
+        } else { systemSheet }
+    }
+
+    private var systemSheet: some View {
+        CenitSheetScreen(title, subtitle: subtitle, fit: isLarge ? .large : keepsHeight ? .contentKeepingHeight : .content,
+                         showsFooter: showsFooter, tallest: limit, topInset: beside ? HoyStageLayer.handleRoom : CenitSpacing.sheetTop,
+                         pinned: true, gap: beside ? CenitSpacing.group : CenitSpacing.sheetGap) {
+            HStack(spacing: CenitSpacing.item) {
+                trailing
+                close
             }
         } content: {
-            VStack(alignment: .leading, spacing: CenitSpacing.sheetGap) { content }
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+            content
         } footer: { footer }
-            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 1 } action: { _, under in scrolledUnder = under }
-            .scrollEdgeEffectHidden(!scrolledUnder, for: .all)
             .ignoresSafeArea(.container, edges: sizeClass == .compact && side > 0 ? .horizontal : [])
             .background {
                 Color.clear.onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.trailing } action: { side = $0 }
@@ -231,32 +264,6 @@ struct HoyProfileButton: View {
         if let demo = LaunchFlags.string("cenitInicial") { return demo }
         #endif
         return UserProfile.initial(of: profile)
-    }
-}
-
-/// Lo primero al abrir tu perfil: tu reloj y Ajustes, lo que la insignia prometía.
-struct TuShortcuts: View {
-    let onWatch: () -> Void
-    let onSettings: () -> Void
-
-    var body: some View {
-        HStack(spacing: HoyRhythm.together) {
-            tile("applewatch", Text("Apple Watch"), Text(verbatim: WatchStatus.current.value), onWatch)
-            tile("gearshape", Text("Ajustes"), Text("Unidades, descanso y avisos"), onSettings)
-        }
-        .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private func tile(_ icon: String, _ title: Text, _ detail: Text, _ action: @escaping () -> Void) -> some View {
-        CenitTile(title, hint: detail, action: action) {
-            VStack(alignment: .leading, spacing: CenitSpacing.item) {
-                CenitIconTile(icon)
-                VStack(alignment: .leading, spacing: CenitSpacing.line) {
-                    title.cenitFont(.supporting, weight: .semibold)
-                    detail.cenitText(.meta).fixedSize(horizontal: false, vertical: true)
-                }
-            }
-        }
     }
 }
 

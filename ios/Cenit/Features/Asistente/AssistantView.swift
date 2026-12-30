@@ -15,7 +15,6 @@ struct AssistantView: View {
 
     @Environment(AppModel.self) private var app
     @Environment(\.modelContext) private var context
-    @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var model: AssistantModel?
@@ -38,7 +37,6 @@ struct AssistantView: View {
                 }
             }
         }
-        .cenitBalancedEdges()
         .cenitScreenBackground(ground: true)
         .foregroundStyle(CenitColor.label)
         .ownHeader()
@@ -49,32 +47,22 @@ struct AssistantView: View {
 
     private func content(_ model: AssistantModel) -> some View {
         @Bindable var model = model
-        return ScrollView {
-            VStack(alignment: .leading, spacing: CenitSpacing.block) {
-                ScreenHeader(title: Text("Tu asistente"),
-                             subtitle: AssistantServices.link.isAvailable ? Text("Lo que cambió Siri y lo que proponen Claude y ChatGPT.")
-                                : Text("Lo que Siri o un modelo cambió en tus rutinas. Lo grande espera tu sí."), onBack: onBack)
-                if let onAsk {
-                    DisclosureRow(Text("Pregúntale"), subtitle: Text("Pregunta o pide un cambio; lo grande espera tu sí"), action: onAsk)
-                }
-                if let problem = model.problem {
-                    Text(problem)
-                        .cenitFont(.supporting)
-                        .foregroundStyle(CenitColor.destructive)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityAddTraits(.updatesFrequently)
-                }
-                if !model.pending.isEmpty { pending(model) }
-                recent(model)
-                models(model)
+        let subtitle = Text("Revisa los cambios de Siri y de tu asistente")
+        return CenitDetailScreen(Text("Tu asistente"), subtitle: subtitle, backLabel: Text("Atrás"), onBack: onBack) {
+            if let onAsk {
+                DisclosureRow(Text("Pregúntale"), subtitle: Text("Haz una pregunta o pide un cambio"), action: onAsk)
             }
-            .padding(.horizontal, CenitSpacing.screenMargin)
-            .padding(.horizontal, CenitSpacing.inline)
-            .padding(.bottom, CenitSpacing.screenBottom)
-            .frame(maxWidth: sizeClass == .regular ? TuView.regularWidth : .infinity, alignment: .leading)
-            .frame(maxWidth: .infinity)
+            if let problem = model.problem {
+                Text(problem)
+                    .cenitFont(.supporting)
+                    .foregroundStyle(CenitColor.destructive)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.updatesFrequently)
+            }
+            if !model.pending.isEmpty { pending(model) }
+            recent(model)
+            models(model)
         }
-        .scrollIndicators(.hidden)
         .defaultScrollAnchor(DemoClock.scrollTarget == "fondo" ? .bottom : .top)
     }
 
@@ -82,35 +70,37 @@ struct AssistantView: View {
 
     // MARK: Por revisar
 
+    @ViewBuilder
+    private func actions(_ row: AssistantChangeRow, _ model: AssistantModel, stacked: Bool) -> some View {
+        Button { withAnimation(motion) { model.discard(row.id) } } label: { Text("Descartar") }
+            .buttonStyle(.cenitCapsule(.secondary, size: .compact, fullWidth: stacked, wraps: stacked))
+            .accessibilityValue(Text(row.title))
+            .accessibilityHint(Text("No se cambia nada"))
+        Button { withAnimation(motion) { model.apply(row.id) } } label: { Text("Aplicar el cambio") }
+            .buttonStyle(.cenitCapsule(.primary, size: .compact, fullWidth: true, wraps: stacked))
+            .accessibilityValue(Text(row.title))
+            .accessibilityHint(Text("Aplica el cambio en tus rutinas"))
+    }
+
     private func pending(_ model: AssistantModel) -> some View {
-        CenitSection(Text("Por revisar"), icon: "tray") {
+        CenitSection(Text("Por revisar"), subtitle: Text("Tú decides qué cambios aplicar"), icon: "tray") {
             ForEach(model.pending) { row in
                 VStack(alignment: .leading, spacing: CenitSpacing.group) {
                     VStack(alignment: .leading, spacing: CenitSpacing.line) {
-                        Text(row.byline).cenitFont(.meta).foregroundStyle(CenitColor.secondaryLabel)
+                        TrainingSummaryText(row.byline).cenitFont(.meta).foregroundStyle(CenitColor.secondaryLabel)
                         Text(row.title).cenitFont(.rowTitle)
                         if let detail = row.detail {
-                            Text(detail).cenitFont(.supporting).foregroundStyle(CenitColor.secondaryLabel)
+                            TrainingSummaryText(detail).cenitFont(.supporting).foregroundStyle(CenitColor.secondaryLabel)
                         }
                     }
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityElement(children: .combine)
                     if let compare = row.compare { ProposalCompare(compare: compare) }
-                    let buttons = typeSize.isAccessibilitySize
-                        ? AnyLayout(VStackLayout(spacing: CenitSpacing.item))
-                        : AnyLayout(HStackLayout(spacing: CenitSpacing.item))
-                    buttons {
-                        // Lo que mide: con dos mitades iguales, en el Duo cerrado «Aplicar el cambio» se encogía.
-                        Button { withAnimation(motion) { model.discard(row.id) } } label: {
-                            Text("Descartar").frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : nil)
+                    ViewThatFits(in: .horizontal) {
+                        if !typeSize.isAccessibilitySize {
+                            HStack(spacing: CenitSpacing.item) { actions(row, model, stacked: false) }
                         }
-                        .buttonStyle(.cenitCapsule(.secondary, size: .compact, fullWidth: typeSize.isAccessibilitySize))
-                        .accessibilityHint(Text("No se cambia nada"))
-                        Button { withAnimation(motion) { model.apply(row.id) } } label: {
-                            Text("Aplicar el cambio").frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.cenitCapsule(.primary, size: .compact, fullWidth: true, wraps: true))
-                        .accessibilityHint(Text("Aplica el cambio en tus rutinas"))
+                        VStack(spacing: CenitSpacing.item) { actions(row, model, stacked: true) }
                     }
                 }
                 .padding(CenitSpacing.cardPadding)
@@ -150,7 +140,7 @@ struct AssistantView: View {
         return layout {
             VStack(alignment: .leading, spacing: CenitSpacing.line) {
                 Text(row.title).cenitFont(.bodyText)
-                Text(row.byline).cenitFont(.meta).foregroundStyle(CenitColor.secondaryLabel)
+                TrainingSummaryText(row.byline).cenitFont(.meta).foregroundStyle(CenitColor.secondaryLabel)
             }
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -203,7 +193,19 @@ struct ExternalModelSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var kind: ConnectorProvider.Kind = .deepseek
-    @State private var keyText = ""
+    // Solo durante esta hoja. Cambiar de segmento no borra ni traslada la clave.
+    @State private var drafts: [String: String] = [:]
+    private var draftID: String {
+        guard kind == .custom else { return kind.rawValue }
+        return "custom:" + (ProviderURL.parse(customURL)?.absoluteString ?? customURL)
+    }
+
+    private var keyBinding: Binding<String> {
+        let id = draftID
+        return Binding(get: { drafts[id] ?? "" }, set: { drafts[id] = $0.isEmpty ? nil : $0 })
+    }
+
+    private var keyText: String { keyBinding.wrappedValue }
     @State private var editingKey = false
     @State private var customURL = ""
     @State private var customModel = ""
@@ -212,6 +214,7 @@ struct ExternalModelSheet: View {
     @State private var healthRecipient: ConnectorProvider?
     @State private var permissionFailed = false
     @State private var confirmingRemoval = false
+    @State private var failedRemoval: ConnectorProvider?
     @State private var saveError = false
 
     var body: some View {
@@ -232,9 +235,16 @@ struct ExternalModelSheet: View {
                     .cenitFont(.meta).foregroundStyle(CenitColor.destructive)
             }
             explains
-            if settings.status != .off {
-                Button(role: .destructive) { confirmingRemoval = true } label: {
-                    Text("Quitar la conexión").cenitFont(.bodyText).foregroundStyle(CenitColor.destructive)
+            if showsCurrentProvider, settings.status != .off {
+                let retry = failedRemoval != nil && failedRemoval == settings.provider
+                if retry {
+                    Text("Se quitaron los permisos, pero no se pudo borrar la clave del Llavero.")
+                        .cenitFont(.meta).foregroundStyle(CenitColor.destructive)
+                }
+                Button(role: .destructive) {
+                    if retry { removeConnection() } else { confirmingRemoval = true }
+                } label: {
+                    (retry ? Text("Reintentar") : Text("Quitar la conexión")).cenitFont(.bodyText).foregroundStyle(CenitColor.destructive)
                         .cenitTouchTarget(text: .bodyText)
                 }
                 .buttonStyle(.plain)
@@ -246,10 +256,7 @@ struct ExternalModelSheet: View {
         .cenitConfirm(isPresented: $confirmingRemoval, title: Text("¿Quitar la conexión?"),
                       message: Text("Se borra tu clave del Llavero y Curlift deja de mandar datos a este proveedor."),
                       confirm: Text("Quitar la conexión"), cancel: Text("Mantener la conexión")) {
-            settings.disconnect()
-            connectionChanged()
-            keyText = ""
-            editingKey = false
+            removeConnection()
         }
         .cenitConfirm(isPresented: $askingHealth, title: Text("Datos de salud"),
                       message: Text(settings.healthStatement.text(english: AppLanguage.isEnglish)),
@@ -291,18 +298,31 @@ struct ExternalModelSheet: View {
         }
     }
 
+    private func removeConnection() {
+        guard showsCurrentProvider else { return }
+        let removed = settings.disconnect()
+        connectionChanged()
+        guard removed else {
+            failedRemoval = settings.provider
+            return
+        }
+        drafts[draftID] = nil
+        editingKey = false
+    }
+
     private func connectionChanged() {
+        failedRemoval = nil
         ChatStore.reset()
         InsightServices.reconfigure()
     }
 
     private var kindBinding: Binding<ConnectorProvider.Kind> {
         Binding(get: { kind }) { newValue in
+            guard newValue != kind else { return }
             permissionFailed = false
             urlError = false
             kind = newValue
-            keyText = ""
-            editingKey = false
+            editingKey = !keyText.isEmpty
             if newValue != .custom || settings.provider(.custom) != nil {
                 settings.select(newValue)
                 connectionChanged()
@@ -360,35 +380,48 @@ struct ExternalModelSheet: View {
 
     // MARK: Tu clave
 
-    private var hasKey: Bool { settings.provider(kind) != nil && settings.hasKey(kind) }
+    private var showsCurrentProvider: Bool { settings.selectedKind == kind && !customDirty }
+    private var hasKey: Bool {
+        guard let provider = settings.provider(kind) else { return false }
+        return (kind != .custom || ProviderURL.parse(customURL) == provider.baseURL) && settings.hasKey(kind)
+    }
 
     private var keyField: some View {
         VStack(alignment: .leading, spacing: CenitSpacing.item) {
             Text("Tu clave").cenitFont(.supporting).foregroundStyle(CenitColor.secondaryLabel)
-            HStack(spacing: CenitSpacing.item) {
-                if hasKey, !editingKey {
+            CenitAdaptiveRow(spacing: CenitSpacing.item, stackedSpacing: CenitSpacing.item) {
+                if hasKey, !editingKey, keyText.isEmpty {
                     Button { editingKey = true } label: {
-                        Text(verbatim: settings.maskedKey(kind) ?? "")
-                            .cenitFont(.bodyText)
-                            .monospaced()
-                            .lineLimit(1)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .cenitTouchTarget(text: .bodyText)
+                        let masked = settings.maskedKey(kind) ?? ""
+                        ViewThatFits(in: .horizontal) {
+                            Text(verbatim: masked).fixedSize()
+                            Text(verbatim: "••••" + masked.suffix(4)).minimumScaleFactor(CenitShrink.tight)
+                        }
+                        .cenitFont(.bodyText)
+                        .monospaced()
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, minHeight: CenitButtonHeight.minTapTarget, alignment: .leading)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text("Tu clave, guardada"))
                     .accessibilityHint(Text("Toca para cambiarla"))
-                    Button("Probar") { Task { await settings.test() } }
-                        .buttonStyle(.cenitCapsule(.outline, size: .filter))
-                        .background(CenitColor.sheet, in: Capsule())
-                        .disabled(settings.testState == .testing || customDirty)
+                    Button("Probar") {
+                        if settings.selectedKind != kind { settings.select(kind); connectionChanged() }
+                        Task { await settings.test() }
+                    }
+                    .buttonStyle(.cenitCapsule(.outline, size: .filter))
+                    .background(CenitColor.sheet, in: Capsule())
+                    .disabled(settings.testState == .testing || customDirty)
                 } else {
-                    SecureField(String(localized: "Pega tu clave"), text: $keyText)
+                    SecureField(String(localized: "Pega tu clave"), text: keyBinding)
+                        .disabled(kind == .custom && ProviderURL.parse(customURL) == nil)
                         .textContentType(.password)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .onSubmit(commitKeyIfTyped)
-                        .frame(maxWidth: .infinity)
+                        .frame(maxWidth: .infinity, minHeight: CenitButtonHeight.minTapTarget)
+                        .id(draftID)
                     Button("Guardar") { commitKeyIfTyped() }
                         .buttonStyle(.cenitCapsule(.outline, size: .filter))
                         .background(CenitColor.sheet, in: Capsule())
@@ -398,6 +431,7 @@ struct ExternalModelSheet: View {
             .cenitFont(.bodyText)
             .padding(.leading, CenitSpacing.screenMargin)
             .padding(.trailing, CenitSpacing.item)
+            .padding(.vertical, typeSize.isAccessibilitySize ? CenitSpacing.item : 0)
             .frame(minHeight: CenitButtonHeight.primary)
             .background(CenitColor.fill, in: RoundedRectangle(cornerRadius: CenitRadius.row, style: .continuous))
             Text(keyFootnote)
@@ -408,10 +442,11 @@ struct ExternalModelSheet: View {
         }
     }
 
-    private var isFailure: Bool { if case .failed = settings.testState { true } else { false } }
+    private var isFailure: Bool { if showsCurrentProvider, case .failed = settings.testState { true } else { false } }
 
     private var keyFootnote: String {
         let stored = String(localized: "Se guarda en el Llavero de este iPhone.")
+        guard showsCurrentProvider else { return stored }
         switch settings.testState {
         case .idle: return stored
         case .testing: return stored + " " + String(localized: "Probando…")
@@ -432,7 +467,7 @@ struct ExternalModelSheet: View {
         } else { settings.select(kind) }
         do throws(ConnectorSettings.SettingsError) {
             try settings.saveKey(trimmed, for: kind)
-            keyText = ""
+            drafts[draftID] = nil
             editingKey = false
             connectionChanged()
         } catch {
@@ -456,7 +491,7 @@ struct ExternalModelSheet: View {
     /// "Usarlo también para explicar": por qué sube, el resumen del Fin y el estancamiento con el modelo externo
     /// (`useForInsights`). Lee tu historial: sin ese permiso no se enciende.
     private var explains: some View {
-        let binding = Binding<Bool>(get: { settings.usesForInsights }) { on in
+        let binding = Binding<Bool>(get: { showsCurrentProvider && settings.usesForInsights }) { on in
             if settings.selectedKind != kind { settings.select(kind) }
             settings.useForInsights = on && settings.canUseForInsights
             connectionChanged()
@@ -467,7 +502,7 @@ struct ExternalModelSheet: View {
     }
 
     private func permission(_ category: DataCategory, _ title: Text, _ subtitle: Text, first: Bool = false) -> some View {
-        let binding = Binding<Bool>(get: { settings.selectedKind == kind && settings.isAllowed(category) }) { on in
+        let binding = Binding<Bool>(get: { showsCurrentProvider && settings.isAllowed(category) }) { on in
             if settings.selectedKind != kind { settings.select(kind) }
             if category == .health, on {
                 healthRecipient = settings.provider

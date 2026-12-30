@@ -4,6 +4,55 @@ import Testing
 
 @Suite("Sesión: pasos, siguiente paso y acciones")
 struct SessionTests {
+    @Test func manualIdentitySurvivesRetimingAndReload() throws {
+        let now = Date.now
+        var session = WorkoutSession(routineName: "Libre", exercises: [], startedAt: now)
+        let old = try JSONEncoder().encode(session)
+        #expect(try JSONDecoder().decode(WorkoutSession.self, from: old).manualHealthID == nil)
+        let id = UUID()
+        session.manualHealthID = id
+        let moved = session.retimed(start: now.addingTimeInterval(-3600), end: now)
+        let data = try JSONEncoder().encode(moved)
+        #expect(try JSONDecoder().decode(WorkoutSession.self, from: data).manualHealthID == id)
+    }
+
+    @Test("Cada anuncio coincide con Hecha, incluso al editar las reps o quitar un compañero")
+    func supersetPreview() throws {
+        for counts in [[2, 2], [3, 1], [1, 3], [3, 2, 1]] {
+            for remove in [false, true] {
+                let group = counts.enumerated().map { i, n in
+                    SessionExercise(exerciseID: "e\(i)", name: "E\(i)",
+                                    sets: Array(repeating: .work(20, reps: 12), count: n), supersetGroup: 1)
+                }
+                let end = SessionExercise(exerciseID: "out", name: "Fondos", sets: [.work(10, reps: 8)])
+                var session = WorkoutSession(routineName: "Test", exercises: group + [end], startedAt: .now)
+                if remove { session.removeExercise("e1") }
+                let order = session.steps
+                for (index, ref) in order.enumerated() {
+                    #expect(session.current == ref)
+                    let entry = SetEntry(weight: 20, reps: 4)
+                    let preview = session.nextStep(for: entry)
+                    let logged = session.logCurrent(entry, at: .now)
+                    let result = try #require(logged)
+                    #expect(preview == result.next)
+                    let following = order.dropFirst(index + 1).first
+                    #expect(session.current == following)
+                    switch preview {
+                    case .supersetNoRest(let then):
+                        #expect(then.ref == following)
+                        #expect(then.ref.index == ref.index && then.ref.slot != "out")
+                    case .rest(let plan, let then):
+                        #expect(then.ref == following)
+                        #expect(then.ref.index > ref.index || then.ref.slot == "out")
+                        #expect((plan.displaySeconds ?? 0) > 0)
+                    case .finish: #expect(following == nil)
+                    case .dropNoRest: Issue.record("No hay drops")
+                    }
+                }
+            }
+        }
+    }
+
     @Test("Orden con superserie: calentamiento primero y rondas A1, B1, A2…")
     func steps() {
         let session = Fixture.session()

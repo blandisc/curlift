@@ -135,7 +135,7 @@ struct TemplateTests {
         let previous = PreviousWorkout(date: day.addingTimeInterval(-7 * 86_400), duration: 3300, workingSetsDone: 19, volume: 7900)
         let two = WorkoutInsightInput(summary: summary(records: [bench, inclineRecord]), previous: previous)
         #expect(templates.workoutSummaryText(two, context: es)
-            == "Rompiste 2 récords: press banca y press inclinado. Levantaste 6% más que la vez pasada.")
+            == "Rompiste 2 récords: press banca y press inclinado. Levantaste 6% más que la vez pasada.")
         #expect(templates.workoutSummaryText(two, context: en)
             == "You set 2 records: press banca and press inclinado. You lifted 6% more than last time.")
         let one = WorkoutInsightInput(summary: summary(records: [bench]))
@@ -146,7 +146,7 @@ struct TemplateTests {
         let same = WorkoutInsightInput(summary: summary(volume: 7950), previous: previous)
         #expect(templates.workoutSummaryText(same, context: en) == "You did all 19 sets in 56 min. You lifted the same as last time: 8.0 t.")
         let less = WorkoutInsightInput(summary: summary(volume: 7000), previous: previous)
-        #expect(templates.workoutSummaryText(less, context: es) == "Hiciste las 19 series en 56 min. Levantaste 11% menos que la vez pasada.")
+        #expect(templates.workoutSummaryText(less, context: es) == "Hiciste las 19 series en 56 min. Levantaste 11% menos que la vez pasada.")
     }
 
     @Test("La sugerencia del estancamiento")

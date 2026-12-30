@@ -212,7 +212,18 @@ struct AsistentesPropuestasTests {
         #expect(lab.proposals.review([old]) == [old.id: .doesNotFit])
         let many = try (1...12).map { try lab.sets(UInt8($0), add: Double($0) * 2.5) }
         #expect(lab.proposals.review(many).count == 2 && lab.log.pending().count == 10)
+        let fresh = AssistantChangeText(context: lab.context, now: lab.now)
+        let count = lab.log.pending().count { fresh.canReview($0) }
+        #expect(count == 10)
+        #expect(!fresh.hasCalculatedPlan)
+        let first = try #require(lab.log.pending().first)
+        #expect(fresh.compare(first) != nil)
+        #expect(fresh.hasCalculatedPlan)
         lab.now = lab.now.addingTimeInterval(8 * 86_400)
+        let stale = AssistantChangeText(context: lab.context, now: lab.now)
+        let visible = lab.log.pending().filter { stale.canReview($0) }
+        #expect(visible.isEmpty)
+        #expect(lab.log.pending().count == 10)
         let before = lab.routine.toolItems
         let model = lab.model()
         #expect(model.pending.isEmpty && lab.log.pending().isEmpty && lab.routine.toolItems == before)
@@ -305,7 +316,7 @@ struct AsistentesAppTests {
         try Seed.run(in: context, now: canvasToday)
         try plant(context)
         try context.save()
-        let source = await AssistantCopyReader.source(container: container, now: canvasToday)
+        let source = await AssistantCopyReader.source(container: container, now: canvasToday, historyInPlan: true)
         #expect(!source.workouts.isEmpty && !source.routines.isEmpty && !source.planned.isEmpty)
         let text = CopyBuilder.pieces(source, permissions: Set(AssistantPermission.allCases)).values.map { String(decoding: $0, as: UTF8.self) }.joined()
         for mark in marks { #expect(!text.contains(mark), "\(mark)") }
@@ -313,7 +324,7 @@ struct AsistentesAppTests {
 
     private static let secret = "SECRETO"
 
-    @Test("Nada de Salud sale: ni pulso, ni calorías, ni su id, ni la fecha de nacimiento")
+    @Test("No salen el pulso, las calorías, el identificador de Salud ni la fecha de nacimiento")
     func healthStays() async throws {
         try await expectNotCopied([Self.secret, "987", "1931"]) { context in
             for workout in try context.fetch(FetchDescriptor<Workout>()) {
@@ -401,7 +412,7 @@ struct AsistentesAppTests {
         for effort in [6.0, 10.0] {
             for set in try context.fetch(FetchDescriptor<WorkoutSet>()) { set.rpe = effort }
             try context.save()
-            copies.append(CopyBuilder.pieces(await AssistantCopyReader.source(container: container, now: canvasToday), permissions: Set(AssistantPermission.allCases)))
+            copies.append(CopyBuilder.pieces(await AssistantCopyReader.source(container: container, now: canvasToday, historyInPlan: true), permissions: Set(AssistantPermission.allCases)))
             here.append(AssistantPlan(context: context, now: canvasToday, leavesPhone: false).rows(of: routine).map(\.sets))
         }
         #expect(here[0] != here[1], "Si aquí no cambia nada, esta prueba no prueba nada")
@@ -424,7 +435,7 @@ struct AsistentesAppTests {
                 set.targetReps += reps
             }
             try context.save()
-            copies.append(CopyBuilder.pieces(await AssistantCopyReader.source(container: container, now: canvasToday), permissions: Set(AssistantPermission.allCases)))
+            copies.append(CopyBuilder.pieces(await AssistantCopyReader.source(container: container, now: canvasToday, historyInPlan: true), permissions: Set(AssistantPermission.allCases)))
             here.append(AssistantPlan(context: context, now: canvasToday, leavesPhone: false).rows(of: routine).map(\.sets))
             for set in try context.fetch(FetchDescriptor<WorkoutSet>()) {
                 set.targetWeight -= weight
@@ -458,7 +469,7 @@ struct AsistentesAppTests {
                     set.targetReps += reps
                 }
                 try context.save()
-                copies.append(CopyBuilder.pieces(await AssistantCopyReader.source(container: container, now: canvasToday), permissions: Set(AssistantPermission.allCases)))
+                copies.append(CopyBuilder.pieces(await AssistantCopyReader.source(container: container, now: canvasToday, historyInPlan: true), permissions: Set(AssistantPermission.allCases)))
                 here.append(routines.flatMap { AssistantPlan(context: context, now: canvasToday, leavesPhone: false).rows(of: $0).map(\.sets) })
             }
             #expect(copies[0] == copies[1], "\(program.id)")
@@ -472,17 +483,55 @@ struct AsistentesAppTests {
         let container = try CenitSchema.makeContainer(inMemory: true)
         let context = container.mainContext
         try Seed.run(in: context, now: canvasToday)
-        let done = HoyData.load(in: context, now: canvasToday, countsRecords: false).days.filter { $0.kind == .done && $0.routineKey?.isEmpty == false }
-        try #require(!done.isEmpty)
-        let source = await AssistantCopyReader.source(container: container, now: canvasToday)
-        for day in done { #expect(source.planned[ToolCodec.day(day.date, calendar: WeekPlan.calendar)] == day.routineKey) }
+        let routines = try context.fetch(FetchDescriptor<Routine>())
+        let a = try pushRoutine(context)
+        let b = try #require(routines.first { $0.key != a.key })
+        let today = WeekPlan.mondayBasedWeekday(canvasToday)
+        for routine in routines { routine.weekdays = [] }
+        a.weekdays = [today]
+        try context.save()
+        let key = ToolCodec.day(canvasToday, calendar: WeekPlan.calendar)
+        let first = await AssistantCopyReader.source(container: container, now: canvasToday, historyInPlan: false)
+        #expect(first.planned[key] == a.key)
+        let workout = Workout(startedAt: canvasToday.addingTimeInterval(-120), routineName: b.localizedName,
+                              routineKey: b.key, type: b.trainingType)
+        workout.endedAt = canvasToday.addingTimeInterval(-10)
+        context.insert(workout)
+        try context.save()
+        let second = await AssistantCopyReader.source(container: container, now: canvasToday, historyInPlan: false)
+        let before = CopyBuilder.pieces(first, permissions: [.routines])
+        let after = CopyBuilder.pieces(second, permissions: [.routines])
+        #expect(before == after)
+        let monday = try #require(WeekPlan.week(containing: canvasToday).first)
+        context.insert(DaySwap(weekStart: monday, from: 0, to: today, routineKey: b.key))
+        try context.save()
+        let moved = await AssistantCopyReader.source(container: container, now: canvasToday, historyInPlan: false)
+        #expect(moved.planned[key] == b.key)
+    }
+
+    @Test("El lunes de la segunda semana rota de A a B solo con permiso de historial")
+    func rotatingProgramCopy() async throws {
+        let container = try CenitSchema.makeContainer(inMemory: true)
+        let context = container.mainContext
+        Seed.catalog(in: context)
+        let program = try #require(ProgramCatalog.program("empezar"))
+        let monday = try #require(WeekPlan.week(containing: canvasToday).first)
+        let enrolled = ProgramStore.start(program, context: context, now: monday)
+        let days = enrolled.sortedDays
+        let next = try #require(WeekPlan.calendar.date(byAdding: .day, value: 7, to: monday))
+        let key = ToolCodec.day(next, calendar: WeekPlan.calendar)
+        let full = await AssistantCopyReader.source(container: container, now: monday, historyInPlan: true)
+        let saved = await AssistantCopyReader.source(container: container, now: monday, historyInPlan: false)
+        #expect(days[0].routineKey != days[1].routineKey)
+        #expect(full.planned[key] == days[1].routineKey)
+        #expect(saved.planned[key] == days[0].routineKey)
     }
 
     @Test("La copia dice las mismas series que verás al empezar")
     func sameAsThePlan() async throws {
         let container = try CenitSchema.makeContainer(inMemory: true)
         try Seed.run(in: container.mainContext, now: canvasToday)
-        let source = await AssistantCopyReader.source(container: container, now: canvasToday)
+        let source = await AssistantCopyReader.source(container: container, now: canvasToday, historyInPlan: true)
         let routine = try pushRoutine(container.mainContext)
         let rows = AssistantPlan(context: container.mainContext, now: canvasToday, leavesPhone: true).rows(of: routine)
         let copied = try #require(source.routines.first { $0.id == routine.key })
@@ -585,6 +634,7 @@ struct AsistentesAppTests {
             var silent = false
             /// Cuánto tarda en contestar cada ruta.
             var slow: [String: Double] = [:]
+            var beforeErasing: (@Sendable () -> Void)?
             /// Aprueba y, como si la red lo hubiera mandado dos veces, contesta «caducada».
             var repeats = false
         }
@@ -603,6 +653,13 @@ struct AsistentesAppTests {
                 let route = asked.url?.lastPathComponent ?? ""
                 let (silent, wait) = store.withLock { ($0.silent, $0.slow[route] ?? 0) }
                 if silent { return .failure(.timedOut) }
+                if route == "desconectar" {
+                    let pause = store.withLock { store in
+                        defer { store.beforeErasing = nil }
+                        return store.beforeErasing
+                    }
+                    pause?()
+                }
                 if route == "aprobar" { store.withLock { $0.connections = [connection] } }
                 if wait > 0 { Thread.sleep(forTimeInterval: wait) }
                 return store.withLock { store in
@@ -682,16 +739,36 @@ struct AsistentesAppTests {
     func declineBeforeSending() async throws {
         let service = Service(), old = service.link()
         try await old.approve(service.request, permissions: [.routines], english: false)
+        // Termina también la sincronización que lanzó la aprobación anterior.
+        await old.sync()
         service.store.withLock { $0.silent = true }
-        try? await old.disconnectAll()
-        service.store.withLock { $0.silent = false; $0.slow = ["desconectar": 0.3] }
+        await #expect(throws: (any Error).self) { try await old.disconnectAll() }
+        let arrived = AsyncStream<Void>.makeStream()
+        let resume = DispatchSemaphore(value: 0)
+        service.store.withLock { store in
+            store.silent = false
+            store.beforeErasing = {
+                arrived.continuation.yield()
+                resume.wait()
+            }
+        }
         let link = service.link(), flow = await asking(service, link)
         #expect(link.isErasing)
         let sent = service.count("aprobar")
-        let connecting = Task { await flow.connect() }
-        try await wait { flow.isSending }
-        #expect(!link.isInDoubt(service.request))
-        #expect(await flow.decline())
+        let connecting = Task {
+            defer { arrived.continuation.finish() }
+            await flow.connect()
+        }
+        var events = arrived.stream.makeAsyncIterator()
+        let erasing: Void? = await events.next()
+        try #require(erasing != nil, "El servicio recibió el borrado pendiente")
+        #expect(flow.isSending && link.isErasing && !link.isInDoubt(service.request))
+        // Ejecuta el «no» hasta su primera suspensión. Su confirmación puede
+        // necesitar la misma cola del servicio, así que primero suelta el borrado.
+        let declining = Task.immediate { @MainActor in await flow.decline() }
+        #expect(flow.phase == .stopping(service.request))
+        resume.signal()
+        #expect(await declining.value)
         await connecting.value
         #expect(service.count("aprobar") == sent && flow.phase == .stopped(service.request))
         try await service.expectNothing(link)
@@ -771,7 +848,7 @@ struct AsistentesAppTests {
         let lab = try Lab()
         AcceptedLoad.add(AcceptedLoad(routineKey: "a", exerciseKey: "b", sets: [.work(100, reps: 5)], date: lab.now), defaults: lab.defaults)
         #expect(AcceptedLoad.stored(lab.defaults).count == 1)
-        try DataReset.eraseAll(in: lab.context, defaults: lab.defaults)
+        try DataReset.eraseAll(in: lab.context, defaults: lab.defaults, recordings: emptyTestRecordings())
         #expect(AcceptedLoad.stored(lab.defaults).isEmpty)
     }
 

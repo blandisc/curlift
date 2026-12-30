@@ -93,6 +93,7 @@ public struct CenitStepper<Value: Strideable & Sendable>: View where Value.Strid
                 .foregroundStyle(CenitColor.label)
                 .frame(minWidth: Self.valueMinWidth)
                 .lineLimit(1)
+                .minimumScaleFactor(CenitShrink.number)
             button(systemImage: "plus", enabled: canIncrement) { value = value.advanced(by: step) }
         }
         .padding(CenitSpacing.xxxs)
@@ -114,6 +115,7 @@ public struct CenitStepper<Value: Strideable & Sendable>: View where Value.Strid
         Button(action: action) {
             Image(systemName: systemImage)
                 .cenitFont(.supporting, weight: .semibold)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .foregroundStyle(enabled ? CenitColor.label : CenitColor.secondaryLabel)
                 .frame(width: CenitButtonHeight.roundInRow, height: CenitButtonHeight.roundInRow)
                 // − y + se ven de 32, pero se tocan en 44 × 44 (crecen hacia el número, que no se toca).

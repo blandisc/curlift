@@ -19,17 +19,21 @@ struct HoyWeeklyWeight: Equatable {
 
     /// De la más vieja a la más nueva; siempre hay una.
     let weeks: [Week]
+    /// La última medición para Anotar peso, sin promediar ni redondear.
+    let lastReading: Double
     /// La escala nunca abarca menos de 3 kg: medio kilo se ve como medio kilo.
     static let least = 3.0
 
     init?(_ readings: [BodyMassReading], now: Date, unit: MassUnit = WeightDisplay.unit) {
         let calendar = WeekPlan.calendar
-        let byWeek = Dictionary(grouping: readings.filter { $0.date <= now }) { calendar.dateInterval(of: .weekOfYear, for: $0.date)?.start ?? $0.date }
+        let available = readings.filter { $0.date <= now }
+        guard let last = available.max(by: { $0.date < $1.date }) else { return nil }
+        lastReading = last.kilograms
+        let byWeek = Dictionary(grouping: available) { calendar.dateInterval(of: .weekOfYear, for: $0.date)?.start ?? $0.date }
         weeks = byWeek.sorted { $0.key < $1.key }.map { start, all in
             let average = all.reduce(0) { $0 + $1.kilograms } / Double(all.count)
             return Week(start: start, kilograms: unit.kilograms((unit.value(average) * 10).rounded() / 10))
         }
-        if weeks.isEmpty { return nil }
     }
 
     var latest: Double { weeks[weeks.count - 1].kilograms }
@@ -92,6 +96,7 @@ struct HoyFacts {
     let week: [HoyPatchDay]
     let weight: HoyWeeklyWeight?
     let weightLoaded: Bool
+    var canLogWeight: Bool { weightLoaded || weight != nil }
     let inSession: Bool
     let routines: [Routine]
     let workouts: [Workout]
@@ -102,11 +107,112 @@ struct HoyFacts {
     let todayKey: String?
     let next: (key: String, label: String)?
 
-    var said: (number: String, detail: String) { panorama.weekSaid(inSession: inSession) }
+    // Una vez por instantánea, al primer uso. El historial largo no retrasa la portada.
+    private let sheets = SheetData()
+    var snapshot: ObjectIdentifier { ObjectIdentifier(sheets) }
+
+    // Un bloque por cuadro. Solo datos de esta instantánea, nunca vistas ni consultas nuevas.
+    func prepareSheets(whileIdle idle: () -> Bool) async {
+        guard !sheets.prepared else { return }
+        func ready() async -> Bool {
+            await HoyFrame.next()
+            return !Task.isCancelled && idle()
+        }
+        guard await ready() else { return }
+        _ = weightPoints
+        guard await ready() else { return }
+        _ = said
+        _ = parts
+        guard await ready() else { return }
+        _ = grouped
+        for mark in panorama.marks {
+            guard await ready() else { return }
+            _ = points(mark)
+            _ = positions(mark)
+        }
+        if sheets.months == nil {
+            guard await ready() else { return }
+            let next = HoyMonth.batch(self)
+            while sheets.months == nil {
+                guard await ready() else { return }
+                sheets.months = next()
+            }
+        }
+        sheets.prepared = true
+    }
+    @MainActor private final class SheetData {
+        var prepared = false
+        var months: [HoyMonth]?
+        var said: (number: String, detail: String)?
+        var weightPoints: [HoyChart.Point]?
+        var parts: [Part]?
+        var grouped: [String: [HoyPanorama.Record]]?
+        var points: [String: [HoyChart.Point]] = [:]
+        var positions: [String: [Date: Int]] = [:]
+    }
+
+    struct Part: Identifiable {
+        var title: String
+        var days: [HoyPatchDay]
+        var id: String { title }
+    }
+
+    var months: [HoyMonth] {
+        if let value = sheets.months { return value }
+        let value = HoyMonth.all(self)
+        sheets.months = value
+        return value
+    }
+
+    var said: (number: String, detail: String) {
+        if let value = sheets.said { return value }
+        let value = panorama.weekSaid(inSession: inSession)
+        sheets.said = value
+        return value
+    }
+
+    var weightPoints: [HoyChart.Point] {
+        if let value = sheets.weightPoints { return value }
+        let value = weight?.weeks.map { HoyChart.Point(date: $0.start, value: $0.kilograms) } ?? []
+        sheets.weightPoints = value
+        return value
+    }
+
+    var parts: [Part] {
+        if let value = sheets.parts { return value }
+        let days = week.filter { !$0.isEmpty }
+        let value = [Part(title: String(localized: "Hecho", comment: "Tu semana: lo ya entrenado"), days: days.filter { !$0.isAhead }),
+                Part(title: String(localized: "Hoy"), days: days.filter { $0.isAhead && $0.isToday }),
+                Part(title: String(localized: "Falta", comment: "Tu semana: lo que viene"), days: days.filter { $0.isAhead && !$0.isToday })].filter { !$0.days.isEmpty }
+        sheets.parts = value
+        return value
+    }
+
+    var grouped: [String: [HoyPanorama.Record]] {
+        if let value = sheets.grouped { return value }
+        let value = Dictionary(grouping: panorama.records, by: \.exercise)
+        sheets.grouped = value
+        return value
+    }
+
+    func points(_ mark: HoyLiftMark) -> [HoyChart.Point] {
+        if let value = sheets.points[mark.id] { return value }
+        let gold = records(mark.id).first?.date
+        let value = mark.points.map { HoyChart.Point(date: $0.date, value: $0.value, isRecord: $0.isRecord, isGold: $0.date == gold) }
+        sheets.points[mark.id] = value
+        return value
+    }
+
+    func positions(_ mark: HoyLiftMark) -> [Date: Int] {
+        if let value = sheets.positions[mark.id] { return value }
+        let value = Dictionary(mark.points.enumerated().map { ($1.date, $0) }, uniquingKeysWith: { first, _ in first })
+        sheets.positions[mark.id] = value
+        return value
+    }
 
     func mark(_ id: String) -> HoyLiftMark? { panorama.marks.first { $0.id == id } }
     /// Los récords de un ejercicio, del más nuevo al más viejo.
-    func records(_ id: String) -> [HoyPanorama.Record] { panorama.records.filter { $0.exercise == id } }
+    func records(_ id: String) -> [HoyPanorama.Record] { grouped[id] ?? [] }
     /// El récord más reciente de todos: el único que va en dorado.
     func isLatest(_ record: HoyPanorama.Record?) -> Bool { record != nil && record?.id == panorama.records.first?.id }
 
@@ -136,7 +242,7 @@ struct HoyFacts {
     func routine(_ key: String) -> Routine? { routines.first { $0.key == key } }
 
     /// Los músculos que tu semana trae, del que más al que menos: nadie lee un cero.
-    var muscles: [HoySeries.Row] { series.rows.filter { $0.total > 0 }.reversed() }
+    var muscles: [HoySeries.Row] { series.byVolume }
 }
 
 extension HoyLiftMark {
@@ -160,7 +266,14 @@ extension HoyLiftMark {
     }
 
     /// Una repetición pesa en la gráfica lo que un kilo.
-    var spread: Double { max(1, (points.map(\.value).max() ?? 0) - first) }
+    private var extent: Double { (points.map(\.value).max() ?? 0) - low }
+    var spread: Double { max(1, extent) }
+
+    func lineFrame(in row: CGRect, scale: Double) -> CGRect {
+        let span = extent
+        let height = row.height * CGFloat(span / max(1, span, scale))
+        return CGRect(x: row.minX, y: span == 0 ? row.midY : row.maxY - height, width: row.width, height: height)
+    }
 }
 
 /// Lo que hacen las hojas y no es abrir otra: lo pone el Inicio.
@@ -179,8 +292,6 @@ struct HoyStageActions {
     /// Tu fuerza completa y tu racha con su pausa.
     var strength: () -> Void = {}
     var streak: () -> Void = {}
-    /// Tus series de cada semana, con la meta por músculo.
-    var weekly: () -> Void = {}
     /// Elige un día de esta semana en las tarjetas de arriba.
     var show: (Date) -> Void = { _ in }
 }

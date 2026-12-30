@@ -57,7 +57,9 @@ extension DemoScreen {
         }
     }
 
-    /// La pestaña del Primer día del render del mismo nombre. `primer-progreso`: Entrenar con Tu progreso empujado.
+    /// Las fichas de progreso viven dentro de Hoy, en la zona «Cómo vas».
+    var firstDayScroll: String? { self == .primerProgreso ? "como-vas" : nil }
+
     var firstDayTab: AppTab? {
         switch self {
         case .primerHoy: .entrenar

@@ -19,6 +19,9 @@ struct ImportReviewStep: View {
     @State private var openDays: Set<UUID> = []
     @AccessibilityFocusState private var focusedQuestion: UUID?
     @State private var showsProgression = false
+    @State private var didSave = false
+    @State private var replacement: ProgramReplacement?
+    @State private var confirmedRunID: String?
     @State private var saveError = false
     /// Cómo se quiso guardar la última vez (rutinas o programa), para que "Reintentar" haga lo mismo.
     @State private var lastSaveAsProgram = false
@@ -47,7 +50,18 @@ struct ImportReviewStep: View {
         if let review = model.review {
             content(review)
                 .sheet(item: Binding(get: { editing.map(EditTarget.init) }, set: { editing = $0?.id })) { target in
-                    ImportExerciseSheet(model: model, itemID: target.id)
+                    ImportExerciseSheet(model: model, itemID: target.id, draft: review)
+                }
+                .sheet(item: $replacement, onDismiss: {
+                    guard let confirmedRunID else { return }
+                    self.confirmedRunID = nil
+                    save(asProgram: true, replacingRunID: confirmedRunID)
+                }) { current in
+                    CenitConfirmSheet(title: Text("¿Cambiar de programa?"),
+                                      message: Text("Terminará «\(current.name)». Las rutinas que creó se quedarán sin días asignados. Tu historial se conserva."),
+                                      confirm: Text("Cambiar a este programa"), cancel: Text("Seguir con el mío"), role: .normal) {
+                        confirmedRunID = current.runID
+                    }
                 }
                 .sheet(isPresented: $showsProgression) { ProgressionSheet(review: review) }
         }
@@ -57,23 +71,27 @@ struct ImportReviewStep: View {
 
     private func content(_ review: ImportReview) -> some View {
         let pending = Self.pendingItems(review)
-        let summary = pending.isEmpty ? ImportText.pendingSummary(review)
+        let historyOnly = review.days.isEmpty && !review.plan.history.isEmpty
+        let checkingHistory = !review.plan.history.isEmpty && duplicates == nil
+        let summary = pending.isEmpty ? (checkingHistory ? "" : ImportText.pendingSummary(review))
             : String(localized: "Ejercicios por revisar: \(pending.count).")
         return VStack(alignment: .leading, spacing: CenitSpacing.stack) {
-            ImportTitle(title: model.isShared ? Text("La rutina que te pasaron") : Text("Revisa tu plan"),
-                        subtitle: Text(verbatim: "\(ImportText.readSummary(review)) \(summary)"))
+            ImportTitle(title: model.isShared ? Text("La rutina que te pasaron") : (historyOnly ? Text("Revisa tu historial") : Text("Revisa tu plan")),
+                        subtitle: Text(verbatim: HoyReachableRecord.keepingUnits("\(ImportText.readSummary(review)) \(summary)")))
             // Una rutina que te pasaron ya dice de dónde viene en el título.
             if !model.isShared { originCard(review) }
             // Lo que falta se contesta aquí, una pregunta a la vez; los días quedan plegados debajo.
             if let first = pending.first { questionCard(first, count: pending.count, review: review) }
             if let duplicates, let line = ImportText.duplicates(new: duplicates.new, existing: duplicates.existing) {
-                Text(line).cenitText(.meta, numeric: true)
+                TrainingSummaryText(line).cenitText(.meta, numeric: true)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, CenitSpacing.inline)
             }
             if !review.plan.issues.isEmpty { issues(review.plan.issues) }
-            VStack(spacing: CenitSpacing.item) {
-                ForEach(review.days) { day in dayView(day, review: review) }
+            if !review.days.isEmpty {
+                VStack(spacing: CenitSpacing.item) {
+                    ForEach(review.days) { day in dayView(day, review: review) }
+                }
             }
             if review.exerciseCount > 0 { progressionRow(review) }
             saveButtons(review)
@@ -106,8 +124,8 @@ struct ImportReviewStep: View {
 
     private func originCard(_ review: ImportReview) -> some View {
         VStack(alignment: .leading, spacing: CenitSpacing.inline) {
-            Text(ImportText.originTitle(review.plan.origin)).cenitText(.meta)
-            Text(ImportText.planLine(review)).cenitText(.supporting, numeric: true)
+            TrainingSummaryText(ImportText.originTitle(review.plan.origin)).cenitText(.meta)
+            TrainingSummaryText(ImportText.planLine(review)).cenitText(.supporting, numeric: true)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(CenitSpacing.cardPadding)
@@ -129,7 +147,8 @@ struct ImportReviewStep: View {
             }
             .padding(.top, CenitSpacing.item)
         } label: {
-            Text("Para revisar · \(issues.count)").cenitFont(.supporting, weight: .semibold)
+            TrainingSummaryText(String(localized: "Para revisar · \(issues.count)")).cenitFont(.supporting, weight: .semibold)
+                .frame(minHeight: CenitButtonHeight.minTapTarget)
         }
         .tint(CenitColor.secondaryLabel)
         .padding(.horizontal, CenitSpacing.inline)
@@ -148,14 +167,14 @@ struct ImportReviewStep: View {
                 HStack(spacing: CenitSpacing.group) {
                     VStack(alignment: .leading, spacing: CenitSpacing.line) {
                         dayTitle(day)
-                        Text(day.items.isEmpty ? String(localized: "Este día no trae ejercicios: no se guarda") : ImportText.dayLine(day))
+                        TrainingSummaryText(day.items.isEmpty ? String(localized: "Este día no trae ejercicios: no se guarda") : ImportText.dayLine(day))
                             .cenitText(.meta, numeric: true)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     if !isOpen, !typeSize.isAccessibilitySize {
                         HStack(spacing: Self.figureOverlap) {
-                            ForEach(day.items.prefix(Self.figureCount)) { item in ExerciseImage(size: .stack, artwork: Figures.of(item.suggestedKey)) }
+                            ForEach(day.items.prefix(Self.figureCount)) { item in ExerciseImage(size: .stack, artwork: Figures.of(item.artworkKey)) }
                         }
                         .accessibilityHidden(true)
                     }
@@ -192,7 +211,7 @@ struct ImportReviewStep: View {
                 .cenitFont(.meta, weight: .semibold, numeric: true)
                 .contentTransition(.numericText())
             HStack(spacing: CenitSpacing.cardPadding) {
-                if item.state != .new { ExerciseImage(size: .top, artwork: Figures.of(item.suggestedKey)) }
+                if item.state != .new { ExerciseImage(size: .top, artwork: Figures.of(item.artworkKey)) }
                 VStack(alignment: .leading, spacing: CenitSpacing.line) {
                     Text(verbatim: review.displayName(item)).cenitText(.sectionTitle)
                     Text(ImportText.question(item, origin: origin)).cenitText(.supporting)
@@ -208,11 +227,11 @@ struct ImportReviewStep: View {
                     Button { model.review?.accept(item.id) } label: {
                         if item.state == .confirm { Text("Sí, es ese") } else { Text("Crear") }
                     }
-                    .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true))
+                    .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true, wraps: true))
                     .accessibilityHint(item.state == .confirm ? Text("Usa \(review.displayName(item))") : Text("Crea el ejercicio"))
                 }
                 Button { editing = item.id } label: { item.needsDecision ? Text("Es otro") : Text("Editar") }
-                    .buttonStyle(.cenitCapsule(item.needsDecision ? .secondary : .primary, size: .primary, fullWidth: true))
+                    .buttonStyle(.cenitCapsule(item.needsDecision ? .secondary : .primary, size: .primary, fullWidth: true, wraps: true))
             }
         }
         .padding(CenitSpacing.cardPadding)
@@ -227,7 +246,7 @@ struct ImportReviewStep: View {
         Group {
             if case .csv = model.review?.plan.origin { Text(verbatim: day.displayName) }
             else if model.isShared { Text(verbatim: day.displayName) }
-            else { Text("Día \(day.number) · \(day.displayName)") }
+            else { TrainingSummaryText(String(localized: "Día \(day.number) · \(day.displayName)")) }
         }
         .cenitText(.rowTitle)
         .fixedSize(horizontal: false, vertical: true)
@@ -267,15 +286,16 @@ struct ImportReviewStep: View {
                         Circle().strokeBorder(CenitColor.tertiaryLabel, lineWidth: CenitStroke.hairline)
                             .frame(width: CenitButtonHeight.round, height: CenitButtonHeight.round)
                     } else {
-                        ExerciseImage(size: .row, artwork: Figures.of(item.suggestedKey))
+                        ExerciseImage(size: .row, artwork: Figures.of(item.artworkKey))
                     }
                     VStack(alignment: .leading, spacing: CenitSpacing.line) {
-                        Text(verbatim: review.displayName(item)).cenitText(.bodyText).lineLimit(2)
+                        Text(verbatim: review.displayName(item)).cenitText(.bodyText).fixedSize(horizontal: false, vertical: true)
                         Text(ImportText.setsLine(item.exercise)).cenitText(.meta, numeric: true)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     if attention { stateLabel(item) }
                 }
+                .frame(minHeight: CenitButtonHeight.minTapTarget)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -326,13 +346,15 @@ struct ImportReviewStep: View {
         VStack(spacing: CenitSpacing.item) {
             if review.plan.program != nil {
                 Button("Guardar como programa") { save(asProgram: true) }
-                    .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true))
+                    .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true, wraps: true))
                     .disabled(!review.canSave)
-                Button("Guardar solo las rutinas") { save(asProgram: false) }
-                    .buttonStyle(.plain)
-                    .cenitText(.supporting, weight: .semibold)
-                    .frame(maxWidth: .infinity, minHeight: CenitButtonHeight.compact)
-                    .disabled(!review.canSave)
+                Button { save(asProgram: false) } label: {
+                    Text("Guardar solo las rutinas").cenitText(.supporting, weight: .semibold)
+                        .frame(maxWidth: .infinity, minHeight: CenitButtonHeight.compact)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(!review.canSave)
             } else if !review.plan.history.isEmpty {
                 if let duplicates {
                     let includesRoutines = review.exerciseCount > 0
@@ -346,12 +368,12 @@ struct ImportReviewStep: View {
                     } label: {
                         Text(Self.historyAction(new: duplicates.new, includesRoutines: includesRoutines))
                     }
-                    .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true))
+                    .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true, wraps: true))
                     .disabled(!review.canSave)
                 } else if historyUnavailable {
                     Text("No se pudo leer tu historial para comprobar sesiones repetidas.").cenitText(.supporting)
                     Button("Reintentar") { refreshCount(review) }
-                        .buttonStyle(.cenitCapsule(.secondary, size: .primary, fullWidth: true))
+                        .buttonStyle(.cenitCapsule(.secondary, size: .primary, fullWidth: true, wraps: true))
                 } else {
                     ProgressView()
                 }
@@ -359,7 +381,7 @@ struct ImportReviewStep: View {
                 Button { save(asProgram: false) } label: {
                     model.isShared ? Text("Guardar la rutina") : Text("Guardar las rutinas")
                 }
-                .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true))
+                .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true, wraps: true))
                 .disabled(!review.canSave)
             }
             if let blocker = ImportText.saveBlocker(review) {
@@ -371,12 +393,17 @@ struct ImportReviewStep: View {
         }
     }
 
-    private func save(asProgram: Bool) {
-        guard let review = model.review, review.plan.history.isEmpty || duplicates != nil else { return }
+    private func save(asProgram: Bool, replacingRunID: String? = nil) {
+        guard !didSave, let review = model.review, review.plan.history.isEmpty || duplicates != nil else { return }
         lastSaveAsProgram = asProgram
         do {
             if let result = try model.save(context: context, programSink: programSink, asProgram: asProgram, now: .now,
-                                           reviewedNewSessions: duplicates?.new) { onSaved(result) }
+                                           reviewedNewSessions: duplicates?.new, replacingRunID: replacingRunID) {
+                didSave = true
+                onSaved(result)
+            }
+        } catch let warning as ProgramReplacement {
+            replacement = warning
         } catch ImportDuplicates.ValidationError.historyChanged {
             refreshCount(review)
             historyChanged = !historyUnavailable
@@ -408,14 +435,24 @@ private struct ImportExerciseSheet: View {
     /// "Crear con detalles": Nuevo ejercicio v1 con el nombre escrito.
     @State private var creatingDetails = false
 
-    private var item: ImportReview.Item? { model.review?.days.flatMap(\.items).first { $0.id == itemID } }
+    @State private var draft: ImportReview
+
+    init(model: ImportModel, itemID: UUID, draft: ImportReview) {
+        self.model = model
+        self.itemID = itemID
+        _draft = State(initialValue: draft)
+    }
+
+    private var item: ImportReview.Item? { draft.days.flatMap(\.items).first { $0.id == itemID } }
 
     var body: some View {
-        CenitSheetScreen(fit: .large, background: CenitColor.background) {
-            if let item, let review = model.review {
-                SheetHeader(Text(verbatim: review.displayName(item)), subtitle: Text(writtenLine(item)))
+        if let item {
+            CenitSheetScreen(Text(verbatim: draft.displayName(item)), fit: .large, background: CenitColor.background, pinned: true) {
+                HoySheetClose { dismiss.closingKeyboard() }
+            } content: {
+                Text(writtenLine(item)).cenitText(.supporting).fixedSize(horizontal: false, vertical: true)
                 plan(item)
-                identity(item, review: review)
+                identity(item, review: draft)
                 SeparatedRows {
                     ActionRow(systemImage: "trash", title: Text("Quitar del plan"), role: .destructive) {
                         model.review?.remove(itemID)
@@ -425,15 +462,17 @@ private struct ImportExerciseSheet: View {
                 if item.needsDecision {
                     Text("Elige una opción para confirmar el ejercicio.").cenitText(.supporting)
                 }
+            } footer: {
                 Button("Listo") { apply(item); dismiss.closingKeyboard() }
-                    .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true))
+                    .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true, wraps: true))
                     .disabled(item.needsDecision)
             }
+            .onAppear(perform: load)
         }
-        .onAppear(perform: load)
     }
 
     private func writtenLine(_ item: ImportReview.Item) -> String {
+        if model.isShared { return item.exercise.name }
         if case .csv = model.review?.plan.origin { return String(localized: "El archivo dice «\(item.exercise.name)»") }
         return String(localized: "Tu IA escribió «\(item.exercise.name)»")
     }
@@ -449,10 +488,19 @@ private struct ImportExerciseSheet: View {
         if item.missingReps { reps = max(1, min(100, reps)) }
         seconds = first?.seconds ?? 45
         weight = first?.weight ?? 0
-        newName = item.exercise.name
+        if case .create(let name) = item.resolution { newName = name } else { newName = item.exercise.name }
     }
 
     private func apply(_ item: ImportReview.Item) {
+        // Solo la elección final se propaga a las coincidencias de otros días.
+        switch item.resolution {
+        case .library(let key):
+            model.review?.choose(itemID, key: key)
+        case .create:
+            let name = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+            model.review?.create(itemID, name: name.isEmpty ? item.exercise.name : name)
+        case .pending: return
+        }
         model.review?.applyEditor(itemID, count: sets, reps: reps, seconds: seconds, weight: weight)
     }
 
@@ -496,10 +544,12 @@ private struct ImportExerciseSheet: View {
     private func identity(_ item: ImportReview.Item, review: ImportReview) -> some View {
         let query = ExerciseMatcher.normalize(search)
         let suggested = review.entry(item.suggestedKey)
-        let candidates = review.library
-            .filter { query.isEmpty ? $0.key != suggested?.key : ExerciseMatcher.normalize("\($0.name) \($0.nameEN)").contains(query) }
-            .prefix(query.isEmpty ? 6 : 30)
         let selectedKey: String? = if case .library(let key) = item.resolution { key } else { nil }
+        let candidates = review.library
+            .filter { query.isEmpty ? $0.key != suggested?.key && $0.key != selectedKey : ExerciseMatcher.normalize("\($0.name) \($0.nameEN)").contains(query) }
+            .prefix(query.isEmpty ? 6 : 30)
+        let name = newName.isEmpty ? item.exercise.name : newName
+        let existing = review.existingExercise(named: name)
         let creating: Bool = if case .create = item.resolution { true } else { false }
         return VStack(alignment: .leading, spacing: CenitSpacing.group) {
             Text("Es este ejercicio").cenitText(.rowTitle).accessibilityAddTraits(.isHeader)
@@ -508,16 +558,20 @@ private struct ImportExerciseSheet: View {
                 if let suggested, query.isEmpty {
                     libraryRow(suggested, selected: selectedKey == suggested.key, subtitle: Text("Sugerido"))
                 }
+                if query.isEmpty, selectedKey != suggested?.key, let selected = review.entry(selectedKey) {
+                    libraryRow(selected, selected: true, subtitle: nil)
+                }
                 ForEach(Array(candidates)) { entry in
                     libraryRow(entry, selected: selectedKey == entry.key, subtitle: nil)
                 }
-                RadioRow(Text("Crear «\(newName.isEmpty ? item.exercise.name : newName)»"), subtitle: Text("Ejercicio nuevo en tu biblioteca"),
-                         isOn: creating) {
-                    model.review?.create(itemID, name: newName.isEmpty ? item.exercise.name : newName)
-                } leading: {
-                    Image(systemName: "plus").cenitIcon(.inRow)
-                        .frame(width: CenitButtonHeight.filter, height: CenitButtonHeight.filter)
-                        .background(CenitColor.fill, in: Circle())
+                if existing == nil {
+                    RadioRow(Text("Crear «\(name)»"), subtitle: Text("Ejercicio nuevo en tu biblioteca"), isOn: creating) {
+                        draft.create(itemID, name: name)
+                    } leading: {
+                        Image(systemName: "plus").cenitIcon(.inRow)
+                            .frame(width: CenitButtonHeight.filter, height: CenitButtonHeight.filter)
+                            .background(CenitColor.fill, in: Circle())
+                    }
                 }
             }
             TextField(text: $newName, prompt: Text("Nombre del ejercicio nuevo")) { Text("Nombre del ejercicio nuevo") }
@@ -526,7 +580,6 @@ private struct ImportExerciseSheet: View {
                 .frame(minHeight: CenitButtonHeight.compact)
                 .background(CenitColor.fill, in: Capsule())
                 .submitLabel(.done)
-                .onSubmit { if creating { model.review?.create(itemID, name: newName) } }
             Button { creatingDetails = true } label: {
                 Label { Text("Crear con músculos, equipo y foto") } icon: { Image(systemName: "square.and.pencil") }
                     .cenitFont(.supporting, weight: .semibold)
@@ -536,9 +589,11 @@ private struct ImportExerciseSheet: View {
             .buttonStyle(.plain)
             .foregroundStyle(CenitColor.label)
             .padding(.horizontal, CenitSpacing.inline)
+            .disabled(existing != nil)
             .fullScreenCover(isPresented: $creatingDetails) {
-                ExerciseFormView(target: .create(name: newName.isEmpty ? item.exercise.name : newName)) { exercise in
-                    model.review?.adopt(exercise.libraryValue, for: itemID)
+                ExerciseFormView(target: .create(name: name)) { exercise in
+                    model.review?.include(exercise.libraryValue, for: itemID)
+                    draft.adopt(exercise.libraryValue, for: itemID)
                 }
             }
         }
@@ -546,7 +601,7 @@ private struct ImportExerciseSheet: View {
 
     private func libraryRow(_ entry: LibraryExercise, selected: Bool, subtitle: Text?) -> some View {
         RadioRow(Text(verbatim: AppLanguage.pick(es: entry.name, en: entry.nameEN)), subtitle: subtitle, isOn: selected) {
-            model.review?.choose(itemID, key: entry.key)
+            draft.choose(itemID, key: entry.key)
         }
     }
 }
@@ -555,11 +610,14 @@ private struct ImportExerciseSheet: View {
 
 /// La regla de cada ejercicio, como quedó leída. Se cambia después en Editar rutina.
 private struct ProgressionSheet: View {
+    @Environment(\.dismiss) private var dismiss
     let review: ImportReview
 
     var body: some View {
         CenitSheetScreen(Text("Cómo sube"), subtitle: Text("Las reglas son fijas y explicables. Cámbialas después en Editar rutina."),
-                         fit: .large, background: CenitColor.background) {
+                         fit: .large, background: CenitColor.background, pinned: true) {
+            HoySheetClose { dismiss.closingKeyboard() }
+        } content: {
             ForEach(review.days) { day in
                 VStack(alignment: .leading, spacing: CenitSpacing.item) {
                     Text(verbatim: day.displayName).cenitText(.rowTitle).accessibilityAddTraits(.isHeader)
@@ -577,7 +635,7 @@ private struct ProgressionSheet: View {
                     }
                 }
             }
-        }
+        } footer: { EmptyView() }
     }
 
     private func step(_ item: ImportReview.Item, _ review: ImportReview) -> Double {

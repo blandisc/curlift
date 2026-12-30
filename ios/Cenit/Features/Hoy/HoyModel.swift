@@ -6,6 +6,9 @@ import CenitDesign
 /// Lo que muestra Hoy, calculado de las rutinas, el historial y el plan de la semana.
 @MainActor
 struct HoyData {
+    // Vive lo mismo que la instantánea de HoyKey (día, idioma, guardados y plan).
+    let labels = HoyDayLabels()
+
     /// Un día de la tira de la semana.
     struct Day: Identifiable, Hashable {
         /// `missed`: tocaba en un día que ya pasó (esta semana, desde que empezaste) y no se hizo. Sigue planeado: entrenar

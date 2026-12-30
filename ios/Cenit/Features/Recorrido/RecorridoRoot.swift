@@ -28,12 +28,9 @@ struct RecorridoRoot: View {
     @State private var pending: RecorridoImport?
     @State private var restores = false
     @State private var pendingRestore = false
-    @State private var saved = false
     /// Las medidas de lo que se ve, para decirle al Inicio dónde quedó la tarjeta.
     @State private var frame: RecorridoFrame?
     @State private var curtain = RecorridoCurtain()
-    /// Hasta cuándo se lee «Listo para cuando quieras».
-    @State private var readUntil: ContinuousClock.Instant?
 
     /// El importador abierto: de dónde viene y su modelo, uno solo por vez.
     private struct Bringing: Identifiable {
@@ -77,7 +74,7 @@ struct RecorridoRoot: View {
                 app.landing?.screen = frame.size
             }
             // Ya vas de salida: un toque aquí no llevaría a ningún lado. Mientras lees todavía puedes cambiar de idea.
-            .allowsHitTesting(app.landing == nil || isReading)
+            .allowsHitTesting(app.landing == nil)
         }
         .background { RecorridoCurtainAnchor(curtain: curtain) }
         .dynamicTypeSize(...Self.largest)
@@ -87,11 +84,12 @@ struct RecorridoRoot: View {
         .fullScreenCover(item: $bringing, onDismiss: closedImport) { source in importer(source).tint(Color.accentColor) }
         .task(id: model?.step) { await buildAhead() }
         .onChange(of: app.landing?.isReady == true) { _, isReady in if isReady { uncover() } }
-        .onChange(of: model?.isReady == true) { _, isReady in if !isReady { stay() } }
-        // Tus datos llegaron por otro lado (tu iCloud, un respaldo o el reloj): esto ya no es una primera vez.
-        .onChange(of: !routines.isEmpty || !workouts.isEmpty, initial: true) { _, hasData in
-            if hasData, bringing == nil, !saved, model?.yieldsToData == true { finish() }
-        }
+        .task(id: model?.readyID) { await prepareLater() }
+        .onChange(of: shouldYield, initial: true) { _, hasData in if hasData { finish() } }
+    }
+
+    private var shouldYield: Bool {
+        model?.shouldYield(hasData: !routines.isEmpty || !workouts.isEmpty, importing: bringing != nil) == true
     }
 
     private func label(_ tab: AppTab) -> some View { Label { tab.title } icon: { Image(systemName: tab.systemImage) } }
@@ -103,9 +101,11 @@ struct RecorridoRoot: View {
     private var tab: Binding<AppTab> {
         Binding(get: { .entrenar }, set: { next in
             guard next == .biblioteca, showsTabs, let model else { return }
-            stay()
-            saved = true
-            if model.step == .day { model.saveProgram() }
+            if shouldYield { return finish() }
+            if model.step == .day {
+                model.saveProgram()
+                guard model.hasSaved else { return }
+            }
             leave(to: .library)
         })
     }
@@ -183,9 +183,11 @@ struct RecorridoRoot: View {
     /// «Empezar ahora»: guarda tu programa y abre la sesión de hoy, la de verdad.
     private func start() {
         guard let model, !isReplay else { return }
-        stay()
-        saved = true
-        guard let routine = model.saveProgram() else { return leave(to: .home) }
+        if shouldYield { return finish() }
+        guard let routine = model.saveProgram() else {
+            if model.hasSaved { leave(to: .home) }
+            return
+        }
         // La sesión se abre aquí mismo, no en la app de atrás.
         forgetAhead()
         app.start(routine, context: context)
@@ -204,45 +206,36 @@ struct RecorridoRoot: View {
 
     /// «Hoy no, déjalo listo».
     private func later() {
-        guard let model, !isReplay else { return }
-        saved = true
+        guard let model, !isReplay, !model.isReady else { return }
         #if DEBUG
         FrameMeter.exit("1 palabras", isTap: true)
         #endif
         withAnimation(CenitMotion.animation(CenitMotion.settle, reduceMotion: reduceMotion)) { model.keepReady() }
-        Task {
-            // Mientras se lee pudiste empezar o escoger otro.
-            @MainActor func stays() -> Bool { model.isReady && model.step == .day && app.landing == nil }
-            let read = ContinuousClock.now + .milliseconds(900)
-            // El Inicio se arma mientras lees: después del cambio de palabras y antes de que te vayas, para no dejarte esperando.
-            try? await Task.sleep(for: .milliseconds(380))
-            guard stays() else { return }
-            #if DEBUG
-            FrameMeter.exit("2 armado")
-            #endif
-            // Lo que falte por armar (tocaste antes de tiempo) y lo que acabas de guardar, por partes y antes de medir.
-            HoyEntryRamp.played = true
-            await buildParts(while: stays)
-            guard stays() else { return }
-            model.saveReady()
-            await rests()
-            guard stays() else { return }
-            readUntil = read
-            app.walkthroughHandoff = frame.map {
-                RecorridoHandoff(frame: $0, extraRow: model.need?.id == RecorridoNeed.strength, figure: model.program?.days.first?.exercises.first?.exerciseKey)
-            }
-            leave(to: .home, carries: true)
-        }
     }
 
-    /// El Inicio ya se está armando debajo, pero todavía lees «Listo para cuando quieras».
-    private var isReading: Bool { app.landing?.carries == true && model?.isLeaving == false }
-
-    /// Cambiaste de idea mientras leías: ya no hay viaje.
-    private func stay() {
-        guard isReading else { return }
-        app.landing = nil
-        curtain.drop()
+    private func prepareLater() async {
+        guard let model, let id = model.readyID else { return }
+        func stays() -> Bool {
+            !Task.isCancelled && model.readyID == id && !model.hasSaved && model.step == .day && app.landing == nil
+        }
+        let readUntil = ContinuousClock.now + .milliseconds(900)
+        try? await Task.sleep(for: .milliseconds(380))
+        guard stays() else { return }
+        #if DEBUG
+        FrameMeter.exit("2 armado")
+        #endif
+        // Armar Inicio no confirma los días: hasta la última palabra todavía puedes cambiarlos.
+        HoyEntryRamp.played = true
+        await buildParts(while: stays)
+        guard stays() else { return }
+        try? await Task.sleep(until: readUntil)
+        guard stays() else { return }
+        if shouldYield { return finish() }
+        guard model.saveReady(id) else { return }
+        app.walkthroughHandoff = frame.map {
+            RecorridoHandoff(frame: $0, extraRow: model.need?.id == RecorridoNeed.strength, figure: model.program?.days.first?.exercises.first?.exerciseKey)
+        }
+        leave(to: .home, carries: true)
     }
 
     private func leaveEmpty() {
@@ -250,11 +243,11 @@ struct RecorridoRoot: View {
         switch model.empty {
         case .nothing: withAnimation(CenitMotion.animation(CenitMotion.travel, reduceMotion: reduceMotion)) { model.change() }
         case .free:
-            saved = true
-            model.complete()
+            guard model.complete() else { return }
             app.startFree(context: context)
             leave(to: .session)
         case .routine:
+            guard model.complete() else { return }
             leave(to: .routineEditor)
             app.routineEditor = .new
         case .plan: sheet = .plan
@@ -267,22 +260,21 @@ struct RecorridoRoot: View {
     /// - Parameter carries: la tarjeta de tu primer día viaja a su lugar en el Inicio.
     private func leave(to exit: RecorridoModel.Exit, carries: Bool = false) {
         guard !isReplay else { return onFinish() }
-        guard app.landing == nil else { return }
-        saved = true
-        if !carries { model?.complete() } // con viaje, hasta que ya no puedas cambiar de idea
+        guard app.landing == nil, let model, model.complete() else { return }
         app.tab = exit == .library ? .biblioteca : .entrenar
         // El Inicio llega ya puesto, sin volver a tejer el nombre ni subir sus tarjetas.
         HoyEntryRamp.played = true
-        guard exit == .home, let model else { return fade() }
+        guard exit == .home else { return fade() }
         curtain.close(onlyTabs: carries)
         // Se arma debajo, con el recorrido todavía completo encima, y avisa cuando está (`HoyView.land`).
-        app.landing = RecorridoLanding(model: model, frame: carries ? frame : nil, isStill: reduceMotion)
+        let landing = RecorridoLanding(model: model, frame: carries ? frame : nil, isStill: reduceMotion)
+        app.landing = landing
         app.isBuiltAhead = false
         app.homeParts = .all
         Task {
             // Si algo lo detuviera, el recorrido no se queda puesto.
             try? await Task.sleep(for: .seconds(Self.patience))
-            if app.landing?.isReady == false { app.landing = nil; model.complete(); fade() }
+            if app.landing === landing, !landing.isReady { app.landing = nil; fade() }
         }
     }
 
@@ -295,9 +287,7 @@ struct RecorridoRoot: View {
             return fade()
         }
         Task {
-            if let readUntil { try? await Task.sleep(until: readUntil) }
             guard app.landing === landing else { return }
-            landing.model.complete()
             // Abriste o cerraste el Duo mientras leías: lo que se midió ya no vale.
             guard landing.screen == landing.frame?.size else {
                 app.landing = nil
@@ -353,6 +343,7 @@ struct RecorridoRoot: View {
         guard let source = pending else { return }
         pending = nil
         let flow = ImportModel(step: source.empty == .plan ? .ai : .file, library: { [context] in LibraryExercise.all(in: context) })
+        flow.focusEditor = source == .text
         if source == .hevy { flow.fromApp = .hevy }
         if case .answer(let text) = source { Task { await flow.read(text) } }
         imported = false
@@ -366,7 +357,7 @@ struct RecorridoRoot: View {
 
     /// Lo que guardó lo lleva a Entrenar. Sin guardar nada, te espera donde dice qué sigue.
     private func closedImport() {
-        guard !imported else { return finish() }
+        guard !imported, !shouldYield else { return finish() }
         guard let model, let lastSource, model.step != .empty || model.empty != lastSource.empty else { return }
         withAnimation(CenitMotion.animation(CenitMotion.travel, reduceMotion: reduceMotion)) { model.finish(without: lastSource.empty) }
     }

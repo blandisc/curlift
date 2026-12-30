@@ -28,6 +28,7 @@ final class OnboardingModel {
     static let barSteps: [Step] = [.goal, .weight, .plan]
 
     var step: Step
+    var typedWeight: Double?
     var goal: TrainingFocus = .strength
     /// Los días que eliges (1 = lunes … 7 = domingo). Empiezan con los propuestos desde hoy, con descanso entre ellos.
     private(set) var weekdays: Set<Int>
@@ -38,6 +39,9 @@ final class OnboardingModel {
     private var historyReturn: Step = .welcome
 
     static let dayOptions = Array(2...6)
+    var frequencyOptions: [Int] {
+        Self.dayOptions.contains(daysPerWeek) ? Self.dayOptions : (Self.dayOptions + [daysPerWeek]).sorted()
+    }
 
     private let context: ModelContext
     private let now: () -> Date
@@ -137,9 +141,8 @@ final class OnboardingModel {
     /// Tu peso: de Apple Salud o escrito por ti. Queda en tu perfil y en Cuerpo, y lo ve la pantalla principal.
     func saveWeight(_ kilograms: Double?) {
         if let kilograms, kilograms > 0 {
-            BodyWeightLog.record(kilograms, now: now(), in: context)
+            guard BodyWeightLog.record(kilograms, now: now(), in: context) != nil else { return }
         }
-        context.saveOrReport()
         next()
     }
 

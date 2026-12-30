@@ -56,6 +56,10 @@ final class ExerciseActions {
         notice = Notice(message: message, undo: undo)
     }
 
+    func createRoutine(with key: String, in app: AppModel) {
+        dismiss { app.routineEditor = .newWithExercise(key) }
+    }
+
     /// Cierra la hoja y, ya cerrada, hace `then`.
     func dismiss(then: @escaping () -> Void) {
         afterDismiss = then
@@ -76,6 +80,7 @@ extension View {
 
 private struct ExerciseActionsHost: ViewModifier {
     @Bindable var actions: ExerciseActions
+    @Environment(AppModel.self) private var app
     let origin: FichaOrigin
     let session: FichaSessionHooks?
     let onHidden: ((String) -> Void)?
@@ -94,7 +99,9 @@ private struct ExerciseActionsHost: ViewModifier {
                 case .menu(let key):
                     FichaMenuSheet(key: key, origin: origin, onChoose: { choose($0, key: key) })
                 case .addToRoutine(let key):
-                    AddToRoutineSheet(key: key) { entry, routine in
+                    AddToRoutineSheet(key: key, onCreate: {
+                        actions.createRoutine(with: key, in: app)
+                    }) { entry, routine in
                         let name = entry.exercise?.localizedName ?? ""
                         actions.show(String(localized: "Agregaste \(name.inSentence) a \(routine)")) {
                             LibraryActions.undoAdd(entry, context: context)
@@ -168,6 +175,7 @@ enum FichaMenuChoice: Hashable {
 
 /// La hoja del menú ···: el nombre arriba y cuatro acciones; ocultar va en rojo.
 struct FichaMenuSheet: View {
+    @Environment(\.dismiss) private var dismiss
     let key: String
     let origin: FichaOrigin
     let onChoose: (FichaMenuChoice) -> Void
@@ -184,7 +192,9 @@ struct FichaMenuSheet: View {
     }
 
     var body: some View {
-        CenitSheetScreen(matches.first.map { Text($0.localizedName) }, subtitle: subtitle) {
+        CenitSheetScreen(matches.first.map { Text($0.localizedName) }, subtitle: subtitle, pinned: true) {
+            HoySheetClose { dismiss.closingKeyboard() }
+        } content: {
             if let exercise = matches.first {
                 let data = FichaData(exercise: exercise, workouts: workouts, now: app.now)
                 VStack(alignment: .leading, spacing: 0) {
@@ -214,7 +224,7 @@ struct FichaMenuSheet: View {
                 // Cada fila ya trae su aire arriba y abajo: sumado al de la hoja dejaba un hueco tras el título y al pie.
                 .padding(.vertical, -CenitSpacing.s) // diseño: libre — descuenta el aire de la primera y la última fila
             }
-        }
+        } footer: { EmptyView() }
     }
 
     private var subtitle: Text? {
@@ -230,7 +240,7 @@ struct AddToRoutineSheet: View {
     let key: String
     let onAdded: (RoutineExercise, String) -> Void
 
-    @Environment(AppModel.self) private var app
+    let onCreate: () -> Void
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \Routine.createdAt) private var routines: [Routine]
@@ -238,22 +248,42 @@ struct AddToRoutineSheet: View {
     @Query private var matches: [Exercise]
     @State private var routineKey: String?
     @State private var order: Int?
+    @State private var saveFailed = false
 
     /// El punto del tipo de cada rutina.
     private static let dot: CGFloat = 10
 
-    init(key: String, onAdded: @escaping (RoutineExercise, String) -> Void) {
+    init(key: String, onCreate: @escaping () -> Void, onAdded: @escaping (RoutineExercise, String) -> Void) {
         self.key = key
+        self.onCreate = onCreate
         self.onAdded = onAdded
         _matches = Query(filter: #Predicate<Exercise> { $0.key == key })
     }
 
     var body: some View {
-        CenitSheetScreen(Text("Agregar a una rutina"), subtitle: Text(matches.first?.localizedName ?? ""), fit: .large) {
+        CenitSheetScreen(Text("Agregar a una rutina"), subtitle: Text(matches.first?.localizedName ?? ""),
+                         fit: routines.isEmpty ? .content : .large, showsFooter: routineKey != nil, pinned: true) {
+            HoySheetClose { dismiss.closingKeyboard() }
+        } content: {
             if let routine = routines.first(where: { $0.key == routineKey }) {
                 place(in: routine)
             } else {
                 list
+            }
+        } footer: {
+            if let routine = routines.first(where: { $0.key == routineKey }) {
+                Button {
+                    guard let exercise = matches.first, let order,
+                          let entry = LibraryActions.add(exercise, to: routine, at: order, workouts: workouts, context: context)
+                    else {
+                        saveFailed = true
+                        return
+                    }
+                    dismiss.closingKeyboard()
+                    onAdded(entry, routine.localizedName)
+                } label: { Text("Agregar a \(routine.localizedName)") }
+                    .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true, wraps: true))
+                    .disabled(matches.first == nil || order == nil)
             }
         }
     }
@@ -265,10 +295,7 @@ struct AddToRoutineSheet: View {
             VStack(alignment: .leading, spacing: CenitSpacing.group) {
                 CenitEmptyState(systemImage: "list.bullet", title: Text("Todavía no tienes rutinas"),
                                 message: Text("Crea una y agrégale este ejercicio."))
-                Button {
-                    dismiss.closingKeyboard()
-                    app.routineEditor = .new
-                } label: { Text("Crear rutina") }
+                Button(action: onCreate) { Text("Crear rutina") }
                     .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true))
             }
         } else {
@@ -303,7 +330,7 @@ struct AddToRoutineSheet: View {
     private func place(in routine: Routine) -> some View {
         VStack(alignment: .leading, spacing: CenitSpacing.stack) {
             HStack {
-                Button { routineKey = nil } label: {
+                Button { routineKey = nil; saveFailed = false } label: {
                     Label { Text("Rutinas") } icon: { Image(systemName: "chevron.left") }
                         .cenitFont(.supporting, weight: .semibold)
                         .cenitTouchTarget(text: .supporting)
@@ -313,6 +340,7 @@ struct AddToRoutineSheet: View {
                 Spacer()
             }
             Text("¿En qué lugar va en \(routine.localizedName)?").cenitFont(.rowTitle).accessibilityAddTraits(.isHeader)
+            if saveFailed { Text("No se pudo guardar tu último cambio.").cenitText(.supporting) }
             SeparatedRows {
                 ForEach(LibraryActions.slots(in: routine), id: \.order) { slot in
                     RadioRow(slot.after.map { Text("Después de \($0)") } ?? Text("Al principio"), isOn: order == slot.order) {
@@ -320,19 +348,32 @@ struct AddToRoutineSheet: View {
                     }
                 }
             }
-            Button {
-                guard let exercise = matches.first, let order else { return }
-                let entry = LibraryActions.add(exercise, to: routine, at: order, workouts: workouts, context: context)
-                dismiss.closingKeyboard()
-                onAdded(entry, routine.localizedName)
-            } label: { Text("Agregar a \(routine.localizedName)") }
-                .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true))
-                .disabled(matches.first == nil)
         }
     }
 }
 
 // MARK: - La nota
+
+/// Las dos notas se pueden cerrar sin confirmar hasta que se escriba algo.
+struct TrainingNoteSheet<Content: View, Footer: View>: View {
+    let subtitle: Text
+    let changed: Bool
+    @ViewBuilder var content: () -> Content
+    @ViewBuilder var footer: () -> Footer
+    @Environment(\.dismiss) private var dismiss
+    @State private var confirmsDiscard = false
+
+    var body: some View {
+        CenitSheetScreen(Text("Tu nota"), subtitle: subtitle, pinned: true) {
+            HoySheetClose {
+                if changed { confirmsDiscard = true } else { dismiss.closingKeyboard() }
+            }
+        } content: { content() } footer: { footer() }
+        .interactiveDismissDisabled(changed)
+        .cenitConfirm(isPresented: $confirmsDiscard, title: Text("¿Descartar los cambios?"),
+                      confirm: Text("Descartar"), cancel: Text("Seguir editando")) { dismiss.closingKeyboard() }
+    }
+}
 
 /// Donde se escribe una nota, de un ejercicio o de una rutina.
 struct NoteField: View {
@@ -371,6 +412,8 @@ struct FichaNoteSheet: View {
     @Query private var matches: [Exercise]
     @Query(sort: \Routine.createdAt) private var routines: [Routine]
     @State private var text = ""
+    @State private var written = ""
+    @State private var saveFailed = false
     @State private var loaded = false
 
     init(key: String, origin: FichaOrigin) {
@@ -380,40 +423,52 @@ struct FichaNoteSheet: View {
     }
 
     var body: some View {
-        CenitSheetScreen(Text("Tu nota"), subtitle: Text(matches.first?.localizedName ?? "")) {
+        TrainingNoteSheet(subtitle: Text(matches.first?.localizedName ?? ""), changed: text != written) {
             NoteField(text: $text, prompt: Text("Escribe algo para la próxima vez"))
+            if saveFailed { Text("No se pudo guardar tu último cambio.").cenitText(.supporting) }
         } footer: {
-            Button { save(); dismiss.closingKeyboard() } label: { Text("Guardar") }
+            Button { save() } label: { Text("Guardar") }
                 .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true))
         }
         .onAppear {
             guard !loaded, let exercise = matches.first else { return }
             loaded = true
             text = FichaData(exercise: exercise, workouts: [], now: app.now).note(routines: routines, origin: origin) ?? ""
+            written = text
         }
     }
 
     private func save() {
-        guard let exercise = matches.first else { return }
-        FichaNotes.save(text, exercise: exercise, origin: origin, routines: routines, context: context)
+        guard let exercise = matches.first,
+              FichaNotes.save(text, exercise: exercise, origin: origin, routines: routines, context: context) else {
+            saveFailed = true
+            return
+        }
+        dismiss.closingKeyboard()
     }
 }
 
 @MainActor
 enum FichaNotes {
     /// La ficha de Biblioteca edita la nota general. Una rutina apunta a su fila exacta.
-    static func save(_ text: String, exercise: Exercise, origin: FichaOrigin, routines: [Routine], context: ModelContext) {
+    @discardableResult
+    static func save(_ text: String, exercise: Exercise, origin: FichaOrigin, routines: [Routine], context: ModelContext,
+                     target: (any SaveTarget)? = nil, english: Bool = AppLanguage.isEnglish) -> Bool {
         let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let value = clean.isEmpty ? nil : clean
         let data = FichaData(exercise: exercise, workouts: [], now: .now)
         let item = data.noteItem(routines: routines, origin: origin)
         // Si la fila desapareció durante la edición, no escribir en otro ejercicio ni en la nota global.
-        if case .routine = origin, item == nil { return }
+        if case .routine = origin, item == nil { return false }
         if let item {
-            if AppLanguage.isEnglish { item.pinnedNoteEN = value } else { item.pinnedNote = value }
-        } else {
-            exercise.note = value
+            let previous = (item.pinnedNote, item.pinnedNoteEN)
+            if english { item.pinnedNoteEN = value } else { item.pinnedNote = value }
+            return SaveProblems.current.saveDraft(target ?? context) {
+                (item.pinnedNote, item.pinnedNoteEN) = previous
+            }
         }
-        context.saveOrReport()
+        let previous = exercise.note
+        exercise.note = value
+        return SaveProblems.current.saveDraft(target ?? context) { exercise.note = previous }
     }
 }

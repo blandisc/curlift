@@ -116,7 +116,7 @@ struct FinHealthRow: View {
             if let problem = permissions?.healthProblem {
                 Group {
                     switch problem {
-                    case .failed: Text("No pudimos abrir el permiso de Apple Salud. Conéctala después en Tú › Ajustes › Apple Salud.")
+                    case .failed: Text("No pudimos abrir el permiso de Apple Salud. Conéctala después en Ajustes › Apple Salud.")
                     case .unavailable: Text("Este equipo no tiene Apple Salud. Curlift funciona igual.")
                     }
                 }

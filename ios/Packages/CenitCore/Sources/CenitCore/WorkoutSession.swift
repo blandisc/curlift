@@ -34,6 +34,8 @@ public struct WorkoutSession: Codable, Hashable, Sendable {
     public var openRest: OpenRest?
     /// Preferencia de esta sesión. Nil conserva el comportamiento de los entrenamientos anteriores.
     public var recordsOnlyInCenit: Bool?
+    /// La identidad de un alta manual viaja con la sesión, incluso al restaurarla en otro almacén.
+    public var manualHealthID: UUID?
     /// Las pausas de esta sesión, para descontarlas en Salud aunque la app se haya cerrado en medio. Nil en las de antes.
     public private(set) var pauseIntervals: [DateInterval]?
     /// Los pesos que las series hechas pasaron a las pendientes (para regresarlos al deshacer o borrar). Nil sin ninguno.
@@ -191,14 +193,18 @@ public struct WorkoutSession: Codable, Hashable, Sendable {
     }
 
     /// Lo que viene después de la serie actual, con lo planeado (o con lo ya hecho si es un drop a medias).
-    public var nextStep: NextStep {
+    public var nextStep: NextStep { nextStep(for: nil) }
+
+    /// Con una entrada, anticipa el descanso de logCurrent incluso si cambiaron las reps.
+    public func nextStep(for entry: SetEntry?) -> NextStep {
         guard let ref = current, let spec = spec(ref) else { return .finish }
         if spec.kind == .drop {
             let logged = inProgress.map { 1 + $0.dropSegments.count } ?? 0
             if logged + 1 < spec.segmentCount { return .dropNoRest(weight: spec.dropWeights[logged]) }
         }
-        let reps = spec.kind.isTimed ? nil : (inProgress?.performance.reps ?? spec.reps)
-        return transition(from: ref, reps: reps, rpe: inProgress?.rpe ?? spec.targetRPE)
+        let reps = spec.kind.isTimed ? nil : (inProgress?.performance.reps ?? entry?.performance.reps ?? spec.reps)
+        let rpe = inProgress != nil ? inProgress?.rpe : (entry == nil ? spec.targetRPE : entry?.rpe)
+        return transition(from: ref, reps: reps, rpe: rpe)
     }
 
     /// Lo que viene después de terminar la serie actual completa (en un drop, después de su último tramo).

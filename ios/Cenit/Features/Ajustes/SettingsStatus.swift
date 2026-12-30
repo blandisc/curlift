@@ -123,7 +123,7 @@ enum SettingsAttention: Hashable, Identifiable {
         case .missingWorkouts(let count): String(localized: "\(count) entrenamientos")
         case .healthUnreadable: String(localized: "Tus datos siguen en Curlift")
         case .healthBlind: String(localized: "Revisa cuáles agregar")
-        case .healthPermissions: String(localized: "Falta leer o guardar algo")
+        case .healthPermissions: String(localized: "Falta permiso para guardar datos")
         case .healthDenied: String(localized: "Tus sesiones no llegan a Salud")
         case .connectHealth: String(localized: "Pulso, peso y entrenamientos")
         case .oldBackup(_, let count), .noBackup(let count): String(localized: "\(count) entrenamientos sin copia")
@@ -169,6 +169,17 @@ struct SettingsAttentionCard: View {
     }
 
     private func row(_ item: SettingsAttention) -> some View {
+        Button { act(item) } label: {
+            rowContent(item)
+                .multilineTextAlignment(.leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.cenitPress)
+        .disabled(isRetrying && item == .healthUnreadable)
+        .accessibilityLabel(Text(verbatim: "\(item.title), \(item.detail), \(item.action)"))
+    }
+
+    private func rowContent(_ item: SettingsAttention) -> some View {
         CenitAdaptiveRow(spacing: CenitSpacing.group, stackedSpacing: CenitSpacing.item) {
             if !typeSize.isAccessibilitySize {
                 Image(systemName: item.icon).cenitIcon(.inButton)
@@ -184,10 +195,13 @@ struct SettingsAttentionCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
             if item.isInvitation {
-                Button(item.action) { act(item) }.buttonStyle(.cenitCapsule(.primary, size: .filter))
+                Text(item.action).cenitCapsuleLook(.primary, size: .filter)
             } else {
-                Button(item.action) { act(item) }.buttonStyle(AttentionButtonStyle())
-                    .disabled(isRetrying && item == .healthUnreadable)
+                if isRetrying && item == .healthUnreadable {
+                    ProgressView { Text(item.action) }.labelsHidden()
+                } else {
+                    Text(item.action).attentionLabel()
+                }
             }
         }
         .padding(.horizontal, CenitSpacing.rowInset)
@@ -213,14 +227,14 @@ struct SettingsRow<Trailing: View>: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: CenitSpacing.group) {
+            HStack(alignment: .firstTextBaseline, spacing: CenitSpacing.group) {
                 if !typeSize.isAccessibilitySize {
                     Image(systemName: icon).cenitIcon(.inButton)
                         .foregroundStyle(isDestructive ? CenitColor.destructive : CenitColor.secondaryLabel)
                         .frame(width: Self.iconWidth)
                         .accessibilityHidden(true)
                 }
-                CenitAdaptiveRow(spacing: CenitSpacing.item, stackedSpacing: CenitSpacing.line) {
+                CenitAdaptiveRow(alignment: .firstTextBaseline, spacing: CenitSpacing.item, stackedSpacing: CenitSpacing.line) {
                     title.cenitFont(.bodyText).foregroundStyle(isDestructive ? CenitColor.destructive : CenitColor.label)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     if let value {
@@ -265,46 +279,21 @@ struct SettingsRows<Content: View>: View {
 
 struct SettingsChevron: View {
     var body: some View {
-        Image(systemName: "chevron.right").cenitIcon(.chevron).foregroundStyle(CenitColor.tertiaryLabel).accessibilityHidden(true)
-    }
-}
-
-/// Cómo está una conexión: bien, por atender o sin poner. Salta un poco cuando cambia.
-struct SettingsSeal: View {
-    enum State: Hashable { case good, attention, off }
-    let state: State
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private static let size: CGFloat = 20
-    private static let popFrom: CGFloat = 0.7
-
-    var body: some View {
-        ZStack {
-            switch state {
-            case .good: Circle().fill(CenitColor.Progress.week.color).overlay { mark("checkmark") }
-            case .attention: Circle().fill(CenitColor.caution).overlay { mark("exclamationmark") }
-            case .off: Circle().strokeBorder(CenitColor.tertiaryLabel, lineWidth: CenitStroke.hairline)
+        Text(verbatim: "M").cenitFont(.bodyText).fixedSize().hidden()
+            .frame(width: MosaicMetrics.arrow)
+            .overlay(alignment: .trailing) {
+                Image(systemName: "chevron.right").cenitIcon(.chevron)
+                    .dynamicTypeSize(...DynamicTypeSize.large)
+                    .foregroundStyle(CenitColor.tertiaryLabel)
             }
-        }
-        .frame(width: Self.size, height: Self.size)
-        .id(state)
-        .transition(CenitMotion.transition(.asymmetric(insertion: .scale(scale: Self.popFrom).combined(with: .opacity), removal: .identity),
-                                           reduceMotion: reduceMotion))
-        .accessibilityHidden(true)
-    }
-
-    private func mark(_ symbol: String) -> some View {
-        Image(systemName: symbol).cenitFont(.legend, weight: .bold).imageScale(.small)
-            .foregroundStyle(CenitColor.Progress.onAdvance.color)
-            .dynamicTypeSize(...DynamicTypeSize.large) // el sello no crece con la letra
+            .accessibilityHidden(true)
     }
 }
 
 // MARK: - Recordatorio
 
-/// El recordatorio para entrenar: el aviso tal como llega, con su hora.
+/// El recordatorio para entrenar y su hora.
 struct SettingsReminderCard: View {
-    let routine: String?
     let permission: AlertPermission
     let failed: Bool
     @Binding var isOn: Bool
@@ -312,56 +301,30 @@ struct SettingsReminderCard: View {
     let allow: () -> Void
     let retry: () -> Void
 
-    private static let glow = 0.20, glowEnd = 0.07, edge = 0.32
-
     private var blocked: Bool { isOn && (permission == .denied || permission == .notAsked) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: CenitSpacing.cardGap) {
-            MonoToggle(Text("Recordatorio").fontWeight(.semibold), subtitle: Text("Los días que te toca entrenar"), isOn: $isOn)
+            Toggle(isOn: $isOn) {
+                Text("Los días que te toca entrenar").cenitFont(.bodyText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .toggleStyle(.switch)
+            .frame(minHeight: CenitButtonHeight.minTapTarget)
+            .accessibilityIdentifier("ajustes.reminder.enabled")
             if blocked {
                 PermissionNote(text: Text("No te llega: falta permitir los avisos."), allow: allow)
             }
             if failed {
                 FailureNote(text: Text("No se pudieron actualizar los avisos. Puede seguir activa la hora anterior."), retry: retry)
             }
-            notice
-        }
-        .padding(CenitSpacing.cardPadding)
-        .background {
-            let color = CenitColor.Progress.strong.color
-            RoundedRectangle(cornerRadius: CenitRadius.card, style: .continuous)
-                .fill(LinearGradient(colors: [color.opacity(Self.glow), color.opacity(Self.glowEnd)], startPoint: .top, endPoint: .bottom))
-                .strokeBorder(color.opacity(Self.edge), lineWidth: CenitStroke.outline)
-                .opacity(isOn ? 1 : 0)
-        }
-        .cenitRaisedCard()
-        .accessibilityElement(children: .contain)
-    }
-
-    private var notice: some View {
-        CenitAdaptiveRow(spacing: CenitSpacing.group, stackedSpacing: CenitSpacing.item) {
-            HStack(spacing: CenitSpacing.group) {
-                AppIconImage.inNotice.opacity(isOn ? 1 : CenitAlpha.half)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(verbatim: "Curlift").cenitFont(.chip)
-                    Group {
-                        if let routine { Text("Hoy toca \(routine). Es hora de entrenar.", comment: "Aviso del día que toca") }
-                        else { Text("Hoy toca tu rutina. Es hora de entrenar.", comment: "Ajustes: ejemplo del aviso, sin rutinas todavía") }
-                    }
-                    .cenitFont(.meta).foregroundStyle(CenitColor.secondaryOnFill)
+            if isOn {
+                DatePicker(selection: $time, displayedComponents: .hourAndMinute) {
+                    Text("Hora del recordatorio").cenitFont(.bodyText).fixedSize(horizontal: false, vertical: true)
                 }
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(minHeight: CenitButtonHeight.minTapTarget)
             }
-            .accessibilityElement(children: .combine)
-            DatePicker(selection: $time, displayedComponents: .hourAndMinute) { Text("Hora del recordatorio") }
-                .labelsHidden()
-                .disabled(!isOn)
-                .fixedSize()
         }
-        .padding(CenitSpacing.group)
-        .background(CenitFill(), in: RoundedRectangle(cornerRadius: SettingsNextSetCard.zoneRadius, style: .continuous))
     }
 }
 
@@ -375,7 +338,7 @@ struct FailureNote: View {
             text.cenitFont(.meta).foregroundStyle(CenitColor.label)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
-            Button("Reintentar", action: retry).buttonStyle(.cenitCapsule(.secondary, size: .filter))
+            Button("Reintentar", action: retry).buttonStyle(.cenitCapsule(.secondary, size: .filter, wraps: true))
         }
     }
 }

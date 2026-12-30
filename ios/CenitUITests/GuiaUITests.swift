@@ -210,15 +210,16 @@ final class GuiaUITests: XCTestCase {
             let app = launch(screen, extra)
             Thread.sleep(forTimeInterval: 4)
             if name == "semana" { app.buttons["inicio.fecha"].firstMatch.tap(); Thread.sleep(forTimeInterval: 1.2) }
-            let first = places(app, "\(name)-0")
-            XCTAssertGreaterThan(first.count, 1, "\(name) no abrió")
+            var known = ["closed:portrait": places(app, "\(name)-0")]
+            XCTAssertGreaterThan(known["closed:portrait"]?.count ?? 0, 1, "\(name) no abrió")
             for (turn, way) in ["open:portrait", "closed:portrait", "open:portrait", "closed:portrait"].enumerated() {
                 pose(way)
                 let step = "pantalla-\(name)-\(turn + 1)", now = places(app, step), width = app.windows.firstMatch.frame.width
-                for (what, frame) in now where frame.width > width + 1 { XCTFail("\(step), \(way): «\(what)» mide \(frame) en \(width)") }
-                guard way == "closed:portrait" else { continue }
+                // Una imagen sin nombre puede ser la sombra de la hoja, que sobresale: esa solo cuenta si cambia al volver a la misma postura.
+                for (what, frame) in now where frame.width > width + 1 && what != Self.unnamedImage { XCTFail("\(step), \(way): «\(what)» mide \(frame) en \(width)") }
+                guard let before = known[way] else { known[way] = now; continue }
                 for (what, frame) in now {
-                    if let was = first[what], abs(was.minX - frame.minX) > 1.5 || abs(was.width - frame.width) > 1.5 {
+                    if let was = before[what], abs(was.minX - frame.minX) > 1.5 || abs(was.width - frame.width) > 1.5 {
                         XCTFail("\(step): «\(what)» estaba en \(was) y quedó en \(frame)")
                     }
                 }
@@ -226,6 +227,9 @@ final class GuiaUITests: XCTestCase {
             app.terminate()
         }
     }
+
+    /// Como la nombra `places`: tipo, identificador y etiqueta.
+    private static let unnamedImage = "\(XCUIElement.ElementType.image.rawValue)  "
 
     /// Dónde está cada cosa que solo aparece una vez.
     @MainActor

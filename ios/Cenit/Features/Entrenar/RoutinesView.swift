@@ -44,6 +44,8 @@ struct RoutinesView: View {
     /// Alto de una fila (72 con la letra normal; crece con Dynamic Type).
     @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 72
 
+    @State private var listHeight: CGFloat = 0
+
     private var routines: [Routine] { Routine.ordered(stored) }
 
     var body: some View {
@@ -55,7 +57,7 @@ struct RoutinesView: View {
             VStack(alignment: .leading, spacing: 0) {
                 // El encabezado de toda pantalla empujada (sistema §5), en lugar de la barra del sistema; ordenar va en
                 // un botón redondo y el "+" se fue (repetía Crear rutina, justo abajo).
-                CenitPushedHeader(Text("Rutinas y programas"), subtitle: Text(data.summary), backLabel: Text("Atrás"),
+                CenitPushedHeader(Text("Rutinas y programas"), subtitle: Text(verbatim: HoyReachableRecord.keepingUnits(data.summary)), backLabel: Text("Atrás"),
                                   onBack: { dismiss() }) {
                     RoundIconButton(Text(isEditing ? "Listo" : "Ordenar rutinas"),
                                     systemImage: isEditing ? "checkmark" : "arrow.up.arrow.down") {
@@ -140,7 +142,11 @@ struct RoutinesView: View {
                 .scrollContentBackground(.hidden)
                 .scrollDisabled(true)
                 .environment(\.editMode, .constant(isEditing ? .active : .inactive))
-                .frame(height: CGFloat(routines.count) * rowHeight)
+                // Los nombres y horarios pueden ocupar varias líneas. La lista no tiene desplazamiento propio.
+                .onScrollGeometryChange(for: CGFloat.self) { $0.contentSize.height } action: { _, height in
+                    listHeight = height
+                }
+                .frame(height: max(listHeight, CGFloat(routines.count) * rowHeight))
                 .padding(.vertical, CenitSpacing.inline)
                 .cenitRaisedCard()
                 .clipShape(RoundedRectangle(cornerRadius: CenitRadius.card, style: .continuous))
@@ -162,12 +168,20 @@ struct RoutinesView: View {
                 RoutineThumb(routine: routine, size: ExerciseImage.Size.library.diameter, radius: CenitRadius.row)
                 VStack(alignment: .leading, spacing: CenitSpacing.line) {
                     Text(routine.localizedName).cenitFont(.rowTitle).fixedSize(horizontal: false, vertical: true)
-                    let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: CenitSpacing.line))
-                        : AnyLayout(HStackLayout(spacing: CenitSpacing.item))
-                    layout {
-                        CenitWeekBoxes(initials: RoutinesData.initials, on: Set(routine.weekdays.map { $0 - 1 }), type: routine.trainingType)
-                        Text(data.schedule(routine, now: app.now)).cenitText(.meta, numeric: true)
-                            .fixedSize(horizontal: false, vertical: true)
+                    let boxes = CenitWeekBoxes(initials: RoutinesData.initials, on: Set(routine.weekdays.map { $0 - 1 }), type: routine.trainingType)
+                    let schedule = TrainingSummaryText(data.schedule(routine, now: app.now)).cenitText(.meta, numeric: true)
+                    ViewThatFits(in: .horizontal) {
+                        if !typeSize.isAccessibilitySize {
+                            HStack(spacing: CenitSpacing.item) {
+                                boxes
+                                schedule
+                            }
+                            .fixedSize()
+                        }
+                        VStack(alignment: .leading, spacing: CenitSpacing.inline) {
+                            boxes
+                            schedule.fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -201,7 +215,7 @@ struct RoutinesView: View {
                 VStack(alignment: .leading, spacing: CenitSpacing.cardGap) {
                     ViewThatFits(in: .horizontal) {
                         HStack(alignment: .firstTextBaseline) {
-                            Text(data.name).cenitFont(.rowTitle).lineLimit(2)
+                            Text(data.name).cenitFont(.rowTitle).fixedSize(horizontal: false, vertical: true)
                             Spacer(minLength: CenitSpacing.item)
                             weekLine(data)
                         }
@@ -250,7 +264,7 @@ struct RoutinesView: View {
                             .frame(width: Self.ladderWidth)
                         VStack(alignment: .leading, spacing: CenitSpacing.line) {
                             Text(sample.name).cenitFont(.rowTitle)
-                            Text(sample.meta).cenitText(.meta, numeric: true)
+                            TrainingSummaryText(sample.meta).cenitText(.meta, numeric: true)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)

@@ -29,6 +29,35 @@ struct ProgramCalendarTests {
     let program = ProgramFixture.program
     let calendar = ProgramFixture.calendar
 
+    @Test("El intercambio conserva fechas, identidades, rotación y sesiones hechas",
+          arguments: [[5, 3, 1], [3, 1, 5], [4, 2, 1]])
+    func exchangedDays(_ slots: [Int]) throws {
+        let monday = ProgramFixture.date(9, 7)
+        var swapped = program
+        swapped.rotation = Array(program.days.prefix(2))
+        for i in swapped.days.indices { swapped.days[i].preferredWeekday = slots[i] }
+        let expected = Dictionary(uniqueKeysWithValues: zip(slots, program.days.map(\.id)))
+        let enrollment = ProgramEnrollment(id: "r", programID: program.id, startedAt: monday)
+        let first = try #require(expected[1])
+        let state = ProgramSchedule.status(program: swapped, enrollment: enrollment, records: [], today: monday, calendar: calendar)
+        #expect(state.nextDayID == first)
+        let today = ProgramEngine.today(program: swapped, status: state, today: monday, calendar: calendar)
+        #expect(today?.day.id == first && today?.isScheduledToday == true)
+        for offset in 0...1 {
+            let projected = try #require(ProgramCalendar.projection(program: swapped, status: state, today: monday,
+                                                                    calendar: calendar, weekOffset: offset))
+            #expect(projected.week == offset + 1)
+            #expect(projected.days == expected)
+            let index = try #require(slots.firstIndex(of: 1))
+            #expect(swapped.inWeek(projected.week).day(first)?.name == program.days[(index + offset) % 2].name)
+        }
+        let record = ProgramSessionRecord(date: monday, week: 1, dayID: first, workingDone: 3, workingPlanned: 3)
+        let after = ProgramSchedule.status(program: swapped, enrollment: enrollment, records: [record], today: monday, calendar: calendar)
+        #expect(after.completedSessions == 1)
+        #expect(after.nextDayID == expected[slots.sorted()[1]])
+        #expect(ProgramCalendar.upcoming(program: swapped, status: after, today: monday, calendar: calendar) == expected.filter { $0.key != 1 })
+    }
+
     @Test("Al día: el jueves toca Empuje B, como su día preferido")
     func onSchedule() {
         // Semana del 19 de octubre = semana 7 del calendario; el programa va en la 6 (lunes y martes hechos).

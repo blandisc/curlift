@@ -298,7 +298,7 @@ public struct ChoiceCard<Glyph: View>: View {
             }
             .padding(.vertical, inline || !showsGlyph ? CenitSpacing.item : CenitSpacing.m)
             .padding(.horizontal, CenitSpacing.xs)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: inline ? .center : .top)
             .background(isSelected ? AnyShapeStyle(type.tint(.selected)) : AnyShapeStyle(CenitColor.card),
                         in: RoundedRectangle(cornerRadius: CenitRadius.card, style: .continuous))
             .overlay {

@@ -81,7 +81,12 @@ enum PastSession {
     /// El rango de Salud de una sesión pasada: el de su foto o, sin foto, de principio a fin con sus series.
     static func healthRange(of workout: Workout) -> HealthWorkoutRange {
         let end = workout.endedAt ?? workout.startedAt
-        if let session = workout.session { return session.healthRange(end: end) }
+        if let session = workout.session {
+            var range = session.healthRange(end: end)
+            range.manualID = session.manualHealthID ?? workout.legacyManualHealthID
+            if range.manualID != nil { range.linkedID = workout.healthWorkoutID.flatMap(UUID.init(uuidString:)) }
+            return range
+        }
         let sets = workout.sortedSets
         return HealthWorkoutRange(start: workout.startedAt, end: end, activeDuration: duration(of: workout),
                                   setTimes: sets.filter(\.kind.isWorking).map(\.completedAt).sorted(),
@@ -95,9 +100,11 @@ enum PastSession {
     /// se recorren con el inicio y se quedan dentro del rango; la duración sale del rango nuevo. Devuelve el rango de Salud
     /// de antes, para cambiarlo también allá (`updateHealthTime`). Nil si no cambió nada.
     @discardableResult
-    static func setTime(of workout: Workout, start: Date, end: Date, context: ModelContext) -> HealthWorkoutRange? {
+    static func setTime(of workout: Workout, start: Date, end: Date, context: ModelContext,
+                        target: (any SaveTarget)? = nil) -> HealthWorkoutRange? {
         let finish = max(start, end)
         guard start != workout.startedAt || finish != workout.endedAt else { return nil }
+        guard !context.hasChanges || context.saveOrReport() else { return nil }
         let before = healthRange(of: workout)
         let shift = start.timeIntervalSince(workout.startedAt)
         if let stored = workout.session, stored.endedAt != nil {
@@ -108,7 +115,7 @@ enum PastSession {
         }
         workout.startedAt = start
         workout.endedAt = finish
-        guard context.saveOrReport() else { return nil }
+        guard SaveProblems.current.saveDraft(target ?? context, revert: { context.rollback() }) else { return nil }
         return before
     }
 
@@ -126,6 +133,7 @@ enum PastSession {
                                  watch: (any WatchHealthChannel)? = WatchLink.shared,
                                  requests: WatchHealthRequests = .shared) async {
         let linked = workout.healthWorkoutID.flatMap(UUID.init(uuidString:))
+        if let linked, !HealthDeletionQueue.isExclusive(linked, to: workout, in: context) { return }
         let new = healthRange(of: workout)
         if let id = linked, let outcome = await health.retime(id, from: old, to: new, effort: workout.effort) {
             if case .saved(let saved) = outcome, saved != id {
@@ -134,7 +142,11 @@ enum PastSession {
             }
             return
         }
-        guard case .cenitWatch(let info) = await health.owner(of: linked, range: old), let watch, watch.canAskWatch else { return }
+        guard case .cenitWatch(let info) = await health.owner(of: linked, range: old), let watch, watch.canAskWatch,
+              workout.modelContext === context, !workout.isDeleted,
+              workout.healthWorkoutID.flatMap(UUID.init(uuidString:)) == linked,
+              linked == nil || linked == info.id,
+              HealthDeletionQueue.isExclusive(info.id, to: linked == nil ? nil : workout, in: context) else { return }
         if linked == nil {
             // Llegó del reloj sin ligar: se liga, así la respuesta del reloj (el nuevo) encuentra la sesión.
             workout.healthWorkoutID = info.id.uuidString
@@ -303,10 +315,21 @@ enum PastSession {
     /// La sesión ya no tiene ninguna serie: contaría como día entrenado, así que se pregunta si se borra.
     static func isEmpty(_ workout: Workout) -> Bool { (workout.sets ?? []).isEmpty }
 
-    /// "Agregar serie": otra igual a la última hecha de ese ejercicio (peso, reps, segundos y lado; un drop llega como
-    /// normal), hecha poco después de esa y dentro de la hora de la sesión. Se corrige en su hoja, que se abre sola.
-    @discardableResult
-    static func addSet(to slot: String, of workout: Workout, context: ModelContext) -> SetRef? {
+    /// Solo valores del editor. Ni la foto ni las filas de SwiftData cambian al abrir o descartar.
+    struct Addition {
+        let slot: String?
+        let key: String
+        let name: String
+        let spec: SetSpec
+        let completedAt: Date
+        let number: Int
+        let load: LoadKind
+        let bodyweight: Bool
+        let pair: Bool
+        var custom: ExerciseDraft?
+    }
+
+    static func draftSet(to slot: String, of workout: Workout) -> Addition? {
         let past = session(of: workout)
         guard let exercise = past.exercise(slot) else { return nil }
         let last = past.logs.filter { $0.ref.slot == slot }.max { $0.ref.index < $1.ref.index }
@@ -316,19 +339,36 @@ enum PastSession {
         } ?? exercise.sets.last ?? .work(0, reps: 10)
         if spec.kind == .drop { spec.kind = .normal }
         let after = (last?.completedAt ?? workout.startedAt).addingTimeInterval(Self.addedSetGap)
-        return append(spec, slot: slot, exerciseKey: exercise.exerciseID, name: exercise.name, isNew: false,
-                       completedAt: after, to: workout, context: context)
+        let item = workout.sortedSets.first { $0.slot == slot }?.exercise
+        let number = exercise.sets.count { ($0.kind == .warmup) == (spec.kind == .warmup) } + 1
+        return Addition(slot: slot, key: exercise.exerciseID, name: exercise.name, spec: spec, completedAt: after,
+                        number: number, load: item?.loadKind ?? .barbell, bodyweight: item?.isBodyweight ?? false,
+                        pair: item.map(PairedDumbbells.isPair) ?? false)
     }
 
-    /// "Agregar ejercicio": llega con una serie hecha con lo de la última vez antes de esta sesión (o lo de su medida, la
-    /// primera vez), al final y a la hora en que terminó la sesión.
-    @discardableResult
-    static func addExercise(key: String, to workout: Workout, context: ModelContext) -> SetRef? {
+    static func draftExercise(key: String, of workout: Workout, context: ModelContext) -> Addition? {
         guard let exercise = try? context.fetch(FetchDescriptor<Exercise>(predicate: #Predicate { $0.key == key })).first else { return nil }
         let history = TrainingHistory(context: context, before: workout.startedAt)
         let spec = exercise.defaultSpec(last: history.lastTop(of: key), seconds: history.lastSeconds(of: key))
-        return append(spec, slot: key, exerciseKey: key, name: exercise.localizedName, isNew: true,
-                      completedAt: workout.endedAt ?? workout.startedAt, to: workout, context: context)
+        return Addition(slot: nil, key: key, name: exercise.localizedName, spec: spec, completedAt: workout.endedAt ?? workout.startedAt,
+                        number: 1, load: exercise.loadKind, bodyweight: exercise.isBodyweight, pair: PairedDumbbells.isPair(exercise))
+    }
+
+    static func draftExercise(_ draft: ExerciseDraft, of workout: Workout) -> Addition {
+        let spec: SetSpec = draft.measure.isTimed ? .timed(seconds: 45) : SetSpec(kind: draft.unilateral ? .unilateral : .normal, weight: 0, reps: 10)
+        return Addition(slot: nil, key: "", name: draft.trimmedName, spec: spec, completedAt: workout.endedAt ?? workout.startedAt,
+                        number: 1, load: draft.load, bodyweight: draft.isBodyweight,
+                        pair: PairedDumbbells.isPair(key: "", loadKind: draft.load, isUnilateral: draft.unilateral, equipment: ""), custom: draft)
+    }
+
+    @discardableResult
+    static func addSet(to slot: String, of workout: Workout, context: ModelContext) -> SetRef? {
+        draftSet(to: slot, of: workout).flatMap { saveAddition($0, to: workout, context: context) }
+    }
+
+    @discardableResult
+    static func addExercise(key: String, to workout: Workout, context: ModelContext) -> SetRef? {
+        draftExercise(key: key, of: workout, context: context).flatMap { saveAddition($0, to: workout, context: context) }
     }
 
     /// "Borrar ejercicio": sus series se quitan de la sesión, del historial y de los récords.
@@ -345,27 +385,48 @@ enum PastSession {
     static let addedSetGap: TimeInterval = 120
 
     /// Guarda una serie hecha en la foto de la sesión (si la tiene) y como `WorkoutSet`, dentro de la hora de la sesión.
-    private static func append(_ spec: SetSpec, slot: String, exerciseKey: String, name: String, isNew: Bool, completedAt: Date,
-                               to workout: Workout, context: ModelContext) -> SetRef? {
+    static func saveAddition(_ draft: Addition, change: DoneSetChange? = nil, to workout: Workout,
+                             context: ModelContext, target: (any SaveTarget)? = nil) -> SetRef? {
+        guard workout.modelContext === context, !workout.isDeleted, !context.hasChanges || context.saveOrReport() else { return nil }
+        // Al fallar una inserción SwiftData puede retener la relación inversa hasta el siguiente guardado.
+        // El borrador aislado nunca publica esa copia y el reintento parte de la última sesión guardada.
+        let id = workout.persistentModelID
+        let staging = ModelContext(context.container)
+        let session = FetchDescriptor<Workout>(predicate: #Predicate { $0.persistentModelID == id })
+        guard let copy = try? staging.fetch(session).first,
+              let ref = append(draft, change: change, to: copy, context: staging),
+              SaveProblems.current.saveDraft(target ?? staging, revert: { staging.rollback() }) else { return nil }
+        _ = try? context.fetch(session)
+        return ref
+    }
+
+    private static func append(_ draft: Addition, change: DoneSetChange?, to workout: Workout, context: ModelContext) -> SetRef? {
+        let key = draft.key
+        let exercise = draft.custom?.insert(in: context) ?? (try? context.fetch(FetchDescriptor<Exercise>(predicate: #Predicate { $0.key == key })).first)
+        guard exercise != nil || draft.slot != nil else { return nil }
+        let exerciseKey = exercise?.key ?? key, spec = draft.spec
         let end = workout.endedAt ?? workout.startedAt
-        let when = min(max(completedAt, workout.startedAt), end)
-        let exercise = try? context.fetch(FetchDescriptor<Exercise>(predicate: #Predicate { $0.key == exerciseKey })).first
+        let when = min(max(draft.completedAt, workout.startedAt), end)
+        let performance = SetPerformance(weight: change?.weight ?? spec.weight, reps: change?.reps ?? spec.reps ?? 0)
+        let seconds = spec.kind.isTimed ? (change?.seconds ?? spec.seconds) : nil
+        let side = change?.side ?? spec.side
         let ref: SetRef
         let log: SetLog
         if var stored = workout.session, stored.endedAt != nil {
-            let place = isNew ? stored.addExercise(SessionExercise(exerciseID: exerciseKey, name: name, sets: [])) : slot
-            guard let added = stored.addDoneSet(to: place, spec: spec, completedAt: when), let found = stored.log(added) else { return nil }
+            let place = draft.slot ?? stored.addExercise(SessionExercise(exerciseID: exerciseKey, name: draft.name, sets: []))
+            guard let added = stored.addDoneSet(to: place, spec: spec, completedAt: when, rpe: change?.effort?.rpe) else { return nil }
+            stored.editLog(added, performance: performance, seconds: .some(seconds), side: side, phoneEditedAt: .now)
+            guard let found = stored.log(added), let data = try? JSONEncoder().encode(stored) else { return nil }
             ref = added
             log = found
-            workout.sessionData = try? JSONEncoder().encode(stored)
+            workout.sessionData = data
         } else {
             let existing = slots(of: workout)
-            let place = isNew ? uniqueSlot(exerciseKey, taken: Set(existing.map(\.0))) : slot
+            let place = draft.slot ?? uniqueSlot(exerciseKey, taken: Set(existing.map(\.0)))
             let count = existing.first { $0.0 == place }?.1.count ?? 0
             ref = SetRef(slot: place, index: count)
-            log = SetLog(ref: ref, exerciseID: exerciseKey, kind: spec.kind, side: spec.side,
-                         performance: SetPerformance(weight: spec.weight, reps: spec.reps ?? 0),
-                         seconds: spec.kind.isTimed ? spec.seconds : nil, completedAt: when)
+            log = SetLog(ref: ref, exerciseID: exerciseKey, kind: spec.kind, side: side, performance: performance,
+                         seconds: seconds, rpe: change?.effort?.rpe, completedAt: when)
         }
         let order = (workout.sets ?? []).map(\.order).max().map { $0 + 1 } ?? 0
         let set = WorkoutSet(order: order, exercise: exercise, log: log, target: spec)
@@ -375,7 +436,6 @@ enum PastSession {
         }
         context.insert(set)
         set.workout = workout
-        context.saveOrReport()
         return ref
     }
 
@@ -416,12 +476,15 @@ enum PastSession {
     }
 
     static func insertForgotten(routine: Routine?, start: Date, minutes: Int, now: Date, context: ModelContext,
-                                reviewed: CopiedPlan?) -> Workout {
+                                reviewed: CopiedPlan?, suggestion: HealthWorkoutInfo? = nil) -> Workout {
         let begin = min(start, now)
         let end = min(begin.addingTimeInterval(TimeInterval(max(1, minutes) * 60)), max(begin, now))
         let name = routine?.localizedName ?? String(localized: "Sesión libre")
         let key = routine?.key ?? SessionModel.freeRoutineKey
         let workout = Workout(startedAt: begin, routineName: name, routineKey: key, type: routine?.trainingType ?? SessionModel.freeType)
+        // El enlace se guarda en la misma transacción que la sesión, antes de cualquier reintento.
+        workout.healthWorkoutID = suggestion?.id.uuidString
+        workout.activeKilocalories = suggestion?.activeKilocalories
         context.insert(workout)
         let planned = reviewed ?? preview(routine: routine, start: begin, context: context)
         // Los lugares que la sesión les da (dos veces el mismo ejercicio: "press-2").
@@ -440,8 +503,9 @@ enum PastSession {
                                    completedAt: begin.addingTimeInterval(gap * Double(step))))
             }
         }
-        let session = WorkoutSession.completed(routineID: key, routineName: name, exercises: slots, logs: logs, history: RecordBook(),
+        var session = WorkoutSession.completed(routineID: key, routineName: name, exercises: slots, logs: logs, history: RecordBook(),
                                                startedAt: begin, endedAt: end)
+        session.manualHealthID = UUID()
         workout.sessionData = try? JSONEncoder().encode(session)
         workout.endedAt = end
         workout.endedEarly = false
@@ -469,23 +533,41 @@ enum PastSession {
         return result
     }
 
-    /// "Borrar la sesión": se quita del historial y de los récords (que se recalculan solos). Su entrenamiento de Salud
-    /// también se borra, con su pulso y sus calorías: el iPhone borra el suyo y el del reloj se lo pide al reloj
-    /// (`removeFromHealth`). Lo de otra app nunca se toca.
-    static func delete(_ workout: Workout, context: ModelContext, health: any HealthSource = HealthServices.health,
-                       watch: (any WatchHealthChannel)? = WatchLink.shared, requests: WatchHealthRequests = .shared) {
-        let linked = workout.healthWorkoutID.flatMap(UUID.init(uuidString:))
-        let range = healthRange(of: workout)
+    /// Persiste primero la intención exacta. Sin enlace exclusivo y confirmado solo se quita del historial.
+    @discardableResult
+    static func delete(_ workout: Workout, context: ModelContext, plan: HealthRemovalPlan = .nothing,
+                       health: any HealthSource = HealthServices.health,
+                       watch: (any WatchHealthChannel)? = WatchLink.shared, requests: WatchHealthRequests = .shared,
+                       target: (any SaveTarget)? = nil, queue: HealthDeletionQueue = .shared) -> Bool {
+        guard workout.modelContext === context, !workout.isDeleted, !context.hasChanges || context.saveOrReport() else { return false }
+        var pending: UUID?
+        if case .removesFromHealth(let id) = plan, workout.healthWorkoutID.flatMap(UUID.init(uuidString:)) == id,
+           HealthDeletionQueue.isExclusive(id, to: workout, in: context) {
+            guard queue.enqueue(.init(session: workout.persistentModelID, id: id, start: workout.startedAt,
+                                      end: workout.endedAt ?? workout.startedAt)) else { return false }
+            pending = id
+        }
         context.delete(workout)
-        context.saveOrReport()
-        Task { await removeFromHealth(linked, range: range, health: health, watch: watch, requests: requests) }
+        guard SaveProblems.current.saveDraft(target ?? context, revert: { context.rollback() }) else {
+            if let pending { queue.cancel(pending) }
+            return false
+        }
+        workout.forgetManualHealthID()
+        if pending != nil {
+            Task { await queue.retry(in: context, health: health, watch: watch, requests: requests) }
+        }
+        return true
     }
 
-    /// Lo que dice la hoja de borrar (se pregunta antes, para no prometer lo que no se puede).
     static func removalPlan(of workout: Workout, health: any HealthSource = HealthServices.health,
                             watch: (any WatchHealthChannel)? = WatchLink.shared) async -> HealthRemovalPlan {
-        let owner = await health.owner(of: workout.healthWorkoutID.flatMap(UUID.init(uuidString:)), range: healthRange(of: workout))
-        return HealthRemovalPlan.plan(owner, canAskWatch: watch?.canAskWatch ?? false)
+        guard let context = workout.modelContext, let id = workout.healthWorkoutID.flatMap(UUID.init(uuidString:)) else { return .nothing }
+        let owner = await health.owner(of: id, range: healthRange(of: workout))
+        guard workout.modelContext === context, !workout.isDeleted, workout.healthWorkoutID.flatMap(UUID.init(uuidString:)) == id else { return .nothing }
+        guard HealthDeletionQueue.isExclusive(id, to: workout, in: context) else { return .shared }
+        let plan = HealthRemovalPlan.plan(owner, canAskWatch: watch?.canAskWatch ?? false)
+        if case .removesFromHealth(let found) = plan, found != id { return .nothing }
+        return plan
     }
 
     /// La hoja de borrar dice qué pasa en Salud; nunca promete lo que no se puede.
@@ -493,6 +575,8 @@ enum PastSession {
         switch plan {
         case .nothing:
             String(localized: "Se quita de tu historial y tus récords. No se puede deshacer.")
+        case .shared:
+            String(localized: "Se quita de tu historial y tus récords. Otra sesión usa ese entrenamiento, así que se queda en Salud.")
         case .removesFromHealth:
             String(localized: "Se quita de tu historial y tus récords. También se borra de Salud: pulso, calorías y minutos. No se puede deshacer.",
                    comment: "BS2: borrar una sesión también la borra de Apple Salud")
@@ -506,45 +590,50 @@ enum PastSession {
     }
 
     static func deleteConfirm(_ plan: HealthRemovalPlan) -> String {
-        plan == .removesFromHealth ? String(localized: "Borrar de los dos", comment: "BS2: borrar de Curlift y de Salud")
-            : String(localized: "Borrar la sesión")
-    }
-
-    /// Borra de Salud el entrenamiento de la sesión. El de Cénit lo borra el iPhone; el del reloj de Cénit, si HealthKit no
-    /// deja al iPhone (casi siempre: es otra fuente), se le pide al reloj por la cola garantizada. Lo de otra app no se
-    /// toca.
-    @discardableResult
-    static func removeFromHealth(_ linked: UUID?, range: HealthWorkoutRange, health: any HealthSource,
-                                 watch: (any WatchHealthChannel)?, requests: WatchHealthRequests) async -> HealthWorkoutOwner {
-        let owner = await health.owner(of: linked, range: range)
-        switch owner {
-        case .none, .other:
-            break
-        case .cenit(let id):
-            _ = await health.removeWorkout(id, range: range)
-        case .cenitWatch(let info):
-            guard await !health.removeWorkout(info.id, range: range), let watch, watch.canAskWatch else { break }
-            requests.ask(WatchHealthRequest(workoutUUID: info.id, start: info.start, end: info.end, action: .delete), via: watch)
-        }
-        return owner
+        if case .removesFromHealth = plan { return String(localized: "Borrar de los dos", comment: "BS2: borrar de Curlift y de Salud") }
+        return String(localized: "Borrar la sesión")
     }
 
     // MARK: Salud de lo que registras a mano
+
+    static func verifiedSuggestion(_ selected: HealthWorkoutInfo, health: any HealthSource = HealthServices.health) async -> HealthWorkoutInfo? {
+        let found = await health.foreignStrengthWorkouts(from: selected.start, to: selected.end)
+        return found.first { $0.id == selected.id && $0.isStrength && !$0.isCenit && $0.start == selected.start && $0.end == selected.end }
+    }
 
     /// "Registrar una sesión" la manda a Salud como entrenamiento de fuerza, con su inicio y su fin, y las calorías con
     /// el mismo método que una sesión normal (las del reloj si las hay; si no, las de otras fuentes; si no, el estimado de
     /// 3.5 MET con tu peso, que es lo único que Cénit escribe). Si el reloj u otra app ya tiene ese entrenamiento, no se
     /// guarda otro: se liga a ese (`HealthDuplicates`). Sin permiso, se queda solo en Cénit.
     @discardableResult
-    static func sendToHealth(_ workout: Workout, context: ModelContext, health: any HealthSource = HealthServices.health) async -> HealthSaveOutcome {
-        guard workout.endedAt != nil, workout.healthWorkoutID == nil else { return .notSaved }
+    static func sendToHealth(_ workout: Workout, context: ModelContext, health: any HealthSource = HealthServices.health,
+                             suggestion: UUID? = nil) async -> HealthSaveOutcome {
+        guard workout.modelContext === context, !workout.isDeleted, workout.endedAt != nil,
+              workout.healthWorkoutID == suggestion?.uuidString else { return .notSaved }
         var range = healthRange(of: workout)
+        range.linkedID = suggestion
         range.bodyMassKilograms = (try? context.fetch(FetchDescriptor<UserProfile>()).first)?.bodyMassKilograms
         let report = await health.report(for: range)
-        let outcome = await health.save(range, report: report, effort: workout.effort)
+        guard workout.modelContext === context, !workout.isDeleted, workout.healthWorkoutID == suggestion?.uuidString,
+              workout.startedAt == range.start, workout.endedAt == range.end else { return .notSaved }
+        // «Usar estos datos» ya guardó el enlace. Solo completamos las mediciones de esa actividad.
+        let outcome: HealthSaveOutcome
+        if let suggestion {
+            guard report.watchWorkoutID == suggestion else { return .notSaved }
+            outcome = .associated(suggestion)
+        } else {
+            outcome = await health.save(range, report: report, effort: workout.effort)
+        }
         switch outcome {
         case .saved(let id), .associated(let id):
-            guard !workout.isDeleted else { return outcome }
+            guard workout.modelContext === context, !workout.isDeleted else {
+                // Solo deshacer el alta manual propia. Nunca una asociación ni una copia previa.
+                if case .saved = outcome, range.manualID != nil, report.cenitWorkoutID == nil,
+                   HealthDeletionQueue.isExclusive(id, to: nil, in: context) {
+                    _ = await health.removeWorkout(id, range: range)
+                }
+                return .notSaved
+            }
             workout.healthWorkoutID = id.uuidString
             if let measured = report.health {
                 workout.activeKilocalories = workout.activeKilocalories ?? measured.activeKilocalories

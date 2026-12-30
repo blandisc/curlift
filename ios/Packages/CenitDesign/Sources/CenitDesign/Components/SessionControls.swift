@@ -1,4 +1,7 @@
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
 
 // Piezas de la placa de la sesión y del Fin.
 
@@ -181,13 +184,21 @@ public struct EffortBars: View {
                         RoundedRectangle(cornerRadius: CenitRadius.tight, style: .continuous)
                             .fill(fill)
                             .frame(height: (compact ? Self.compactHeights : Self.heights)[min(i, Self.heights.count - 1)])
-                        label
-                            .cenitFont(compact ? .legend : .chartLabel, weight: chosen ? .bold : .regular)
-                            .foregroundStyle(chosen ? CenitColor.label : CenitColor.secondaryLabel)
-                            .multilineTextAlignment(.center)
-                            .lineLimit(2)
-                            .minimumScaleFactor(CenitShrink.standard)
-                            .fixedSize(horizontal: false, vertical: true)
+                        // Cada columna mide las mismas cinco etiquetas a su ancho. La más alta
+                        // reserva el espacio común sin forzar dos líneas con letra normal.
+                        ZStack(alignment: .top) {
+                            ForEach(labels.indices, id: \.self) { index in
+                                labels[index]
+                                    .cenitFont(compact ? .legend : .chartLabel, weight: selection == index ? .bold : .regular)
+                                    .foregroundStyle(chosen ? CenitColor.label : CenitColor.secondaryLabel)
+                                    .multilineTextAlignment(.center)
+                                    .lineLimit(2)
+                                    .minimumScaleFactor(CenitShrink.standard)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .opacity(i == index ? 1 : 0)
+                                    .accessibilityHidden(i != index)
+                            }
+                        }
                     }
                     .frame(maxWidth: .infinity, minHeight: compact ? CenitButtonHeight.minTapTarget : nil, alignment: .bottom)
                     .contentShape(Rectangle())
@@ -509,6 +520,14 @@ public struct SessionNoticeRow: View {
 
 // MARK: - ±30 s del descanso
 
+enum RestStepMetrics {
+    static let inset = CenitSpacing.xxs
+    static func fitsCircle(labelWidth: CGFloat) -> Bool {
+        let diameter = CenitButtonHeight.session
+        return ceil(labelWidth) + 2 * inset <= diameter
+    }
+}
+
 /// El pie del descanso: un solo renglón del alto del botón principal, así al marcar la serie el pie no cambia de alto. «−30»
 /// se apaga cuando ya no quita nada. Sin tiempo que mover (descanso manual) o con letra de accesibilidad, el de en medio va
 /// a lo ancho (y los otros dos, debajo).
@@ -530,10 +549,27 @@ public struct RestStepRow<Skip: View>: View {
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    @ScaledMetric(relativeTo: .subheadline) private var stepSize = CenitTextStyle.supporting.size
+
+    private var needsTwoRows: Bool {
+        if typeSize.isAccessibilitySize { return true }
+        #if os(iOS)
+        // Mide ambos signos con la reducción máxima permitida antes de fijar el círculo.
+        let font = UIFont.monospacedDigitSystemFont(ofSize: stepSize * CenitShrink.standard, weight: .semibold)
+        let unit = (" s" as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: font.pointSize)]).width
+        return ["−30", "+30"].contains { sign in
+            let width = (sign as NSString).size(withAttributes: [.font: font]).width
+            return !RestStepMetrics.fitsCircle(labelWidth: width + unit)
+        }
+        #else
+        return false
+        #endif
+    }
+
     public var body: some View {
         if !canAdd {
             skip
-        } else if typeSize.isAccessibilitySize {
+        } else if needsTwoRows {
             VStack(spacing: CenitSpacing.item) {
                 skip
                 HStack(spacing: CenitSpacing.item) { remove(fullWidth: true); add(fullWidth: true) }
@@ -567,7 +603,7 @@ public struct RestStepRow<Skip: View>: View {
                 .lineLimit(1)
                 .minimumScaleFactor(CenitShrink.standard)
                 .foregroundStyle(CenitColor.label)
-                .padding(.horizontal, CenitSpacing.item)
+                .padding(.horizontal, fullWidth ? CenitSpacing.item : RestStepMetrics.inset)
                 .frame(maxWidth: fullWidth ? .infinity : CenitButtonHeight.session)
                 .frame(width: fullWidth ? nil : CenitButtonHeight.session, height: CenitButtonHeight.session)
                 .background(CenitFill(), in: Capsule())

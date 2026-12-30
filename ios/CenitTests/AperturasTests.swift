@@ -54,7 +54,9 @@ struct AperturasTests {
         let sheets = try source("InicioContenido.swift")
         #expect(!sheets.contains("fullScreenCover") && !sheets.contains("NavigationLink"))
         for line in sheets.split(separator: "\n") where line.contains("stage.actions.") { #expect(line.contains("stage.finish"), "\(line)") }
-        for sheet in ["strength", "streak", "body", "muscles"] { #expect(BentoSheet(rawValue: sheet) != nil) }
+        #expect(BentoSheet(rawValue: "muscles") == nil)
+        #expect(sheets.contains("setsDetail(data)") && !sheets.contains("stage.actions.weekly"))
+        for sheet in ["strength", "streak", "body"] { #expect(BentoSheet(rawValue: sheet) != nil) }
     }
 
     /// En qué renglón de la foto, de 0 a 1, empieza lo dibujado.

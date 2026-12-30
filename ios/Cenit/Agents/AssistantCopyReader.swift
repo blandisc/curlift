@@ -53,19 +53,26 @@ extension CopyShape.Serie {
 /// notas, el esfuerzo, las reservas, el pulso, las calorías, el peso corporal, las fotos ni si se terminó antes.
 @MainActor
 enum AssistantCopyReader {
-    static func source(container: ModelContainer, now: Date) async -> CopySource {
+    static func source(container: ModelContainer, now: Date, historyInPlan: Bool = false) async -> CopySource {
         // Años de historial se leen fuera de la pantalla.
         await WorkoutDigest.warm(container)
         async let workouts = Task.detached(priority: .utility) { Self.workouts(container) }.value
         let context = container.mainContext
         let calendar = WeekPlan.calendar
-        let plan = AssistantPlan(context: context, now: now, leavesPhone: true)
-        let routines = (try? context.fetch(FetchDescriptor<Routine>(sortBy: [SortDescriptor(\.createdAt)]))) ?? []
+        let plan = historyInPlan ? AssistantPlan(context: context, now: now, leavesPhone: true) : nil
+        let routines = (try? context.fetch(FetchDescriptor<Routine>(sortBy: [SortDescriptor(\.createdAt), SortDescriptor(\.key)]))) ?? []
         let exercises = (try? context.fetch(FetchDescriptor<Exercise>())) ?? []
+        let swaps = historyInPlan ? [] : (try? context.fetch(FetchDescriptor<DaySwap>(sortBy: [SortDescriptor(\.createdAt)]))) ?? []
+        let enrolled = ProgramStore.active(in: context)
+        let fixedKeys = Set(enrolled?.program?.days.compactMap(\.routineKey) ?? [])
         var planned: [String: String] = [:]
         for week in 0...1 {
-            // También los días hechos: si faltaran, quien solo ve rutinas sabría qué días entrenaste.
-            for day in HoyData.load(in: context, now: now, weekOffset: week, countsRecords: false).days {
+            // Con lectores mixtos la copia es única: todos reciben el plan guardado, sin pistas del historial.
+            let schedule = historyInPlan
+                ? HoyData.load(in: context, now: now, weekOffset: week, countsRecords: false)
+                : HoyData(now: now, routines: routines, workouts: [], weekOffset: week,
+                          swaps: swaps.map(\.value), startedAt: .distantPast, countsRecords: false)
+            for day in schedule.days {
                 planned[ToolCodec.day(day.date, calendar: calendar)] = day.routineKey
             }
         }
@@ -74,18 +81,23 @@ enum AssistantCopyReader {
             exercises: exercises.map { .init(id: $0.key, es: $0.name, en: $0.nameEN.isEmpty ? $0.name : $0.nameEN, bodyweight: $0.isBodyweight) },
             routines: routines.map { routine in
                 let items = routine.sortedItems.filter { $0.exercise != nil }
+                let rows = plan?.rows(of: routine) ?? items.compactMap { item -> AssistantPlan.Row? in
+                    guard let exercise = item.exercise else { return nil }
+                    let fixed = fixedKeys.contains(routine.key) || (item.progression ?? exercise.progression)?.isPercent == true
+                    return .init(exercise: exercise, sets: item.specs, isFixed: fixed)
+                }
                 return .init(id: routine.key, name: routine.localizedName, weekdays: routine.weekdays.sorted(), minutes: routine.estimatedMinutes,
-                             items: zip(items, plan.rows(of: routine)).map { item, row in
+                             items: zip(items, rows).map { item, row in
                                  .init(exercise: row.exercise.key, sets: row.sets.map(CopyShape.Serie.init), reps: item.repRange, weightFromProgram: row.isFixed)
                              })
             },
-            workouts: await workouts, program: program(in: context, now: now), planned: planned,
+            workouts: await workouts, program: program(in: context, now: now, historyInPlan: historyInPlan), planned: planned,
             weeklyGoal: (try? context.fetch(FetchDescriptor<WeeklyGoals>()).first)?.workouts)
     }
 
-    private static func program(in context: ModelContext, now: Date) -> CopySource.Program? {
+    private static func program(in context: ModelContext, now: Date, historyInPlan: Bool) -> CopySource.Program? {
         guard let enrolled = ProgramStore.active(in: context), let program = enrolled.program else { return nil }
-        let status = ProgramStore.status(of: enrolled, program: program, workouts: (try? context.fetch(FetchDescriptor<Workout>())) ?? [], now: now)
+        let status = ProgramStore.status(of: enrolled, program: program, workouts: historyInPlan ? ((try? context.fetch(FetchDescriptor<Workout>())) ?? []) : [], now: now)
         guard !status.isFinished else { return nil }
         return .init(es: program.name.es, en: program.name.en, week: status.currentWeek, weeks: status.weeksCount, paused: enrolled.pausedAt != nil,
                      days: program.days.map { .init(es: $0.name.es, en: $0.name.en, routine: $0.routineKey) })
@@ -117,9 +129,9 @@ final class AssistantBridge: AssistantLinkHost {
     private let clock: any SessionClock
     init(clock: any SessionClock) { self.clock = clock }
 
-    func copySource() async -> CopySource? {
+    func copySource(historyInPlan: Bool) async -> CopySource? {
         guard let container = CenitAgents.container else { return nil }
-        return await AssistantCopyReader.source(container: container, now: clock.now)
+        return await AssistantCopyReader.source(container: container, now: clock.now, historyInPlan: historyInPlan)
     }
 
     var copyStamp: String { "\(ModelSaves.revision)|\(ToolCodec.day(clock.now, calendar: WeekPlan.calendar))|\(WeightDisplay.unit.rawValue)" }

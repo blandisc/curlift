@@ -10,6 +10,51 @@ import CenitDesign
 @MainActor
 @Suite("Auditoría · pantallas")
 struct AuditoriaPantallasTests {
+    @Test func sessionTimeUsesAppClockAndKeepsDraftOnFailure() throws {
+        let view = try source("Cenit/Features/Historial/PastSessionView.swift")
+        #expect(view.contains("range: Date.distantPast...app.clock.now"))
+        #expect(view.contains("range: shownStart...max(shownStart, app.clock.now)"))
+        #expect(view.contains("min(moved.addingTimeInterval(duration), max(moved, app.clock.now))"))
+        #expect(view.contains(".interactiveDismissDisabled(timeChanged)"))
+        #expect(view.contains("guard let before else { return }\n        start = nil\n        end = nil"))
+    }
+
+    @Test func emptyWeightCannotReusePreviousValue() throws {
+        let body = try source("Cenit/Features/Hoy/HoyBodyTile.swift")
+        #expect(body.contains("TextField(value: $shown"))
+        #expect(body.contains("let valid = value != nil"))
+        #expect(body.contains(".disabled(!valid || pendingSave != nil)"))
+        #expect(body.contains(".interactiveDismissDisabled(changed || pendingSave != nil)"))
+        #expect(body.contains("if initialWeight == nil, let kilograms {"))
+    }
+
+    @Test func cancelledPanClosesWithoutRemoving() throws {
+        let swipe = try source("Cenit/Features/Entrenar/SwipeToRemove.swift")
+        #expect(swipe.contains("HorizontalPan(onChange: changed, onEnd: ended, onCancel: close)"))
+        #expect(swipe.contains("case .cancelled, .failed:\n            if let onCancel { onCancel() } else"))
+    }
+
+    @Test func onlyCurrentPhotoCanFinishBeforeSave() throws {
+        let form = try source("Cenit/Features/NuevoEjercicio/ExerciseFormView.swift")
+        let read = try #require(form.range(of: "await item.loadTransferable"))
+        let check = try #require(form.range(of: "guard !Task.isCancelled, item == photo else { return }"))
+        let write = try #require(form.range(of: "draft.photoData = image"))
+        #expect(read.upperBound < check.lowerBound && check.upperBound < write.lowerBound)
+        #expect(form.contains("draft.photoData = nil; photo = nil"))
+        #expect(form.contains("guard draft.canSave, !duplicate, photo == nil else { return }"))
+    }
+
+    @Test func longRecordGrowsAtLargeType() {
+        func height(_ name: String) -> CGFloat {
+            let record = HoyReachableRecord(exerciseID: "test", line: "\(name) 999 kg × 10", exerciseName: name)
+            let view = RoutineRecordLine(record: record).dynamicTypeSize(.xxxLarge)
+            return UIHostingController(rootView: view).sizeThatFits(in: CGSize(width: 334, height: 1000)).height
+        }
+        let short = height("Press")
+        #expect(short > 0)
+        #expect(height("Press militar alternado con mancuernas sentado en banco inclinado") > short)
+    }
+
     private func routine(_ key: String, _ context: ModelContext) throws -> Routine {
         try #require(try context.fetch(FetchDescriptor<Routine>(predicate: #Predicate { $0.key == key })).first)
     }
@@ -81,11 +126,29 @@ struct AuditoriaPantallasTests {
         #expect(HoyReachableRecord.phrase("Press banca 100 kg · 6 reps") == "Récord posible · Press banca 100 kg · 6 reps")
         let hero = try source("Cenit/Features/Hoy/InicioArriba.swift")
         let detail = try source("Cenit/Features/Entrenar/RoutineDetailView.swift")
+        #expect(hero.contains("WrappedRecordText(record: reachable)"))
+        #expect(detail.contains("WrappedRecordText(record: record)"))
         #expect(!hero.contains("Hoy puedes romper tu récord"))
         #expect(hero.contains("HoyReachableRecord.phrase(reachable.line)"))
         #expect(!hero.contains("Récord posible ·"), "La frase con el punto medio vive solo en HoyReachableRecord.phrase")
         #expect(detail.contains("HoyReachableRecord.phrase("))
         #expect(!detail.contains("\"Récord posible ·"))
+    }
+
+    @Test("Los datos que cambian de línea usan el mismo tratamiento de unidades y separadores")
+    func sharedTrainingSummaries() throws {
+        for (screen, expression) in [
+            ("Entrenar/RoutinesView", "data.schedule("),
+            ("Entrenar/RoutineEditorView", "RoutineDraft.planLine("),
+            ("Entrenar/RoutineDetailView", "row.detail"),
+            ("Importar/ImportReviewView", "ImportText.planLine("),
+            ("Importar/ImportFlowView", "ImportText.fileSummary("),
+            ("Tu/GymView", "String(localized: \"En "),
+            ("Ficha/FichaView", "\"\\(String(localized: \"\\(row.sets) series")
+        ] {
+            let code = try source("Cenit/Features/\(screen).swift")
+            #expect(code.contains("TrainingSummaryText(" + expression), "\(screen)")
+        }
     }
 
     @Test("Todos tus récords cierra la hoja de Tus marcas antes de empujar su pantalla")

@@ -22,7 +22,7 @@ public enum MotionSensorPolicy {
 public struct MotionRecordingArchive: Sendable {
     public static let maxAge: TimeInterval = 30 * 24 * 3600
     public static let maxBytes: Int = 200 * 1024 * 1024
-    /// Con más que esto sin compartir, el iPhone ofrece borrarlas.
+    /// Umbral informativo. El borrado manual no depende del tamaño.
     public static let crowdedBytes: Int = 500_000_000
     /// Cuándo se compartió cada una, junto a ellas.
     static let ledgerName = ".compartidas.json"
@@ -99,6 +99,78 @@ public struct MotionRecordingArchive: Sendable {
         for url in urls { try? FileManager.default.removeItem(at: url) }
     }
 
+    var pending: URL { folder.appending(path: ".borrado-pendiente", directoryHint: .isDirectory) }
+    var discarded: URL { folder.appending(path: ".borrado-confirmado", directoryHint: .isDirectory) }
+    private var receipt: URL { pending.appending(path: ".catalogo") }
+
+    /// El cambio de nombre confirma el borrado solo de grabaciones. En el borrado total,
+    /// la fecha del catálogo decide también si se cerró entre guardar y renombrar.
+    public func recoverErase(committed: (Date) throws -> Bool) throws {
+        let manager = FileManager.default
+        if manager.fileExists(atPath: discarded.path) { try manager.removeItem(at: discarded) }
+        guard manager.fileExists(atPath: pending.path) else { return }
+        let files = try manager.contentsOfDirectory(atPath: pending.path)
+        if files.contains(receipt.lastPathComponent) {
+            let date = try WatchJSON.decoder().decode(Date.self, from: Data(contentsOf: receipt))
+            if try committed(date) { return try finishErase() }
+        }
+        try restore()
+    }
+
+    private func restore() throws {
+        let manager = FileManager.default
+        var failure: Error?
+        for file in try manager.contentsOfDirectory(at: pending, includingPropertiesForKeys: nil)
+            where file.lastPathComponent != receipt.lastPathComponent {
+            do { try manager.moveItem(at: file, to: folder.appending(path: file.lastPathComponent)) }
+            catch { failure = error }
+        }
+        if let failure { throw failure }
+        try manager.removeItem(at: pending)
+    }
+
+    private func finishErase() throws {
+        let manager = FileManager.default
+        try manager.moveItem(at: pending, to: discarded)
+        try manager.removeItem(at: discarded)
+    }
+
+    /// No borra una llegada posterior a la confirmación ni archivos ajenos.
+    /// A diferencia de la poda, aquí los errores deben llegar a la persona.
+    public func eraseRecordings(confirmed: [URL]? = nil, catalogDate: Date? = nil, commit: () throws -> Void = {}) throws {
+        let manager = FileManager.default
+        let contents: [URL]
+        do {
+            contents = try manager.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.isRegularFileKey])
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
+            try commit()
+            return
+        }
+        if manager.fileExists(atPath: discarded.path) { try manager.removeItem(at: discarded) }
+        guard !manager.fileExists(atPath: pending.path) else { throw CocoaError(.fileWriteFileExists) }
+        let files = try contents.filter { url in
+            guard MotionRecordingOutbox.isRecording(url.lastPathComponent) || url.lastPathComponent == Self.ledgerName else { return false }
+            return try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true
+        }
+        let recordings = files.filter { $0.lastPathComponent != Self.ledgerName }
+        if let confirmed, Set(confirmed) != Set(recordings) { throw CocoaError(.fileReadUnknown) }
+        guard !files.isEmpty else { return try commit() }
+        try manager.createDirectory(at: pending, withIntermediateDirectories: false)
+        do {
+            if let catalogDate {
+                try WatchJSON.encoder().encode(catalogDate).write(to: receipt, options: .atomic)
+            }
+            for url in files {
+                try manager.moveItem(at: url, to: pending.appending(path: url.lastPathComponent))
+            }
+            try commit()
+        } catch {
+            try restore()
+            throw error
+        }
+        try finishErase()
+    }
+
     /// Devuelve lo que borró.
     @discardableResult
     public func prune(now: Date = .now, maxAge: TimeInterval = maxAge, maxBytes: Int = maxBytes) -> [URL] {
@@ -120,13 +192,16 @@ public struct MotionRecordingArchive: Sendable {
 public struct MotionRecordingShelf: Hashable, Sendable {
     /// Las nuevas o, si ya no hay, las compartidas que quedan: lo que sale al tocar.
     public var toShare: [URL]
+    /// El borrado abarca también las compartidas que siguen aquí.
+    public let toDelete: [URL]
     /// Cuántas nuevas hay y cuánto pesan. Cero: ya las compartió todas.
     public var newCount: Int
     public var newBytes: Int
-    /// Hay demasiado sin compartir: se ofrece borrarlas.
+    /// Hay mucho sin compartir.
     public var isCrowded: Bool
 
     public init(_ items: [MotionRecordingArchive.Item], crowdedBytes: Int = MotionRecordingArchive.crowdedBytes) {
+        toDelete = items.map(\.url)
         let new = items.filter { $0.sharedAt == nil }
         toShare = (new.isEmpty ? items : new).map(\.url)
         newCount = new.count

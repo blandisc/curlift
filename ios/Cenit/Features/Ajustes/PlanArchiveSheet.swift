@@ -37,10 +37,9 @@ struct PlanArchiveSheet: View {
     private let folder = PlanArchiveFolder.shared
 
     var body: some View {
-        CenitSheetScreen(fit: .content, background: CenitColor.background) {
-            SheetHeader(Text("Copias de rutinas"))
-            if let candidate {
-                CenitCard {
+        SettingsDetailSheet(Text("Copias de rutinas"), closeDisabled: working) {
+            SettingsDetailCard {
+                if let candidate {
                     VStack(alignment: .leading, spacing: CenitSpacing.item) {
                         Text(candidate.createdAt.formatted(date: .long, time: .shortened)).cenitText(.rowTitle)
                         Text("\(candidate.routines.count) rutinas").cenitText(.supporting)
@@ -48,13 +47,12 @@ struct PlanArchiveSheet: View {
                             .cenitText(.supporting)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                CapsuleButton(.primary, fullWidth: true) { restore(candidate) } label: { Text("Añadir rutinas") }
-                CapsuleButton(.secondary, fullWidth: true) { self.candidate = nil; message = nil } label: { Text("Volver sin añadir") }
-            } else {
-                Text("Para guardar en la nube, elige una carpeta en iCloud Drive. Curlift guarda una copia al elegirla y, si hay cambios, al abrir la app otro día.")
-                    .cenitText(.supporting)
-                CenitCard {
+                    CapsuleButton(.primary, fullWidth: true, wraps: true) { restore(candidate) } label: { Text("Añadir rutinas") }
+                        .settingsDetailBreak()
+                    CapsuleButton(.secondary, fullWidth: true, wraps: true) { self.candidate = nil; message = nil } label: { Text("Volver sin añadir") }
+                } else {
+                    Text("Para guardar en la nube, elige una carpeta en iCloud Drive. Curlift guarda una copia al elegirla y, si hay cambios, al abrir la app otro día.")
+                        .cenitText(.supporting)
                     VStack(alignment: .leading, spacing: CenitSpacing.item) {
                         Label("Rutinas y sus ejercicios", systemImage: "folder").cenitText(.rowTitle)
                         Text("Incluye nombres, series y cargas previstas. No incluye sesiones, datos de Salud, fotos ni notas.")
@@ -67,38 +65,40 @@ struct PlanArchiveSheet: View {
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                if failed {
-                    Text("No se pudo guardar la copia. Revisa la carpeta o elige otra.").cenitText(.supporting)
-                }
-                if status?.configured == true {
-                    CapsuleButton(.primary, fullWidth: true) { save() } label: { Text("Guardar ahora") }
-                }
-                CapsuleButton(status?.configured == true ? .secondary : .primary, fullWidth: true) {
-                    choose(folder: true)
-                } label: {
-                    if status?.configured == true { Text("Cambiar carpeta") } else { Text("Elegir carpeta") }
-                }
-                CapsuleButton(.secondary, fullWidth: true) { choose(folder: false) } label: { Text("Recuperar rutinas") }
-                if status?.configured == true {
-                    Button("Desactivar copias automáticas") {
-                        working = true
-                        Task {
-                            await folder.disconnect()
-                            failed = false
-                            status = await folder.status()
-                            message = Text("Copias desactivadas. Los archivos se conservan.")
-                            working = false
-                        }
+                    .settingsDetailBreak()
+                    if failed {
+                        Text("No se pudo guardar la copia. Revisa la carpeta o elige otra.").cenitText(.supporting)
                     }
-                    .buttonStyle(.cenitCapsule(.secondary, size: .compact, fullWidth: true))
+                    if status?.configured == true {
+                        CapsuleButton(.primary, fullWidth: true, wraps: true) { save() } label: { Text("Guardar ahora") }
+                            .settingsDetailBreak()
+                    }
+                    CapsuleButton(status?.configured == true ? .secondary : .primary, fullWidth: true, wraps: true) {
+                        choose(folder: true)
+                    } label: {
+                        if status?.configured == true { Text("Cambiar carpeta") } else { Text("Elegir carpeta") }
+                    }
+                    .padding(.top, status?.configured == true ? 0 : CenitSpacing.item)
+                    CapsuleButton(.secondary, fullWidth: true, wraps: true) { choose(folder: false) } label: { Text("Recuperar rutinas") }
+                    if status?.configured == true {
+                        Button("Desactivar copias automáticas") {
+                            working = true
+                            Task {
+                                await folder.disconnect()
+                                failed = false
+                                status = await folder.status()
+                                message = Text("Copias desactivadas. Los archivos se conservan.")
+                                working = false
+                            }
+                        }
+                        .buttonStyle(.cenitCapsule(.secondary, size: .compact, fullWidth: true, wraps: true))
+                    }
                 }
+                if working { ProgressView() }
+                if let message { message.cenitText(.supporting).fixedSize(horizontal: false, vertical: true) }
             }
-            if working { ProgressView() }
-            if let message { message.cenitText(.supporting).fixedSize(horizontal: false, vertical: true) }
         }
         .disabled(working)
-        .interactiveDismissDisabled(working)
         .task { status = await folder.status() }
         .fileImporter(isPresented: $selecting, allowedContentTypes: choosingFolder ? [.folder] : [.json, .data]) { result in
             do {

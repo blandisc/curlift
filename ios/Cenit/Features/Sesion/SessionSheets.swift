@@ -172,6 +172,7 @@ struct ExerciseMenuSheet: View {
     @State private var choosingOther = false
     @Environment(\.accessibilityReduceMotion) private var reduceMenuMotion
     @State private var showsMore = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         CenitSheetScreen(background: CenitColor.background) {
@@ -183,7 +184,7 @@ struct ExerciseMenuSheet: View {
                         // El título de la hoja, con el rol de título de hoja como las demás.
                         Text(exercise.name).cenitText(.sectionTitle).accessibilityAddTraits(.isHeader)
                         let line = subtitle(info)
-                        if !line.isEmpty { Text(line).cenitText(.supporting) }
+                        if !line.isEmpty { TrainingSummaryText(line).cenitText(.supporting) }
                     }
                     .fixedSize(horizontal: false, vertical: true)
                 }
@@ -241,7 +242,8 @@ struct ExerciseMenuSheet: View {
         VStack(alignment: .leading, spacing: CenitSpacing.item) {
             Text("Más").cenitText(.meta).accessibilityAddTraits(.isHeader)
             // Dos por renglón, del mismo ancho: en una sola fila no cabían y bajaban una por una.
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: CenitSpacing.item), GridItem(.flexible())],
+            LazyVGrid(columns: typeSize.isAccessibilitySize ? [GridItem(.flexible())]
+                      : [GridItem(.flexible(), spacing: CenitSpacing.item), GridItem(.flexible())],
                       spacing: CenitSpacing.item) { smallActions }
             Button {
                 withAnimation(CenitMotion.animation(CenitMotion.tick, reduceMotion: reduceMenuMotion)) { showsMore.toggle() }
@@ -326,6 +328,20 @@ struct ExerciseMenuSheet: View {
     }
 }
 
+struct SessionEditClose: View {
+    let changed: Bool
+    @Environment(\.dismiss) private var dismiss
+    @State private var confirming = false
+
+    var body: some View {
+        HoySheetClose {
+            if changed { confirming = true } else { dismiss.closingKeyboard() }
+        }
+        .cenitConfirm(isPresented: $confirming, title: Text("¿Descartar los cambios?"),
+                      confirm: Text("Descartar"), cancel: Text("Seguir editando")) { dismiss.closingKeyboard() }
+    }
+}
+
 // MARK: - Nota
 
 /// La nota fijada del ejercicio (en la rutina, se ve cada vez) y las notas rápidas de hoy (en las series de hoy).
@@ -340,6 +356,12 @@ struct NoteSheet: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pinned = ""
     @State private var initialPinned = ""
+    @State private var initialToday = TodayNoteParts(free: "", quick: [])
+
+    private var changed: Bool {
+        pinned != initialPinned || free != initialToday.free || today != Set(initialToday.quick)
+    }
+
     @State private var today: Set<String> = []
     /// Lo que escribes «solo de hoy», arriba de las notas sugeridas.
     @State private var free = ""
@@ -366,7 +388,9 @@ struct NoteSheet: View {
 
     var body: some View {
         CenitSheetScreen(Text("Nota"), subtitle: Text(model.session.exercise(slot)?.name ?? ""),
-                         background: CenitColor.background) {
+                         background: CenitColor.background, pinned: true) {
+            SessionEditClose(changed: changed)
+        } content: {
             VStack(alignment: .leading, spacing: CenitSpacing.item) {
                 Text("Fijada a este ejercicio, la ves cada vez")
                     .cenitText(.meta)
@@ -423,12 +447,14 @@ struct NoteSheet: View {
             } label: { Text("Guardar") }
                 .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true))
         }
+        .interactiveDismissDisabled(changed)
         .onAppear {
             guard !loaded, let exercise = model.session.exercise(slot) else { return }
             loaded = true
             initialPinned = model.info(for: exercise)?.note ?? ""
             pinned = initialPinned
             let parts = model.todayNoteParts[slot] ?? TodayNoteParts(combined: model.todayNote(slot: slot), known: suggestions)
+            initialToday = parts
             today = Set(parts.quick)
             free = parts.free
         }

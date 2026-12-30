@@ -210,11 +210,11 @@ public struct TemplateInsights: InsightsProvider {
             let change = (s.volume - previous.volume) / previous.volume
             let pct = InsightFormat.percent(abs(change), c)
             if change >= Self.sameVolume {
-                return (es ? "Levantaste \(pct) más que la vez pasada." : "You lifted \(pct) more than last time.")
+                return (es ? "Levantaste \(pct) más que la vez pasada." : "You lifted \(pct) more than last time.")
             } else if change <= -Self.sameVolume {
-                return (es ? "Levantaste \(pct) menos que la vez pasada." : "You lifted \(pct) less than last time.")
+                return (es ? "Levantaste \(pct) menos que la vez pasada." : "You lifted \(pct) less than last time.")
             } else {
-                return (es ? "Levantaste lo mismo que la vez pasada: \(InsightFormat.volume(s.volume, c))."
+                return (es ? "Levantaste lo mismo que la vez pasada: \(InsightFormat.volume(s.volume, c))."
                     : "You lifted the same as last time: \(InsightFormat.volume(s.volume, c)).")
             }
         }

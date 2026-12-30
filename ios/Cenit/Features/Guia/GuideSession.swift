@@ -5,7 +5,7 @@ import CenitDesign
 /// La sesión: la tarjeta de tu serie, sus puntos, el descanso y sus hojas.
 struct GuideSession: GuidePiece {
     enum Phase { case set, rest, stopwatch }
-    enum Sheet: String { case kinds, why, rest, menu, swap, other, note, keypad, ruler, edit, leave }
+    enum Sheet: String { case kinds, why, rest, menu, swap, other, note, keypad, ruler, reps, edit, leave }
     enum Rest: String { case time, pulse, manual }
 
     struct Logged: Equatable {
@@ -15,7 +15,7 @@ struct GuideSession: GuidePiece {
     }
 
     var exercise = GuideExercise.dumbbellPress
-    var weight: Double = 34
+    var weight = GuideText.load(34)
     var reps = 10
     var kinds: [SetKindOption] = [.normal, .normal, .normal]
     var phase = Phase.set
@@ -40,7 +40,7 @@ struct GuideSession: GuidePiece {
     var draft = ""
     var note = ""
     var chosenSet = 0
-    var edited = Logged(weight: 34, reps: 10)
+    var edited = Logged(weight: GuideText.load(34), reps: 10)
     var held: Double = 0
     var isHolding = false
 
@@ -85,10 +85,13 @@ struct GuideSession: GuidePiece {
     }
 
     private enum Rule {
-        static let step = 2.0, barStep = 5.0, bar = 20.0, warmup = 16.0
+        static var step: Double { GuideText.pounds ? 5 : 2 }
+        static var barStep: Double { GuideText.pounds ? 10 : 5 }
+        static var bar: Double { GuideText.pounds ? 45 : 20 }
+        static var warmup: Double { GuideText.load(16) }
         static let extra = 30.0, restingPulse = 100.0, pulseDrop = 0.8, hold = 40.0, longest = 60.0
         static let pointsPerRep: CGFloat = 24, pointsPerKilogram: CGFloat = 14
-        static let heaviest = 200.0
+        static var heaviest: Double { GuideText.load(200) }
     }
 
     var isTimed: Bool { exercise == .superman }
@@ -122,7 +125,7 @@ struct GuideSession: GuidePiece {
         case "pone":
             guard let other = GuideExercise(rawValue: key.arg) else { return false }
             exercise = other
-            weight = other.kilograms
+            weight = GuideText.load(other.kilograms)
             logged = []
             sheet = nil
         case "modo": rest = Rest(rawValue: key.arg) ?? rest
@@ -151,11 +154,11 @@ struct GuideSession: GuidePiece {
         offersUndo = true
         effort = nil
         sheet = nil
-        if wasWarmup { weight = exercise.kilograms }
+        if wasWarmup { weight = GuideText.load(exercise.kilograms) }
         guard !isDone else { return }
         if isSuperset {
             exercise = exercise == .dumbbellPress ? .row : .dumbbellPress
-            weight = exercise.kilograms
+            weight = GuideText.load(exercise.kilograms)
             return
         }
         phase = .rest
@@ -182,7 +185,7 @@ struct GuideSession: GuidePiece {
     private mutating func choose(_ kind: SetKindOption, _ run: inout GuideRun) {
         guard kinds.indices.contains(chosenSet) else { return }
         kinds[chosenSet] = kind
-        if chosenSet == current { weight = kind == .warmup ? Rule.warmup : exercise.kilograms }
+        if chosenSet == current { weight = kind == .warmup ? Rule.warmup : GuideText.load(exercise.kilograms) }
         run.later.append((420, "cierra"))
     }
 
@@ -231,7 +234,7 @@ struct GuideSession: GuidePiece {
             case .stopwatch: holding(stage)
             }
             if hasBarbell, phase == .set {
-                BarbellPlates(perSide: Self.plates(for: weight)).frame(maxWidth: .infinity)
+                BarbellPlates(perSide: Self.plates(for: weight), pounds: GuideText.pounds).frame(maxWidth: .infinity)
             }
             if !note.isEmpty {
                 Label { Text(verbatim: note) } icon: { Image(systemName: "pin") }.cenitText(.supporting)
@@ -278,10 +281,10 @@ struct GuideSession: GuidePiece {
         case .side: Text("por lado")
         default: Text("reps")
         }
-        return SetNumber(weightText: GuideText.kilograms(weight), unitText: "kg", repsText: reps.formatted(), repsUnit: unit,
+        return SetNumber(weightText: GuideText.digits(weight), unitText: GuideText.symbol, repsText: reps.formatted(), repsUnit: unit,
                          underline: sheet == .ruler || sheet == .keypad ? .weight : nil,
-                         accessibilityLabel: Text("\(GuideText.mass(weight)) por \(reps) repeticiones"),
-                         onTapWeight: stage.isStill ? nil : { stage.tap("peso") }, onTapReps: stage.isStill ? nil : {},
+                         accessibilityLabel: Text("\(GuideText.shown(weight)) por \(reps) repeticiones"),
+                         onTapWeight: stage.isStill ? nil : { stage.tap("peso") }, onTapReps: stage.isStill ? nil : { stage.tap("hoja:reps") },
                          onStepReps: stage.isStill ? nil : { stage.tap("rp:\($0)") }, onHoldWeight: stage.isStill ? nil : { stage.tap("teclado") })
             .withSteppers(isBench ? nil : { field in AnyView(steppers(field, stage)) })
             .inHalves(!isBench)
@@ -341,11 +344,11 @@ struct GuideSession: GuidePiece {
                 Text("No cuenta para récords.").cenitText(.supporting)
             } else {
                 HStack(spacing: CenitSpacing.inline) {
-                    Text("La vez pasada \(Text(verbatim: "\(GuideText.kilograms(exercise.kilograms - Rule.step)) × 10").fontWeight(.semibold))")
+                    Text("La vez pasada \(Text(verbatim: "\(GuideText.digits(GuideText.load(exercise.kilograms) - Rule.step)) × 10").fontWeight(.semibold))")
                         .foregroundStyle(CenitColor.secondaryLabel)
                     Spacer(minLength: CenitSpacing.item)
-                    if weight > exercise.kilograms - Rule.step {
-                        Text("sube \(GuideText.mass(weight - exercise.kilograms + Rule.step))").foregroundStyle(stage.tone.color).fontWeight(.semibold)
+                    if weight > GuideText.load(exercise.kilograms) - Rule.step {
+                        Text("sube \(GuideText.shown(weight - GuideText.load(exercise.kilograms) + Rule.step))").foregroundStyle(stage.tone.color).fontWeight(.semibold)
                     }
                     Image(systemName: "chevron.right").cenitIcon(.chevron).foregroundStyle(CenitColor.tertiaryLabel)
                 }
@@ -374,10 +377,10 @@ struct GuideSession: GuidePiece {
     private func dotLabel(_ index: Int) -> Text {
         if logged.indices.contains(index) {
             let set = logged[index]
-            return set.seconds.map { Text(SessionText.seconds($0)) } ?? Text(verbatim: "\(GuideText.kilograms(set.weight))×\(set.reps)")
+            return set.seconds.map { Text(SessionText.seconds($0)) } ?? Text(verbatim: "\(GuideText.digits(set.weight))×\(set.reps)")
         }
         if index == current { return phase == .rest ? Text("sigue") : Text("ahora") }
-        return isTimed ? Text(SessionText.seconds(Int(Rule.hold))) : Text(verbatim: "\(GuideText.kilograms(exercise.kilograms))×10")
+        return isTimed ? Text(SessionText.seconds(Int(Rule.hold))) : Text(verbatim: "\(GuideText.number(exercise.kilograms))×10")
     }
 
     private func effortRow(_ stage: GuideStage) -> some View {
@@ -426,7 +429,7 @@ struct GuideSession: GuidePiece {
 
     static func plates(for weight: Double) -> [Double] {
         var side = max(0, (weight - Rule.bar) / 2), result: [Double] = []
-        for plate in [20.0, 15, 10, 5, 2.5, 1.25] {
+        for plate in GuideText.pounds ? [45.0, 35, 25, 10, 5, 2.5] : [20.0, 15, 10, 5, 2.5, 1.25] {
             while side >= plate { result.append(plate); side -= plate }
         }
         return result
@@ -448,6 +451,9 @@ struct GuideSession: GuidePiece {
         case .note: noteSheet(stage)
         case .keypad: keypadSheet(stage)
         case .ruler: rulerSheet(stage)
+        case .reps:
+            GuideStepperRow(title: Text("Reps"), value: reps.formatted(), key: "rp", stage: stage)
+            GuideButton(Text("Listo"), "cierra", stage)
         case .edit: editSheet(stage)
         case .leave: leaveSheet(stage)
         case nil: EmptyView()
@@ -471,6 +477,7 @@ struct GuideSession: GuidePiece {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     CheckMark(isOn: kind == chosen)
                 }
+                .frame(minHeight: CenitButtonHeight.minTapTarget)
                 .guideTap("tipo:\(kind.rawValue)", stage)
             }
         }
@@ -480,8 +487,8 @@ struct GuideSession: GuidePiece {
         VStack(alignment: .leading, spacing: CenitSpacing.group) {
             GuideTitle(title: Text("Por qué este peso"), detail: Text("Llegaste a 10 reps en todas tus series. Hoy subes \(GuideText.mass(2))."))
             HStack(spacing: CenitSpacing.item) {
-                column(Text("La vez pasada"), "32 × 10", isNow: false)
-                column(Text("Hoy"), "34 × 10", isNow: true)
+                column(Text("La vez pasada"), "\(GuideText.number(32)) × 10", isNow: false)
+                column(Text("Hoy"), "\(GuideText.number(34)) × 10", isNow: true)
             }
         }
     }
@@ -542,7 +549,7 @@ struct GuideSession: GuidePiece {
         VStack(alignment: .leading, spacing: CenitSpacing.inline) {
             GuideTitle(title: Text("Cambiar por otro"), detail: Text("Del mismo músculo, con el peso que te tocaría."))
             ForEach([GuideExercise.machinePress, .bench, .pushUp], id: \.self) { option in
-                GuideRow(Text(option.name), detail: option.kilograms > 0 ? Text(verbatim: "\(GuideText.kilograms(option.kilograms)) kg") : Text("Con tu peso"),
+                GuideRow(Text(option.name), detail: option.kilograms > 0 ? Text(verbatim: GuideText.mass(option.kilograms)) : Text("Con tu peso"),
                          figure: option) { Image(systemName: "chevron.right").cenitIcon(.chevron).foregroundStyle(CenitColor.tertiaryLabel) }
                     .guideTap("pone:\(option.rawValue)", stage)
             }
@@ -574,7 +581,7 @@ struct GuideSession: GuidePiece {
 
     private func keypadSheet(_ stage: GuideStage) -> some View {
         VStack(spacing: CenitSpacing.group) {
-            GuideTitle(title: Text(verbatim: "\(typed.isEmpty ? GuideText.kilograms(weight) : typed) kg"))
+            GuideTitle(title: Text(verbatim: "\(typed.isEmpty ? GuideText.digits(weight) : typed) \(GuideText.symbol)"))
             NumberPad { key in
                 switch key {
                 case .digit(let digit): stage.tap("tec:\(digit)")
@@ -596,8 +603,9 @@ struct GuideSession: GuidePiece {
 
     private func rulerSheet(_ stage: GuideStage) -> some View {
         VStack(spacing: CenitSpacing.group) {
-            GuideTitle(title: Text(verbatim: "\(GuideText.kilograms(weight)) kg"), detail: Text("Desliza la regla"))
-            WeightRuler(values: (-6...6).map { weight + Double($0) * Rule.step }.filter { $0 >= 0 }, selected: weight, style: .session)
+            GuideTitle(title: Text(verbatim: GuideText.shown(weight)), detail: Text("Desliza la regla"))
+            WeightRuler(values: (-6...6).map { weight + Double($0) * Rule.step }.filter { $0 >= 0 }.map { MassText.kilograms($0) },
+                        selected: MassText.kilograms(weight), style: .session)
                 .allowsHitTesting(false)
                 .guideDrag("regla", stage)
             GuideButton(Text("Listo"), "cierra", stage)
@@ -607,7 +615,7 @@ struct GuideSession: GuidePiece {
     private func editSheet(_ stage: GuideStage) -> some View {
         VStack(spacing: CenitSpacing.group) {
             GuideTitle(title: Text("Editar serie \(chosenSet + 1)"), detail: Text("Cambia tu historial y tu siguiente peso."))
-            GuideStepperRow(title: Text("Peso"), value: "\(GuideText.kilograms(edited.weight)) kg", key: "ek", stage: stage)
+            GuideStepperRow(title: Text("Peso"), value: GuideText.shown(edited.weight), key: "ek", stage: stage)
             GuideStepperRow(title: Text("Reps"), value: edited.reps.formatted(), key: "er", stage: stage)
             GuideButton(Text("Guardar"), "guarda", stage)
         }

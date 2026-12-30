@@ -54,19 +54,21 @@ final class EditarSerieUITests: XCTestCase {
         try record("editar-guardado")
     }
 
-    /// Una serie que contó el reloj: al corregirla, «Está bien» se quita y queda «Guardar».
+    /// Una serie que contó el reloj: «Guardar» es la única confirmación.
     @MainActor
     func testWatchReviewLeavesWhenYouCorrect() throws {
         let app = launch("agregado-origen-hoja")
-        let fine = app.buttons["Está bien"].firstMatch
-        XCTAssertTrue(fine.waitForExistence(timeout: 25))
+        let alternative = app.buttons["Eran 10"].firstMatch
+        XCTAssertTrue(alternative.waitForExistence(timeout: 25))
+        XCTAssertFalse(app.buttons["Está bien"].exists)
+        XCTAssertTrue(app.buttons["Guardar"].firstMatch.isHittable)
         try record("reloj-antes")
         // El + no se mueve de debajo del dedo: dos toques en el mismo punto suben dos reps.
         let more = try XCTUnwrap(front("Más reps", in: app)), before = more.frame
         // Sobre el botón y no en un punto de la pantalla: con el Duo girado, las coordenadas de la app no son las de la pantalla.
         let point = more.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         point.tap()
-        XCTAssertTrue(fine.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(alternative.waitForNonExistence(timeout: 5))
         let after = try XCTUnwrap(front("Más reps", in: app)).frame
         XCTAssertEqual(after.midY, before.midY, accuracy: 1)
         XCTAssertEqual(after.midX, before.midX, accuracy: 1)
@@ -77,7 +79,10 @@ final class EditarSerieUITests: XCTestCase {
         let back = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Regresar a '")).firstMatch
         XCTAssertTrue(back.isHittable)
         back.tap()
-        XCTAssertTrue(fine.waitForExistence(timeout: 5))
+        XCTAssertTrue(alternative.waitForExistence(timeout: 5))
+        alternative.tap()
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Guardar"].firstMatch.isHittable)
     }
 
     /// El botón que se puede tocar: detrás de la hoja, la serie de ahora tiene los mismos.

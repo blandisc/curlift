@@ -135,6 +135,123 @@ struct ProgramStoreTests {
         #expect(bench.sets.filter { $0.kind == .warmup }.count == 2)
     }
 
+    @Test("Lunes ocupado intercambia los dos turnos y persiste ambos calendarios")
+    func occupiedMonday() throws {
+        let context = try makeContext()
+        let monday = firstDayToday
+        let enrolled = ProgramStore.start(RetiredPrograms.pushPullLegs, context: context, now: monday)
+        let lost = ProgramStore.setWeekday(1, dayID: "empuje", enrolled, context: context)
+        #expect(lost.isEmpty)
+        let reopened = ModelContext(context.container)
+        let saved = try #require(ProgramStore.active(in: reopened))
+        #expect(saved.sortedDays.map(\.preferredWeekday) == [4, 2, 1])
+        #expect(try routine(Seed.legsKey, reopened).weekdays == [4])
+        #expect(try routine(Seed.pushKey, reopened).weekdays == [1])
+        #expect(try routine(Seed.pullKey, reopened).weekdays == [2, 6])
+        let data = try programData(reopened, now: monday)
+        #expect(data.weekRows.map(\.weekday) == [4, 2, 1])
+        #expect(data.weekRows.last?.state == .today && data.today?.isScheduledToday == true)
+        let next = try #require(data.nextRoutine)
+        #expect(next.key == Seed.pushKey)
+        let home = HoyData(now: monday, routines: data.routines, workouts: data.workouts, program: saved)
+        #expect(home.days[0].kind == .today && home.days[0].routineKey == next.key)
+        #expect(home.days[1].routineKey == Seed.pullKey && home.days[3].routineKey == Seed.legsKey)
+        _ = SessionModel(routine: next, context: reopened, clock: FixedClock(now: monday))
+        try reopened.save()
+        let reading = ModelContext(context.container)
+        let workout = try openWorkout(next.key, reading)
+        #expect(workout.programTag == ProgramSessionTag(runID: saved.runID, week: 1, dayID: "empuje"))
+    }
+
+    @Test("Fuerza y el antiguo 5 × 5 conservan los tres días en Hoy y Programa", arguments: [false, true])
+    func exchangeStrengthDays(legacy: Bool) throws {
+        let context = try makeFreshContext()
+        let program = legacy ? RetiredPrograms.fiveByFive : try #require(ProgramCatalog.program("fuerza-3"))
+        let enrolled = ProgramStore.start(program, context: context, now: firstDayToday)
+        let index = legacy ? 1 : 2
+        let id = program.days[index].id
+        ProgramStore.setWeekday(1, dayID: id, enrolled, context: context)
+        let reopened = ModelContext(context.container)
+        let data = try programData(reopened, now: firstDayToday)
+        let home = HoyData.programSchedule(data.enrolled, workouts: data.workouts, now: firstDayToday)
+        #expect(data.weekRows.map(\.weekday) == (legacy ? [3, 1, 5] : [5, 3, 1]))
+        #expect(home.byWeekday.count == 3 && home.byWeekday[1] == data.nextRoutine?.key)
+        for row in data.weekRows {
+            let weekday = try #require(row.weekday)
+            #expect(home.byWeekday[weekday] == row.routineKey)
+        }
+        let next = try #require(data.nextRoutine)
+        #expect(data.today?.day.id == id && data.today?.isScheduledToday == true)
+        _ = SessionModel(routine: next, context: reopened, clock: FixedClock(now: firstDayToday))
+        try reopened.save()
+        let reading = ModelContext(context.container)
+        #expect(try openWorkout(next.key, reading).programTag?.dayID == id)
+    }
+
+    @Test("En A/B/A se conserva el segundo turno de A al intercambiar el primero con B")
+    func rotatingWeekdays() throws {
+        let context = try makeContext()
+        var program = RetiredPrograms.pushPullLegs
+        program.days[2].preferredWeekday = 5
+        program.rotation = Array(program.days.prefix(2))
+        let enrolled = ProgramStore.start(program, context: context, now: canvasToday)
+        ProgramStore.setWeekday(1, dayID: program.days[1].id, enrolled, context: context)
+        #expect(enrolled.sortedDays.map(\.preferredWeekday) == [2, 1, 5])
+        #expect(try routine(Seed.legsKey, context).weekdays == [2, 5])
+        #expect(try routine(Seed.pullKey, context).weekdays == [1, 6])
+    }
+
+    @Test("Dos turnos de la misma rutina intercambian días sin perder ninguno")
+    func repeatedRoutine() throws {
+        let context = try makeContext()
+        var program = RetiredPrograms.pushPullLegs
+        program.days[2].preferredWeekday = 5
+        program.days[2].routineKey = Seed.legsKey
+        let enrolled = ProgramStore.start(program, context: context, now: canvasToday)
+        let lost = ProgramStore.setWeekday(1, dayID: "empuje", enrolled, context: context)
+        #expect(lost.isEmpty)
+        #expect(enrolled.sortedDays.map(\.preferredWeekday) == [5, 2, 1])
+        #expect(try routine(Seed.legsKey, context).weekdays == [1, 5])
+        let reopened = ModelContext(context.container)
+        let legs = try routine(Seed.legsKey, reopened)
+        #expect(ProgramStore.sessionPlan(for: legs, now: firstDayToday)?.day.id == "empuje")
+        _ = SessionModel(routine: legs, context: reopened, clock: FixedClock(now: firstDayToday))
+        try reopened.save()
+        let reading = ModelContext(context.container)
+        #expect(try openWorkout(legs.key, reading).programTag?.dayID == "empuje")
+    }
+
+    @Test("Sin día de origen, se avisa qué rutina pierde el lunes")
+    func noWeekdayToExchange() throws {
+        let context = try makeContext()
+        let enrolled = ProgramStore.start(RetiredPrograms.pushPullLegs, context: context, now: canvasToday)
+        enrolled.sortedDays[2].preferredWeekday = nil
+        let legs = try routine(Seed.legsKey, context)
+        let lost = ProgramStore.setWeekday(1, dayID: "empuje", enrolled, context: context)
+        #expect(lost == [legs.localizedName])
+        #expect(legs.weekdays.isEmpty)
+        #expect(enrolled.sortedDays.map(\.preferredWeekday) == [nil, 2, 1])
+        #expect(try routine(Seed.pushKey, context).weekdays == [1, 4])
+    }
+
+    @Test("Las cápsulas principales crecen hasta dos líneas y conservan los 52 puntos con texto corto")
+    func programButtonHeight() {
+        func height(_ title: String, _ size: DynamicTypeSize, wraps: Bool) -> CGFloat {
+            let button = CapsuleButton(.primary, fullWidth: true, wraps: wraps) {} label: { Text(verbatim: title) }
+            let host = UIHostingController(rootView: button.dynamicTypeSize(size))
+            return host.sizeThatFits(in: CGSize(width: 240, height: 400)).height
+        }
+        #expect(height("Empezar", .large, wraps: true) == 52)
+        #expect(height("Start", .large, wraps: false) == 52)
+        for size in [DynamicTypeSize.xxxLarge, .accessibility1] {
+            for title in ["Empezar fuerza de cuerpo completo", "Add to full body strength training"] {
+                let two = height(title, size, wraps: true)
+                #expect(two > height(title, size, wraps: false))
+                #expect(two <= height("A\nB", size, wraps: true) + 1)
+            }
+        }
+    }
+
     @Test("Cambiar el día de la semana mueve la rutina")
     func weekday() throws {
         let context = try makeContext()
@@ -145,7 +262,9 @@ struct ProgramStoreTests {
         let own = Routine(key: "mia", name: "Mía", nameEN: "Mine", type: .pierna, estimatedMinutes: 40)
         own.weekdays = [6]
         context.insert(own)
-        ProgramStore.setWeekday(6, dayID: "empuje", enrolled, context: context)
+        let lost = ProgramStore.setWeekday(6, dayID: "empuje", enrolled, context: context)
+        #expect(lost.contains(own.localizedName))
+        #expect(try routine(Seed.pullKey, context).weekdays == [2])
         #expect(own.weekdays.isEmpty, "Un día es de una sola rutina")
     }
 }

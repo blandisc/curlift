@@ -18,7 +18,6 @@ struct LogForgottenSheet: View {
     /// Ya registrada: su identificador (para abrirla).
     var onLogged: (PersistentIdentifier) -> Void
 
-    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Query private var routines: [Routine]
@@ -27,14 +26,20 @@ struct LogForgottenSheet: View {
     /// La rutina elegida (su clave); nil: vacía.
     @State private var routineKey: String?
     @State private var reviewed: PastSession.CopiedPlan?
+    @State private var confirmingDiscard = false
+    @State private var initialStart: Date
+    private var hasDraft: Bool {
+        reviewed != nil || routineKey != nil || start != initialStart || minutes != Self.defaultMinutes
+    }
     @State private var customDuration = false
     @State private var start: Date
     @State private var minutes = Self.defaultMinutes
     /// Un entrenamiento de fuerza de otra app, sin sesión en Cénit.
     @State private var suggestion: HealthWorkoutInfo?
-    @State private var appliedSuggestion = false
+    @State private var appliedSuggestion: HealthWorkoutInfo?
+    @State private var missingSuggestion = false
     private var usedSuggestion: Bool {
-        guard appliedSuggestion, let suggestion, Self.minutesRange.contains(Int(suggestion.duration / 60)) else { return false }
+        guard let suggestion = appliedSuggestion, Self.minutesRange.contains(Int(suggestion.duration / 60)) else { return false }
         return start == min(suggestion.start, now) && minutes == Self.suggestedMinutes(suggestion)
     }
     /// Qué pasa en Salud al registrar.
@@ -55,7 +60,9 @@ struct LogForgottenSheet: View {
     init(now: Date, day: Date? = nil, onLogged: @escaping (PersistentIdentifier) -> Void) {
         self.now = now
         self.onLogged = onLogged
-        _start = State(initialValue: Self.defaultStart(now: now, day: day))
+        let initialStart = Self.defaultStart(now: now, day: day)
+        _initialStart = State(initialValue: initialStart)
+        _start = State(initialValue: initialStart)
     }
 
     /// Ayer a la misma hora, en punto: lo más común es acordarse al día siguiente.
@@ -79,7 +86,12 @@ struct LogForgottenSheet: View {
     private var validTime: Bool { Self.canRegister(start: start, minutes: minutes, now: now) }
 
     var body: some View {
-        CenitSheetScreen(Text("Registrar una sesión"), subtitle: Text("Una que hiciste y no anotaste"), fit: .large) {
+        CenitSheetScreen(Text("Registrar una sesión"), subtitle: Text("Una que hiciste y no anotaste"), fit: .large, pinned: true) {
+            HoySheetClose {
+                if hasDraft { confirmingDiscard = true } else { dismiss() }
+            }
+            .disabled(registering)
+        } content: {
             if let reviewed {
                 review(reviewed)
             } else {
@@ -93,14 +105,14 @@ struct LogForgottenSheet: View {
                 VStack(alignment: .leading, spacing: CenitSpacing.inline) {
                     Text("Cuándo").cenitFont(.rowTitle).accessibilityAddTraits(.isHeader)
                     SeparatedRows {
-                        sessionField(Text("Empezó")) {
+                        HistoryField(label: Text("Empezó")) {
                             DatePicker(selection: $start, in: Date.distantPast...now, displayedComponents: [.date, .hourAndMinute]) {
                                 Text("Empezó")
                             }
                             .labelsHidden()
                         }
                         .cenitListRow()
-                        sessionField(Text("Duró")) {
+                        HistoryField(label: Text("Duró")) {
                             CenitStepper(Text("Duró"), value: Binding(get: { minutes }, set: { minutes = $0; customDuration = true }), in: Self.minutesRange, step: Self.minutesStep) {
                                 String(localized: "\($0) min", comment: "Registrar una sesión: lo que duró")
                             }
@@ -130,6 +142,10 @@ struct LogForgottenSheet: View {
                     }
                 }
             }
+            if missingSuggestion {
+                Text("Ya no encontramos ese entrenamiento en Salud. Revisa los datos antes de registrar.")
+                    .cenitText(.supporting).fixedSize(horizontal: false, vertical: true)
+            }
             Text(Self.healthLine(permission, matchesSuggestion: usedSuggestion))
                 .cenitText(.supporting)
                 .fixedSize(horizontal: false, vertical: true)
@@ -148,6 +164,9 @@ struct LogForgottenSheet: View {
             }
         }
         .id(reviewed != nil)
+        .interactiveDismissDisabled(hasDraft || registering)
+        .cenitConfirm(isPresented: $confirmingDiscard, title: Text("¿Descartar los cambios?"),
+                      confirm: Text("Descartar"), cancel: Text("Seguir editando")) { dismiss() }
         .onAppear { permission = HealthServices.workoutPermission }
         .task { await findSuggestion() }
         .healthDataAccessRequest(store: Self.store, shareTypes: HealthKitAuthorizer.workoutShareTypes,
@@ -207,7 +226,7 @@ struct LogForgottenSheet: View {
     private func use(_ workout: HealthWorkoutInfo) {
         start = min(workout.start, now)
         minutes = Self.suggestedMinutes(workout)
-        appliedSuggestion = true
+        appliedSuggestion = workout
         customDuration = true
     }
 
@@ -218,6 +237,7 @@ struct LogForgottenSheet: View {
     }
 
     private func findSuggestion() async {
+        guard appliedSuggestion == nil, !missingSuggestion else { return }
         #if DEBUG
         // `-cenitSaludSugerencia YES` (capturas): un entrenamiento de fuerza de 52 min ayer a las 7:10, de Entrenamiento.
         if LaunchFlags.bool("cenitSaludSugerencia") {
@@ -237,29 +257,6 @@ struct LogForgottenSheet: View {
     }
 
     /// Una fila que se elige: el punto del tipo, el nombre, su línea y la palomita.
-    private func sessionField<Control: View>(_ label: Text, @ViewBuilder control: () -> Control) -> some View {
-        // Con letra de accesibilidad siempre uno debajo del otro: en un renglón, «Duró» quedaba pegado a su − y +.
-        let stacked = VStack(alignment: .leading, spacing: CenitSpacing.item) {
-            label.cenitFont(.bodyText)
-            control()
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        return Group {
-            if typeSize.isAccessibilitySize {
-                stacked
-            } else {
-                ViewThatFits(in: .horizontal) {
-                    HStack {
-                        label.cenitFont(.bodyText).fixedSize()
-                        Spacer(minLength: CenitSpacing.item)
-                        control().fixedSize()
-                    }
-                    stacked
-                }
-            }
-        }
-    }
-
     private func choice(_ title: Text, detail: Text, type: TrainingType?, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: CenitSpacing.group) {
@@ -365,8 +362,23 @@ struct LogForgottenSheet: View {
     }
 
     private func register() {
+        guard usedSuggestion, let selected = appliedSuggestion else { return save(suggestion: nil) }
+        Task { @MainActor in
+            guard let verified = await PastSession.verifiedSuggestion(selected) else {
+                reviewed = nil
+                missingSuggestion = true
+                suggestion = nil
+                appliedSuggestion = nil
+                registering = false
+                return
+            }
+            save(suggestion: verified)
+        }
+    }
+
+    private func save(suggestion: HealthWorkoutInfo?) {
         guard validTime, !routineMissing, let reviewed else { registering = false; return }
-        let workout = PastSession.insertForgotten(routine: chosen, start: start, minutes: minutes, now: now, context: context, reviewed: reviewed)
+        let workout = PastSession.insertForgotten(routine: chosen, start: start, minutes: minutes, now: now, context: context, reviewed: reviewed, suggestion: suggestion)
         guard SaveProblems.current.saveDraft(context, revert: { context.delete(workout) }) else {
             saveFailed = true
             registering = false
@@ -374,8 +386,38 @@ struct LogForgottenSheet: View {
         }
         let id = workout.persistentModelID
         let context = context
-        Task { @MainActor in await PastSession.sendToHealth(workout, context: context) }
+        Task { @MainActor in await PastSession.sendToHealth(workout, context: context, suggestion: suggestion?.id) }
         dismiss()
         onLogged(id)
+    }
+}
+
+/// La etiqueta y el selector pasan juntos a dos renglones cuando falta ancho.
+struct HistoryField<Control: View>: View {
+    let label: Text
+    @ViewBuilder var control: Control
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        // Con letra de accesibilidad siempre uno debajo del otro: en un renglón, «Duró» quedaba pegado a su − y +.
+        let stacked = VStack(alignment: .leading, spacing: CenitSpacing.item) {
+            label.cenitFont(.bodyText)
+            control
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        Group {
+            if typeSize.isAccessibilitySize {
+                stacked
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 0) {
+                        label.cenitFont(.bodyText).fixedSize()
+                        Spacer(minLength: CenitSpacing.item)
+                        control.fixedSize()
+                    }
+                    stacked
+                }
+            }
+        }
     }
 }

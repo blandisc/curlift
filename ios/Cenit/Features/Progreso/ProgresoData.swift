@@ -77,12 +77,15 @@ struct ProgresoData {
         // Si el último récord es de otro mes, pedir solo su fecha. En un empate conservar el orden de highlights.
         latestHighlight = monthly.first ?? timeline.entries.last.flatMap { timeline.highlights(since: $0.date).first }
         weekly = WeeklySetAverage(workouts: logged, muscles: MuscleRegion.allCases, start: start, end: now) { muscles[$0] }
-        // El cardio no cuenta series, igual que en la ficha Series.
-        let cardio = Set(catalog.lazy.filter { $0.muscle.region == nil }.map(\.key))
-        let counted = logged.map { workout in
-            var workout = workout
-            workout.sets.removeAll { cardio.contains($0.exerciseID) }
-            return workout
+        // La misma selección que Series por músculo, también para movilidad y series sin ejercicio.
+        let tracked = Set(catalog.lazy.filter { keys.contains($0.key) && !$0.seriesShares.isEmpty }.map(\.key))
+        let counted = values.filter { $0.startedAt < now }.map { value in
+            var workout = value
+            workout.sets.removeAll { set in
+                guard let key = set.exerciseKey else { return true }
+                return !tracked.contains(key)
+            }
+            return workout.logged
         }
         weeklyTotals = WeeklySetTotals(workouts: counted, weeks: Self.weeklyWeeks, today: now, calendar: calendar)
         // Las mismas semanas del periodo anterior, para comparar.
@@ -204,11 +207,14 @@ struct ProgresoData {
         weeklyTotals.average.map { String(localized: "promedio \(Int($0.rounded()))", comment: "Series por semana: promedio 46") }
     }
 
-    /// Las columnas: la semana en curso con contorno, la última completa resaltada con su valor y las demás en gris.
+    /// Hacen falta dos semanas con series para comparar: con una, la gráfica era una barra y once ceros.
+    var comparesWeeklySets: Bool { weeklyTotals.weeks.count { $0.sets > 0 } > 1 }
+
+    /// Las columnas: solo la semana en curso lleva su cifra al abrir.
     var weeklyColumns: [WeekColumns.Week] {
         let weeks = weeklyTotals.weeks
         return weeks.enumerated().map { index, week in
-            let state: WeekColumns.State = index == weeks.count - 1 ? .current : index == weeks.count - 2 ? .highlight : .past
+            let state: WeekColumns.State = index == weeks.count - 1 ? .current : .past
             let date = week.start.formatted(.dateTime.day().month(.abbreviated))
             let label = state == .current
                 ? String(localized: "Esta semana, en curso: \(week.sets) series", comment: "VoiceOver de la semana en curso")
@@ -219,9 +225,9 @@ struct ProgresoData {
     }
 
     /// Bajo las columnas: los meses donde empiezan y "Esta semana".
-    var weeklyAxis: [String] {
+    func weeklyAxis(from firstWeek: Int) -> [String] {
         var months: [String] = []
-        for week in weeklyTotals.weeks.dropLast() {
+        for week in weeklyTotals.weeks.dropFirst(firstWeek).dropLast() {
             let month = week.start.formatted(.dateTime.month(.abbreviated)).sentenceCased
             if months.last != month { months.append(month) }
         }

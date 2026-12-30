@@ -23,6 +23,7 @@ struct RoutineEditorView: View {
     @State private var open: UUID?
     @State private var addsExercise = false
     @State private var confirmsDiscard = false
+    @State private var saveFailed = false
     @State private var confirmsDelete = false
     /// La hoja de días abierta, con quién tiene cada día al abrirla.
     @State private var daysSheet: RoutineDays?
@@ -40,7 +41,7 @@ struct RoutineEditorView: View {
         let name = RoutineDraft.normalized(draft.name)
         guard !name.isEmpty else { return false }
         let others = (try? context.fetch(FetchDescriptor<Routine>())) ?? []
-        return others.contains { $0.key != draft.key && RoutineDraft.normalized($0.name) == name }
+        return others.contains { $0.key != draft.key && RoutineDraft.normalized($0.localizedName) == name }
     }
 
     var body: some View {
@@ -55,18 +56,24 @@ struct RoutineEditorView: View {
                 footer.id("fondo")
             }
             .padding(.horizontal, CenitSpacing.screenMargin)
-            .padding(.top, CenitSpacing.item)
             .padding(.bottom, CenitSpacing.screenBottom)
             .frame(maxWidth: sizeClass == .regular ? RoutinesView.regularWidth : .infinity)
             .frame(maxWidth: .infinity)
         }
         .safeAreaInset(edge: .top, spacing: 0) {
-            header.padding(.horizontal, CenitSpacing.screenMargin)
-                .padding(.vertical, CenitSpacing.item)
-                // La misma orilla que lo de abajo.
-                .frame(maxWidth: sizeClass == .regular ? RoutinesView.regularWidth : .infinity)
-                .frame(maxWidth: .infinity)
-                .background { CenitGroundTop().clipped().ignoresSafeArea(edges: .top).allowsHitTesting(false) }
+            VStack(spacing: CenitSpacing.inline) {
+                header
+                if let row = draft.brokenRow {
+                    Text("Falta el ejercicio de la fila \(row). No se puede guardar la rutina.").cenitText(.supporting)
+                } else if saveFailed {
+                    Text("No se pudo guardar tu último cambio.").cenitText(.supporting)
+                }
+            }
+            .padding(.horizontal, CenitSpacing.screenMargin)
+            .padding(.vertical, CenitSpacing.item)
+            .frame(maxWidth: sizeClass == .regular ? RoutinesView.regularWidth : .infinity)
+            .frame(maxWidth: .infinity)
+            .background { CenitGroundTop().clipped().ignoresSafeArea(edges: .top).allowsHitTesting(false) }
         }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
@@ -84,6 +91,7 @@ struct RoutineEditorView: View {
         .trainingType(draft.type)
         .animation(motion, value: open)
         .animation(motion, value: draft.items.map(\.id))
+        .transaction(value: loaded) { $0.disablesAnimations = true }
         .interactiveDismissDisabled(draft != original)
         .onAppear(perform: load)
         .sheet(isPresented: $addsExercise) { addSheet }
@@ -113,7 +121,7 @@ struct RoutineEditorView: View {
         if let routine {
             draft = RoutineDraft(routine: routine)
         } else {
-            draft = RoutineDraft()
+            draft = target.newDraft(context: context, now: app.now)
             focusesName = true
         }
         original = draft
@@ -164,64 +172,27 @@ struct RoutineEditorView: View {
 
     // MARK: Cabecera
 
-    private var title: some View {
-        Text(draft.isNew ? "Nueva rutina" : "Editar rutina")
-            .cenitFont(.rowTitle)
-            .accessibilityAddTraits(.isHeader)
+    private var isEditing: Bool {
+        if case .edit = target { return true }
+        return false
     }
 
     private var header: some View {
-        ViewThatFits(in: .horizontal) {
-            if !typeSize.isAccessibilitySize {
-                HStack(spacing: CenitSpacing.group) {
-                    cancelButton.fixedSize()
-                    Spacer(minLength: 0)
-                    title.fixedSize()
-                    Spacer(minLength: 0)
-                    doneButton.fixedSize()
-                }
-            }
-            VStack(alignment: .leading, spacing: CenitSpacing.item) {
-                HStack {
-                    cancelButton
-                    Spacer()
-                    doneButton
-                }
-                title.fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    private var cancelButton: some View {
-        Button {
-            guard draft != original else {
-                dismiss.closingKeyboard()
-                return
-            }
+        TrainingEditorHeader(title: Text(isEditing ? "Editar rutina" : "Nueva rutina"),
+                             action: Text("Guardar"), enabled: draft.canSave, nameFocused: focusesName, singleLineGap: CenitSpacing.item,
+                             cancel: {
+            guard draft != original else { dismiss.closingKeyboard(); return }
             UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
             confirmsDiscard = true
-        } label: {
-            Text("Cancelar")
-                .cenitFont(.bodyText)
-                .lineLimit(1).minimumScaleFactor(CenitShrink.tight)
-                .foregroundStyle(CenitColor.label)
-                .frame(minHeight: CenitButtonHeight.minTapTarget)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var doneButton: some View {
-        Button("Guardar") { save() }
-            .buttonStyle(.cenitCapsule(.primary, size: .filter))
-            .disabled(!draft.canSave)
-            // La cápsula mide 36; el toque, 44.
-            .frame(minHeight: CenitButtonHeight.minTapTarget)
-            .contentShape(Rectangle())
+        }, save: save)
     }
 
     private func save() {
-        draft.save(into: routine, context: context, now: app.now)
+        let existing = routine
+        guard target.commit(draft, into: existing, context: context, now: app.now) else {
+            saveFailed = true
+            return
+        }
         dismiss.closingKeyboard()
     }
 
@@ -353,7 +324,7 @@ struct RoutineEditorView: View {
                     if let superset = group.superset {
                         // El nombre de un grupo de filas va en meta; "Separar" se toca en 44.
                         HStack {
-                            Text("Superserie · sin descanso entre ellos")
+                            TrainingSummaryText(String(localized: "Superserie · sin descanso entre ellos"))
                             Spacer(minLength: CenitSpacing.item)
                             Button("Separar") { draft.separate(group: superset) }
                                 .buttonStyle(.plain)
@@ -403,11 +374,8 @@ struct RoutineEditorView: View {
     }
 
     private var summary: some View {
-        Text(draft.summary).cenitText(.supporting, numeric: true)
+        TrainingSummaryText(draft.summary).cenitText(.supporting, numeric: true)
     }
-
-    /// El ancho de la manija ≡ para arrastrar (el alto lo da el mínimo para tocar).
-    private static let handleWidth: CGFloat = 18
 
     @ViewBuilder
     private func itemView(_ item: RoutineDraft.DraftItem) -> some View {
@@ -437,10 +405,10 @@ struct RoutineEditorView: View {
                     VStack(alignment: .leading, spacing: CenitSpacing.line) {
                         // Abierto ya se ve por su tarjeta: el nombre no cambia de peso (una cosa se marca una vez).
                         Text(item.name).cenitFont(.bodyText).fixedSize(horizontal: false, vertical: true)
-                        Text(RoutineDraft.planLine(item)).cenitText(.meta, numeric: true)
+                        TrainingSummaryText(RoutineDraft.planLine(item)).cenitText(.meta, numeric: true)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    if !typeSize.isAccessibilitySize {
+                    if !typeSize.isAccessibilitySize, item.sets.count <= 6 {
                         HStack(spacing: CenitSpacing.inline) {
                             ForEach(item.sets) { set in PlannedSetDot(RoutineDetailData.dotKind(set.kind)) }
                         }
@@ -448,7 +416,7 @@ struct RoutineEditorView: View {
                     Image(systemName: "equal")
                         .cenitIcon(.inButton)
                         .foregroundStyle(CenitColor.tertiaryLabel)
-                        .frame(minWidth: Self.handleWidth, minHeight: CenitButtonHeight.compact)
+                        .frame(minWidth: CenitButtonHeight.minTapTarget, minHeight: CenitButtonHeight.compact)
                         .contentShape(Rectangle())
                         .draggable(item.id.uuidString)
                         .accessibilityHidden(true)
@@ -567,14 +535,25 @@ private struct ItemEditor: View {
     /// El círculo vacío de "Agregar serie" (una serie por agregar).
     private static let addDot: CGFloat = 10
 
+    private var showsWeight: Bool {
+        item.measure == .weightAndTime || item.sets.contains { !$0.kind.isTimed || $0.weight > 0 }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: CenitSpacing.group) {
             VStack(alignment: .leading, spacing: CenitSpacing.line) {
-                if !typeSize.isAccessibilitySize {
+                if !typeSize.isAccessibilitySize, !item.sets.isEmpty {
                     HStack(spacing: CenitSpacing.item) {
                         Color.clear.frame(width: Self.dotColumn, height: 0)
-                        Text("Peso").frame(maxWidth: .infinity, alignment: .leading)
-                        Text("Reps").frame(maxWidth: .infinity, alignment: .leading)
+                        if showsWeight { Text("Peso").frame(maxWidth: .infinity, alignment: .leading) }
+                        Group {
+                            if item.sets.allSatisfy({ $0.kind.isTimed }) { Text("Tiempo") }
+                            else if item.sets.contains(where: { $0.kind.isTimed }) {
+                                Text(verbatim: "\(String(localized: "Reps")) / s")
+                            }
+                            else { Text("Reps") }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         typeColumn { Text("Tipo") }
                     }
                     .cenitText(.chartLabel)
@@ -656,11 +635,15 @@ private struct ItemEditor: View {
     @ViewBuilder
     private func fields(_ set: Binding<RoutineDraft.DraftSet>) -> some View {
         if set.wrappedValue.kind.isTimed {
+            if item.measure == .weightAndTime || set.wrappedValue.weight > 0 {
+                weightField(set.weight)
+            } else if showsWeight {
+                Color.clear.frame(maxWidth: .infinity, maxHeight: 0)
+            }
             // Al menos 5 s (T1-B): un 0 no se queda.
             field(value: Binding(get: { set.wrappedValue.seconds },
                                  set: { set.wrappedValue.seconds = max(RoutineDraft.DraftSet.minimumSeconds, $0) }),
                   unit: Text("s"), label: Text("Segundos"), decimal: false)
-            Color.clear.frame(maxWidth: .infinity, maxHeight: 0)
         } else {
             weightField(set.weight)
             field(value: set.reps, unit: nil, label: Text("Reps"), decimal: false)
@@ -833,6 +816,9 @@ private struct CapsuleNumberField<Field: View>: View {
         .padding(.horizontal, CenitSpacing.controlPadding)
         .frame(maxWidth: .infinity, minHeight: CenitButtonHeight.filter, alignment: .leading)
         .background(CenitColor.fill, in: Capsule())
+        .frame(minHeight: CenitButtonHeight.minTapTarget)
+        .contentShape(Rectangle())
+        .onTapGesture { focused = true }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(label)
     }
@@ -841,4 +827,65 @@ private struct CapsuleNumberField<Field: View>: View {
 /// El ejercicio de la rutina con "Cómo sube" abierto.
 private struct ProgressionTarget: Identifiable {
     let id: UUID
+}
+
+
+/// La misma cabecera para crear o editar una rutina o un ejercicio.
+struct TrainingEditorHeader: View {
+    let title: Text
+    let action: Text
+    let enabled: Bool
+    let nameFocused: Bool
+    var singleLineGap: CGFloat = 0
+    var cancelID: String?
+    var saveID: String?
+    let cancel: () -> Void
+    let save: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let heading = title.cenitFont(.rowTitle).accessibilityAddTraits(.isHeader)
+        ViewThatFits(in: .horizontal) {
+            if !typeSize.isAccessibilitySize {
+                HStack(spacing: CenitSpacing.group) {
+                    cancelButton.fixedSize()
+                    Spacer(minLength: 0)
+                    heading.fixedSize()
+                    Spacer(minLength: 0)
+                    saveButton.fixedSize()
+                }
+                .padding(.bottom, singleLineGap)
+            }
+            VStack(alignment: .leading, spacing: CenitSpacing.item) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: CenitSpacing.item) {
+                        cancelButton.fixedSize()
+                        Spacer(minLength: 0)
+                        saveButton.fixedSize()
+                    }
+                    VStack(alignment: .leading, spacing: CenitSpacing.item) {
+                        cancelButton
+                        saveButton
+                    }
+                }
+                if !nameFocused || !typeSize.isAccessibilitySize {
+                    heading.fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, CenitSpacing.inline)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var cancelButton: some View {
+        let button = Button("Cancelar", action: cancel).buttonStyle(.cenitCapsule(.secondary, size: .compact))
+        if let cancelID { button.accessibilityIdentifier(cancelID) } else { button }
+    }
+
+    @ViewBuilder private var saveButton: some View {
+        let button = Button(action: save) { action }
+            .buttonStyle(.cenitCapsule(.primary, size: .compact))
+            .disabled(!enabled)
+        if let saveID { button.accessibilityIdentifier(saveID) } else { button }
+    }
 }

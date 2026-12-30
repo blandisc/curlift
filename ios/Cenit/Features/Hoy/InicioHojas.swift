@@ -165,7 +165,7 @@ struct HoyChangeList: View {
     static let row: CGFloat = 62
     static let check: CGFloat = 26
     /// Lo que se ve la palomita antes de que baje la hoja.
-    static let pause = 0.32
+    static let pause = 0.12
 
     var isToday: Bool
 
@@ -195,6 +195,11 @@ struct HoyChangeList: View {
                     .accessibilityIdentifier("cambiar.programa")
             }
         } footer: { EmptyView() }
+        .task(id: picked) {
+            guard let picked, let other = others.first(where: { $0.key == picked }) else { return }
+            do { try await Task.sleep(for: .seconds(Self.pause)) } catch { return }
+            choose(.routine(other))
+        }
         .sensoryFeedback(.selection, trigger: picked) { _, new in new != nil }
     }
 
@@ -220,10 +225,6 @@ struct HoyChangeList: View {
     private func pick(_ other: Routine) {
         guard picked == nil else { return }
         withAnimation(CenitMotion.animation(CenitMotion.tick, reduceMotion: reduceMotion)) { picked = other.key }
-        Task {
-            try? await Task.sleep(for: .seconds(Self.pause))
-            choose(.routine(other))
-        }
     }
 
     private func row(_ other: Routine) -> some View {
@@ -241,7 +242,7 @@ struct HoyChangeList: View {
                         Text(verbatim: other.localizedName).cenitFont(.rowTitle).frame(maxWidth: .infinity, alignment: .leading)
                         if !isPicked, let when = when[other.key] { Text(verbatim: when).cenitText(.meta).fixedSize(horizontal: false, vertical: true) }
                     }
-                    Text("\(other.estimatedMinutes) min · \(HoyData.muscleList(of: other))", comment: "Cambiar: 50 min · pecho, hombro y tríceps")
+                    TrainingSummaryText(String(localized: "\(other.estimatedMinutes) min · \(HoyData.muscleList(of: other))", comment: "Cambiar: 50 min · pecho, hombro y tríceps"))
                         .cenitText(.meta).fixedSize(horizontal: false, vertical: true)
                 }
                 if isPicked {
@@ -627,6 +628,8 @@ struct HoySeries {
     }
 
     var goal: Int
+    var byVolume: [Row] { rows.filter { $0.total > 0 }.reversed() }
+
     /// Del que menos lleva al que más.
     var rows: [Row]
     /// Series, sin repetir la que ayuda a otro músculo.
@@ -731,6 +734,7 @@ extension TrainingWeekData {
 /// La hoja Series por dentro: tres números, cuánto vale cada serie y los músculos con la raya del mínimo. Al abrir uno, de
 /// qué ejercicio y de qué día sale cada serie.
 struct HoySeriesPanel: View {
+    var ordered: [HoySeries.Row] { series.byVolume }
     let series: HoySeries
     let now: Date
     @State private var open: String?
@@ -744,13 +748,20 @@ struct HoySeriesPanel: View {
     static let maxPieces = 8
     static let key = CGSize(width: 6, height: 6)
 
-    init(series: HoySeries, now: Date) {
+    private let detailOnly: HoySeries.Row?
+
+    init(series: HoySeries, now: Date, detailOnly: HoySeries.Row? = nil) {
+        self.detailOnly = detailOnly
         self.series = series
         self.now = now
         _open = State(initialValue: series.short.first { $0.ahead > 0 }?.id)
     }
 
     var body: some View {
+        if let detailOnly { detail(detailOnly) } else { panel }
+    }
+
+    private var panel: some View {
         VStack(alignment: .leading, spacing: HoyRhythm.neighbor) {
             let numbers = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: CenitSpacing.item))
                 : AnyLayout(HStackLayout(alignment: .top, spacing: CenitSpacing.group))
@@ -768,7 +779,7 @@ struct HoySeriesPanel: View {
                 value(0.5, Text("solo ayuda, cuenta ½"))
             }
             VStack(spacing: 0) {
-                ForEach(series.rows) { row in
+                ForEach(ordered) { row in
                     CenitSeparator()
                     muscle(row)
                 }

@@ -17,6 +17,7 @@ struct HoyWords: Equatable {
     var weight = Font.Weight.semibold
     var rounded = false
     var ink = CenitColor.label
+    var lines: Int? = 1
 
     /// El número grande de una ficha o de una hoja.
     static func number(_ text: String, _ unit: String, style: CenitTextStyle, ink: Color = CenitColor.label) -> HoyWords {
@@ -124,7 +125,7 @@ struct HoyWordsView: View {
                 Text(verbatim: words.unit).cenitFont(words.unitStyle, weight: .semibold).foregroundStyle(CenitColor.secondaryLabel)
             }
         }
-        .lineLimit(1)
+        .lineLimit(words.lines)
     }
 }
 
@@ -415,12 +416,16 @@ struct HoyJourney: Equatable {
         /// La línea crece más tarde: lo justo para caber entre su número y la orilla.
         var stretch: CGFloat = 1
 
-        /// Cuánto se ve al llegar: menos si queda donde la lista se desvanece arriba del pie.
+        /// Visibilidad en los dos extremos cuando la lista está desplazada.
+        var starts: CGFloat = 1
         var lands: CGFloat = 1
 
-        /// La ficha y la hoja no dicen lo mismo: «Banca» y «Press banca».
+        var isRoutineName: Bool { id.hasPrefix("rn:") }
+
+        /// También se relevan los renglones de la fila y el título si cambia su proporción.
         var changes: Bool {
             guard case .words(let a) = from.look, case .words(let b) = to.look else { return false }
+            if isRoutineName, from.natural.height > to.natural.height { return true }
             return a.text != b.text || a.unit != b.unit
         }
 
@@ -482,13 +487,19 @@ struct HoyJourney: Equatable {
             return CGSize(width: HoyEase.mix(from.rect.width, to.rect.width, t), height: HoyEase.mix(from.rect.height, to.rect.height, grows))
         }
 
+        /// El mismo ajuste al dibujar y al medir. Una segunda línea no duplica el ancho del título.
+        func wordScale(_ natural: CGSize, in box: CGSize) -> CGFloat {
+            let scale = natural.height > 0 ? box.height / natural.height : 1
+            guard isRoutineName, natural.width > 0 else { return scale }
+            return min(scale, box.width / natural.width)
+        }
+
         /// Dónde se lee algo suyo en ese punto: el texto de la ficha o el de la hoja.
         func reads(_ p: CGFloat) -> [CGRect] {
-            guard case .words(let a) = from.look, case .words(let b) = to.look else { return [] }
+            guard case .words = from.look, case .words = to.look else { return [] }
             let shown = passes.map { max(1 - HoyEase.span(p, 0, 0.028), HoyEase.span(p, $0, $0 + 0.1)) } ?? 1
-            let changes = a.text != b.text || a.unit != b.unit
             func rect(_ piece: HoyBoard.Piece) -> CGRect {
-                let ink = ink(p), scale = piece.natural.height > 0 ? size(p).height / piece.natural.height : 1
+                let ink = ink(p), scale = wordScale(piece.natural, in: size(p))
                 return CGRect(x: ink.minX, y: ink.minY, width: piece.natural.width * scale, height: ink.height)
             }
             var rects: [CGRect] = []
@@ -528,6 +539,12 @@ struct HoyJourney: Equatable {
         var all: [Stop] = []
         /// Sale de los viajes, que ya se comparan.
         static func == (a: Stops, b: Stops) -> Bool { true }
+    }
+
+    init(origin: CGRect, radius: CGFloat, pieces: [String: HoyBoard.Piece]) {
+        from = origin
+        self.radius = radius
+        trips = pieces.map { Trip(id: $0.key, from: $0.value, to: $0.value) }.sorted { $0.id < $1.id }
     }
 
     init(from: CGRect, to end: CGRect = .null, radius: CGFloat, list: CGFloat? = nil, ceiling: CGFloat? = nil, aside: CGFloat? = nil, start: [String: HoyBoard.Piece], end ends: [String: HoyBoard.Piece]) {
@@ -955,7 +972,7 @@ struct HoyFlier: View, Animatable {
         let center = trip.center(p), size = trip.size(p)
         Group {
             switch (trip.from.look, trip.to.look) {
-            case (.words(let a), .words(let b)): words(a, b, center: center, height: size.height)
+            case (.words(let a), .words(let b)): words(a, b, center: center, size: size)
             case (.figure(let a), .figure(let b)):
                 HoyFigureView(figure: figure(a, b)).frame(width: max(0, size.width), height: max(0, size.height)).offset(x: center.x, y: center.y - size.height / 2)
             case (.trace(let a), .trace(let b)):
@@ -963,6 +980,7 @@ struct HoyFlier: View, Animatable {
             default: EmptyView()
             }
         }
+        .opacity(Double(HoyEase.mix(trip.starts, 1, HoyEase.span(p, 0, HoyPaneMotion.content.0))))
         .opacity(Double(HoyEase.mix(1, trip.lands, HoyEase.span(p, HoyPaneMotion.content.1, 1))))
         .offset(y: HoyPaneMotion.pull(pull, p: p, dropped: dropped))
     }
@@ -970,13 +988,13 @@ struct HoyFlier: View, Animatable {
     private var share: CGFloat { min(1, max(0, p)) }
 
     @ViewBuilder
-    private func words(_ a: HoyWords, _ b: HoyWords, center: CGPoint, height: CGFloat) -> some View {
-        let changes = a.text != b.text || a.unit != b.unit
+    private func words(_ a: HoyWords, _ b: HoyWords, center: CGPoint, size: CGSize) -> some View {
+        let changes = trip.changes
         let hides = trip.passes.map { max(1 - HoyEase.span(p, 0, 0.028), HoyEase.span(p, $0, $0 + 0.1)) } ?? 1
         if changes {
-            word(a, natural: trip.from.natural, center: center, height: height).opacity(Double(hides * HoyPaneMotion.leaves(p, swaps: trip.swaps)))
+            word(a, natural: trip.from.natural, center: center, size: size).opacity(Double(hides * HoyPaneMotion.leaves(p, swaps: trip.swaps)))
         }
-        word(inked(b, from: a.ink), natural: trip.to.natural, center: center, height: height).opacity(Double(hides * (changes ? HoyPaneMotion.enters(p, swaps: trip.swaps) : 1)))
+        word(inked(b, from: a.ink), natural: trip.to.natural, center: center, size: size).opacity(Double(hides * (changes ? HoyPaneMotion.enters(p, swaps: trip.swaps) : 1)))
     }
 
     /// El color cambia de camino.
@@ -986,11 +1004,14 @@ struct HoyFlier: View, Animatable {
         return words
     }
 
-    private func word(_ words: HoyWords, natural: CGSize, center: CGPoint, height: CGFloat) -> some View {
-        // En el ancho que tenía: un nombre largo viaja igual de encogido que como se ve en reposo.
-        HoyWordsView(words: words).minimumScaleFactor(CenitShrink.last).frame(width: natural.width + 1, alignment: .leading).fixedSize() // diseño: libre — un punto de más: el redondeo no parte la última letra
-            .scaleEffect(natural.height > 0 ? height / natural.height : 1, anchor: .topLeading)
-            .offset(x: center.x, y: center.y - height / 2)
+    private func word(_ words: HoyWords, natural: CGSize, center: CGPoint, size: CGSize) -> some View {
+        let scale = trip.wordScale(natural, in: size)
+        // La fila conserva sus saltos de línea y la hoja su ajuste de título.
+        let width = trip.isRoutineName ? natural.width : natural.width + 1
+        let shrink = trip.isRoutineName ? (words.lines == 1 ? CenitShrink.tight : 1) : CenitShrink.last
+        return HoyWordsView(words: words).minimumScaleFactor(shrink).frame(width: width, alignment: .leading).fixedSize()
+            .scaleEffect(scale, anchor: .topLeading)
+            .offset(x: center.x, y: center.y - natural.height * scale / 2)
     }
 
     private func figure(_ a: HoyFigure, _ b: HoyFigure) -> HoyFigure {

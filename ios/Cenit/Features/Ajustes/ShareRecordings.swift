@@ -9,6 +9,7 @@ struct ShareRecordingsRows: View {
     @State private var state: ShareState
     @State private var shelf: MotionRecordingShelf
     @State private var outgoing: [URL]?
+    @State private var deleteFailed = false
     @State private var confirmsDelete = false
 
     enum ShareState { case ready, preparing, failed }
@@ -20,25 +21,41 @@ struct ShareRecordingsRows: View {
     }
 
     var body: some View {
-        if !shelf.toShare.isEmpty {
+        if deleteFailed {
+            Text("No se completó el borrado. Revisa las grabaciones e inténtalo de nuevo.").cenitText(.supporting)
+        }
+        if deleteFailed && shelf.toDelete.isEmpty {
+            Button("Reintentar") { erase([]) }
+                .buttonStyle(.cenitCapsule(.secondary, size: .compact))
+        }
+        if !shelf.toDelete.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 ActionRow(systemImage: "square.and.arrow.up", title: Text("Compartir grabaciones"), subtitle: subtitle, action: share)
                     .disabled(state == .preparing)
                     .background(ActivityPresenter(items: $outgoing, onFinish: finished))
-                if shelf.isCrowded {
-                    ActionRow(systemImage: "trash", title: Text("Borrar grabaciones"),
-                              subtitle: Text("No las has compartido y ocupan mucho espacio"), role: .destructive) { confirmsDelete = true }
-                        .disabled(state == .preparing)
+                ActionRow(systemImage: "trash", title: Text("Borrar grabaciones"),
+                          subtitle: Text("Todas las de este iPhone, incluso las compartidas"), role: .destructive) {
+                    confirmsDelete = true
                 }
+                .disabled(state == .preparing)
             }
-            .cenitConfirm(isPresented: $confirmsDelete, title: Text("¿Borrar \(shelf.newCount) grabaciones?"),
-                          message: Text("Todavía no las has compartido. No se puede deshacer."),
+            .cenitConfirm(isPresented: $confirmsDelete, title: Text("¿Borrar \(shelf.toDelete.count) grabaciones?"),
+                          message: Text("Las copias que enviaste se conservan. No se puede deshacer."),
                           confirm: Text("Borrar"), cancel: Text("Conservarlas")) {
-                archive.delete(shelf.toShare)
-                state = .ready
-                reload()
+                erase(shelf.toDelete)
             }
         }
+    }
+
+    private func erase(_ confirmed: [URL]) {
+        do {
+            try archive.eraseRecordings(confirmed: confirmed)
+            deleteFailed = false
+            state = .ready
+        } catch {
+            deleteFailed = true
+        }
+        reload()
     }
 
     private var subtitle: Text {

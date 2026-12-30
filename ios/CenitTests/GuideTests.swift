@@ -10,6 +10,31 @@ import CenitDesign
 @MainActor
 @Suite("Cómo usar Curlift")
 struct GuideTests {
+    @Test("La guía usa la unidad elegida también al tocar el peso y al cargar la barra")
+    func exampleLoads() {
+        WeightDisplay.$scope.withValue(WeightDisplay.Box(.pounds)) {
+            var session = GuideSession(), run = GuideRun()
+            #expect(GuideText.mass(34) == "75 lb")
+            #expect(session.weight == 75)
+            _ = session.tap(GuideKey("kg:1"), &run)
+            #expect(session.weight == 80)
+            var history = GuideHistory()
+            for expected in stride(from: 75, through: 105, by: 5) {
+                _ = history.tap(GuideKey("kg:1"), &run)
+                #expect(history.weight == Double(expected))
+            }
+            _ = history.tap(GuideKey("kg:-1"), &run)
+            #expect(history.weight == 100)
+            let perSide: Double = GuideSession.plates(for: 175).reduce(0, +)
+            #expect(perSide * 2 == 130)
+        }
+        WeightDisplay.$scope.withValue(WeightDisplay.Box(.kilograms)) {
+            #expect(GuideText.mass(34) == "34 kg")
+            #expect(GuideSession().weight == 34)
+        }
+    }
+
+
     private nonisolated static let ids = Array(Set(GuideBook.whole.topics.map(\.id))).sorted()
 
     @Test("El libro se lee completo: nueve capítulos con temas y ningún id repetido a la vez")
@@ -391,7 +416,9 @@ struct GuideRelayTests {
 
     private struct Control: View {
         let relays: Bool
+        let start: AsyncStream<Void>
         @State private var isOn = false
+
         var body: some View {
             ZStack {
                 if isOn {
@@ -401,21 +428,35 @@ struct GuideRelayTests {
                 }
             }
             .task {
-                try? await Task.sleep(for: .milliseconds(120))
-                withAnimation(.smooth(duration: 0.4)) { isOn = true }
+                for await _ in start {
+                    withAnimation(.smooth(duration: 0.4)) { isOn = true }
+                }
             }
         }
     }
 
+    private func measure(relays: Bool) async throws -> String? {
+        let (start, signal) = AsyncStream<Void>.makeStream()
+        let window = try host(Control(relays: relays, start: start))
+        defer { signal.finish(); window.isHidden = true }
+        // El primer cuadro puede tardar más cuando se monta la segunda ventana.
+        let deadline = ContinuousClock.now + .seconds(2)
+        await HoyFrame.drawn()
+        while drawn(in: window).texts.count != 1 && ContinuousClock.now < deadline {
+            await HoyFrame.next()
+        }
+        let initial = drawn(in: window).texts.count
+        try #require(initial == 1, "La medida ve el texto inicial")
+        signal.yield(())
+        return await watch(window)
+    }
+
     @Test("La medida ve dos textos encimados cuando los hay, y con el relevo no los hay")
     func measureWorks() async throws {
-        let crossed = try host(Control(relays: false))
-        #expect(await watch(crossed) != nil, "Un fundido cruzado encima dos textos y la medida no lo vio")
-        crossed.isHidden = true
-        let relayed = try host(Control(relays: true))
-        #expect(drawn(in: relayed).texts.count == 1, "La medida ve el texto")
-        #expect(await watch(relayed) == nil)
-        relayed.isHidden = true
+        let crossed = try await measure(relays: false)
+        #expect(crossed != nil, "Un fundido cruzado encima dos textos y la medida no lo vio")
+        let relayed = try await measure(relays: true)
+        #expect(relayed == nil)
     }
 
     @Test("En ningún momento hay dos textos en el mismo lugar", arguments: ["empezar", "anotar", "ocupada", "corregir", "nota", "pausar", "libre", "cuantodescanso",

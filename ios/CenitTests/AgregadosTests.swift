@@ -135,6 +135,42 @@ struct WatchOriginTests {
 @MainActor
 @Suite("Agregados · la frase del Fin", .serialized)
 struct FinInsightTests {
+    @Test("La demo sin récords conserva el historial y limpia las estrellas y los puntos al regenerarse")
+    func noRecordDemo() throws {
+        let context = try makeContext()
+        let app = AppModel(clock: FixedClock(now: canvasToday))
+        DemoScreen.finSinRecords.prepare(app: app, context: context, today: canvasToday)
+        let model = try #require(app.session)
+        let records = model.session.records
+        #expect(!records.isEmpty)
+        for effort in [EffortLevel?.none, .hard] {
+            if let effort { model.setSessionEffort(effort) }
+            let summary = try #require(model.summary)
+            #expect(summary.highlights.isEmpty && summary.records.isEmpty)
+            #expect(!summary.exercises.contains { $0.hasRecord })
+            #expect(!summary.exercises.flatMap(\.sets).contains { $0.isRecord })
+            #expect(model.session.records == records)
+        }
+        let bench = try #require(model.summary?.exercises.first)
+        let titles = bench.sets.map { PastSetsSheet.setTitle($0, in: bench) }
+        #expect(titles == ["Calentamiento 1", "Calentamiento 2", "Serie 1", "Serie 2", "Serie 3", "Serie 4"])
+    }
+
+    @Test("Sigue respeta la primera serie pendiente del bloque incluso si saltaste la primera")
+    func nextSlot() {
+        let exercises = ["a", "b", "c"].map { key in
+            SessionExercise(exerciseID: key, name: key, sets: [.work(20, reps: 10)], supersetGroup: key == "a" ? nil : 1)
+        }
+        var session = WorkoutSession(routineName: "Test", exercises: exercises, startedAt: canvasToday)
+        #expect(SessionList.nextSlot(in: session, current: ["a"]) == "b")
+        session.skipExercise("b")
+        #expect(SessionList.nextSlot(in: session, current: ["a"]) == "c")
+        session.skipExercise("c")
+        #expect(SessionList.nextSlot(in: session, current: ["a"]) == nil)
+        #expect(SessionText.keepingUnits("2× 34 kg · 10 reps") == "2× 34 kg · 10 reps")
+        #expect(SessionText.keepingUnits("135 lb · 40 s") == "135 lb · 40 s")
+    }
+
     /// La altura de la vista a 358 pt de ancho (390 menos los márgenes) con la letra dada.
     func height<V: View>(_ view: V, typeSize: UIContentSizeCategory) -> CGFloat {
         let size = DynamicTypeSize(typeSize) ?? .large
@@ -199,13 +235,13 @@ struct TrainingMaxNoticeTests {
     func rose() throws {
         let up = update(from: 140, to: 145, reps: 9, date: canvasToday)
         let today = try #require(ProgramData.trainingMaxText(up, now: canvasToday.addingTimeInterval(3600)))
-        #expect(String(today.characters) == "5/3/1 · Training Max 145 kg · subió hoy")
+        #expect(String(today.characters) == "Training Max 145 kg · subió hoy")
         let bold = today.runs.filter { $0.inlinePresentationIntent?.contains(.stronglyEmphasized) == true }
             .map { String(today[$0.range].characters) }.joined()
         #expect(bold == "145 kg · subió hoy", "Lo marcado (en el color del tipo) es el Training Max nuevo")
         let saturday = canvasToday.addingTimeInterval(2 * 86_400)
         #expect(ProgramData.trainingMaxText(up, now: saturday).map { String($0.characters) }
-            == "5/3/1 · Training Max 145 kg · subió esta semana")
+            == "Training Max 145 kg · subió esta semana")
         #expect(ProgramData.trainingMaxText(up, now: canvasToday.addingTimeInterval(7 * 86_400)) == nil)
     }
 
@@ -213,7 +249,7 @@ struct TrainingMaxNoticeTests {
     func held() {
         let stay = update("squat", from: 130, to: 130, reps: 4, date: canvasToday)
         #expect(ProgramData.trainingMaxText(stay, now: canvasToday).map { String($0.characters) }
-            == "5/3/1 · Training Max 130 kg · se queda: la AMRAP pedía 5 y salieron 4")
+            == "Training Max 130 kg · se queda: la AMRAP pedía 5 y salieron 4")
     }
 
     @Test("En el Fin solo van los que subieron, con su AMRAP y \"140 → 145\"")

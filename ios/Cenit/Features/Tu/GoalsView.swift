@@ -11,7 +11,6 @@ struct GoalsView: View {
 
     @Environment(AppModel.self) private var app
     @Environment(\.modelContext) private var context
-    @Environment(\.horizontalSizeClass) private var sizeClass
     @Query(filter: #Predicate<Workout> { $0.endedAt != nil }, sort: \Workout.startedAt) private var workouts: [Workout]
     @Query private var goalsList: [WeeklyGoals]
     @Query private var onboardingStates: [OnboardingState]
@@ -23,33 +22,23 @@ struct GoalsView: View {
 
     var body: some View {
         let data = TuData(now: app.now, workouts: workouts, goal: goalsList.first?.workouts, pauses: goalsList.first?.pauses ?? [])
-        ScrollView {
-            VStack(alignment: .leading, spacing: CenitSpacing.block) {
-                ScreenHeader(title: Text("Metas de la semana"), subtitle: Text("Son la línea de meta de «Tu semana» en Entrenar."),
-                             onBack: onBack)
-                VStack(alignment: .leading, spacing: CenitSpacing.stack) {
-                    // Solo las metas que se ven en la app. Los minutos (no van en Cómo vas) y "Lo que ves primero en
-                    // Entrenar" no movían nada: se quitaron de aquí; lo guardado se conserva. Las dos filas se acomodan
-                    // igual: si a una no le cabe el control al lado, en las dos va debajo.
-                    ViewThatFits(in: .horizontal) {
-                        goalRows(data: data, stacked: false)
-                        goalRows(data: data, stacked: true)
-                    }
+        CenitDetailScreen(Text("Metas de la semana"), subtitle: Text("Son la línea de meta de «Tu semana» en Entrenar."),
+                          backLabel: Text("Atrás"), onBack: onBack) {
+            VStack(alignment: .leading, spacing: CenitSpacing.stack) {
+                // Solo las metas que se ven en la app. Los minutos (no van en Cómo vas) y "Lo que ves primero en
+                // Entrenar" no movían nada: se quitaron de aquí; lo guardado se conserva. Las dos filas se acomodan
+                // igual: si a una no le cabe el control al lado, en las dos va debajo.
+                ViewThatFits(in: .horizontal) {
+                    goalRows(data: data, stacked: false)
+                    goalRows(data: data, stacked: true)
+                }
+                if data.sessionCount > 0 {
                     Text("La raya es tu promedio de las últimas 8 semanas.")
                         .cenitFont(.meta).foregroundStyle(CenitColor.secondaryLabel)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(.horizontal, CenitSpacing.screenMargin)
-            .padding(.horizontal, CenitSpacing.inline)
-            .padding(.bottom, CenitSpacing.screenBottom)
-            .frame(maxWidth: sizeClass == .regular ? TuView.regularWidth : .infinity, alignment: .leading)
-            .frame(maxWidth: .infinity)
         }
-        .scrollIndicators(.hidden)
-        .cenitBalancedEdges()
-        .cenitPushedPage()
-        .foregroundStyle(CenitColor.label)
         .ownHeader()
         .task {
             if goalsList.isEmpty {
@@ -129,24 +118,5 @@ struct GoalsView: View {
     private func stepper(_ metric: WeekMetric, goal: Binding<Int>, limits: (range: ClosedRange<Int>, step: Int)) -> some View {
         CenitStepper(Text(TuData.goalName(metric)), value: goal, in: limits.range, step: limits.step) { TuData.goalNumber($0) }
             .fixedSize()
-    }
-}
-
-/// La cabecera de las pantallas empujadas de Tú: atrás (redondo de 40), el título grande y una línea de apoyo.
-struct ScreenHeader: View {
-    let title: Text
-    var subtitle: Text?
-    var onBack: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: CenitSpacing.stack) {
-            RoundIconButton(Text("Atrás"), systemImage: "chevron.left", action: onBack)
-            VStack(alignment: .leading, spacing: CenitSpacing.inline) {
-                title.cenitFont(.screenTitle).accessibilityAddTraits(.isHeader)
-                subtitle?.cenitFont(.supporting).foregroundStyle(CenitColor.secondaryLabel)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(.top, CenitSpacing.group)
     }
 }

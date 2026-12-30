@@ -246,7 +246,7 @@ struct HoyNoticeSheet: View {
         case .missed(let day, let routine):
             HoySheet(pane: pane, tallest: tallest, title: notice.title, titleKey: "t:notice",
                      subtitle: String(localized: "Quedó pendiente el \(day.date.formatted(.dateTime.weekday(.wide))). Hacerla hoy no cambia lo que sigue.")) {} list: {
-                Text("\(routine.sortedItems.count) ejercicios · \(routine.estimatedMinutes) min").cenitText(.supporting, numeric: true)
+                TrainingSummaryText(String(localized: "\(routine.sortedItems.count) ejercicios · \(routine.estimatedMinutes) min")).cenitText(.supporting, numeric: true)
             } foot: {
                 CapsuleButton(.primary, fullWidth: true) { stage.finish(notice.accept) } label: { Text("Empezar \(routine.localizedName)") }
                 quiet(Text("Dejarla pasar"))

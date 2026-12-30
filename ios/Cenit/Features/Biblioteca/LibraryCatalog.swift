@@ -147,6 +147,10 @@ enum LibraryCatalog {
         }
     }
 
+    static func reset(in context: ModelContext, defaults: UserDefaults, save: @escaping (ModelContext) throws -> Void) throws {
+        try update(in: context, defaults: defaults, storage: Storage(save: save), includeBase: true)
+    }
+
     private static func update(in context: ModelContext, defaults: UserDefaults, storage: Storage, includeBase: Bool) throws {
         var existing = try context.fetch(FetchDescriptor<Exercise>())
         let merge = existing.contains { !$0.isCustom && mergedInto[$0.key] != nil }

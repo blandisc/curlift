@@ -114,8 +114,8 @@ extension ProgressionChoice.Kind {
         switch self {
         case .double: Text("Sube cuando llegas al tope del rango")
         case .linear: Text("Sube un poco cada vez que completas todo")
-        case .percent: Text("5/3/1: porcentajes por semana")
-        case .reserve: Text("Según cuántas reps te sobraron (RIR)")
+        case .percent: Text("Porcentajes por semana")
+        case .reserve: Text(verbatim: HoyReachableRecord.keepingUnits(String(localized: "Según cuántas reps te sobraron (RIR)")))
         case .manual: Text("Sin regla: Curlift solo te recuerda la vez pasada")
         }
     }
@@ -135,9 +135,11 @@ struct RoutineProgressionSheet: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        CenitSheetScreen(background: CenitColor.sheet) {
+        CenitSheetScreen(Text("Cómo sube"), pinned: true) {
+            HoySheetClose { dismiss() }
+        } content: {
             VStack(alignment: .leading, spacing: CenitSpacing.group) {
-                header
+                Text("\(name) · lo decide Curlift, tú eliges la regla").cenitText(.supporting)
                 options
             }
             if choice.kind != .manual { settings }
@@ -150,6 +152,12 @@ struct RoutineProgressionSheet: View {
                 .cenitText(.meta)
                 .fixedSize(horizontal: false, vertical: true)
                 .contentTransition(.opacity)
+        } footer: {
+            Button("Elegir regla") {
+                onDone(choice)
+                dismiss()
+            }
+            .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true))
         }
     }
 
@@ -163,21 +171,6 @@ struct RoutineProgressionSheet: View {
                         if index > 0 { CenitSeparator() }
                     }
             }
-        }
-    }
-
-    // MARK: Cabecera
-
-    private var header: some View {
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: CenitSpacing.group))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: CenitSpacing.group))
-        return layout {
-            SheetHeader(Text("Cómo sube"), subtitle: Text("\(name) · lo decide Curlift, tú eliges la regla"))
-            Button("Elegir regla") {
-                onDone(choice)
-                dismiss()
-            }
-            .buttonStyle(.cenitCapsule(.primary, size: .filter))
         }
     }
 

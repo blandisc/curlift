@@ -262,8 +262,9 @@ struct HoyCloths: View {
 struct HoyDeckLight: View {
     /// El color de cada tarjeta, en su orden. Nil: descanso.
     let colors: [Color?]
-    let at: Int
+    let settled: Int
     let motion: HoyDeckMotion
+    private var at: Int { motion.front(settled) }
     /// Cuánta luz y hasta dónde llega.
     let strength: Double
     let radius: CGFloat

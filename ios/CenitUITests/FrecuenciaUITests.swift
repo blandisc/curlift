@@ -14,23 +14,23 @@ final class FrecuenciaUITests: XCTestCase {
         app.launch()
 
         let selector = app.segmentedControls.firstMatch
-        let originales = app.staticTexts["L, X y V"]
+        let originales = app.staticTexts["3 · lunes, miércoles y viernes"]
         XCTAssertTrue(selector.waitForExistence(timeout: 20))
         XCTAssertTrue(originales.waitForExistence(timeout: 5))
         XCTAssertTrue(selector.buttons["3"].isSelected)
 
         selector.buttons["4"].tap()
-        XCTAssertTrue(app.staticTexts["L, J, V y D"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["4 · lunes, jueves, viernes y domingo"].waitForExistence(timeout: 5))
         XCTAssertTrue(selector.buttons["4"].isSelected)
 
         selector.buttons["3"].tap()
         XCTAssertTrue(originales.waitForExistence(timeout: 5))
         XCTAssertTrue(selector.buttons["3"].isSelected)
 
-        app.buttons["Listo"].firstMatch.tap()
+        app.buttons["ajustes.hoja.cerrar"].firstMatch.tap()
         let fila = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Días por semana")).firstMatch
         XCTAssertTrue(fila.waitForExistence(timeout: 5))
-        for _ in 0..<3 where !fila.isHittable { app.swipeUp() }
+        for _ in 0..<8 where !fila.isHittable { app.swipeUp() }
         fila.tap()
         XCTAssertTrue(selector.waitForExistence(timeout: 5))
         XCTAssertTrue(selector.buttons["3"].isSelected)
@@ -51,7 +51,7 @@ final class FrecuenciaUITests: XCTestCase {
         }
         let focus = row("Objetivo")
         XCTAssertTrue(focus.waitForExistence(timeout: 25))
-        for _ in 0..<3 where !focus.isHittable { app.swipeUp() }
+        for _ in 0..<8 where !focus.isHittable { app.swipeUp() }
         XCTAssertTrue(content(focus).contains("Fuerza"))
         let program = row("Programa")
         let previous = content(program)
@@ -128,9 +128,9 @@ final class RespaldoUITests: XCTestCase {
         app.launchArguments = ["-cenitScreen", "ajustes", "-cenitToday", "2026-10-22",
                                "-AppleLanguages", "(es)", "-AppleLocale", "es_MX"]
         app.launch()
-        let cloud = app.buttons.matching(NSPredicate(format: "label CONTAINS 'iCloud Drive'")).firstMatch
+        let cloud = app.buttons.matching(NSPredicate(format: "label == 'Copias de rutinas'")).firstMatch
         XCTAssertTrue(cloud.waitForExistence(timeout: 30))
-        for _ in 0..<3 where !cloud.isHittable { app.swipeUp() }
+        for _ in 0..<10 where !cloud.isHittable { app.swipeUp() }
         capture("respaldo-acceso")
         cloud.tap()
         let folder = app.buttons["Elegir carpeta"].firstMatch

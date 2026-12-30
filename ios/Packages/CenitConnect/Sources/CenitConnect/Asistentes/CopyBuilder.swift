@@ -81,7 +81,7 @@ public enum CopyBuilder {
             }))
 
         pieces["indice"] = json(CopyShape.Indice(
-            al_dia: stamp(source.now, calendar: source.calendar), unidad: source.pounds ? "lb" : "kg", meses: months,
+            al_dia: stamp(history ? source.now : source.calendar.startOfDay(for: source.now), calendar: source.calendar), unidad: source.pounds ? "lb" : "kg", meses: months,
             ejercicios: order.map { id in
                 .init(id: id, es: names[id]?.es ?? id, en: names[id]?.en ?? id, cp: bodyweight(id),
                       veces: byExercise[id]?.count ?? 0, ultima: byExercise[id]?.first?.f ?? "")

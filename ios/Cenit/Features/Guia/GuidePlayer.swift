@@ -168,7 +168,6 @@ final class GuidePlayer {
         guard mode == .guide, playing == nil else { return }
         if reduceMotion {
             jump(to: script.beats.compactMap(\.step).max() ?? 0, plays: false)
-            step = 0
             return
         }
         // Al volver (de «Pruébalo», de otra app) se enseña desde el principio, no desde donde quedó a medias.

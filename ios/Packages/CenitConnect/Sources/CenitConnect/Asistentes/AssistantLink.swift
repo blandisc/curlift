@@ -6,7 +6,7 @@ import Observation
 @MainActor
 public protocol AssistantLinkHost: AnyObject {
     /// Lo guardado, sin nada de Salud. Nil si ahora no se puede leer.
-    func copySource() async -> CopySource?
+    func copySource(historyInPlan: Bool) async -> CopySource?
     /// Cambia cuando algo guardado cambió. Si sigue igual desde la última copia, no se vuelve a armar.
     var copyStamp: String { get }
     /// Las propuestas que esperan, ya abiertas. Devuelve las que ya tienen respuesta (o no encajan) para avisarle al
@@ -435,9 +435,14 @@ public final class AssistantLink {
     private func copy(over versions: [String: String], keys: CopyKeys) async throws {
         let started = epoch
         let permissions = Set(state.connections.flatMap { allowed($0) })
-        let stamp = ([host?.copyStamp ?? ""] + permissions.map(\.rawValue).sorted()).joined(separator: "|")
+        // Una sola copia para todos. Basta un lector sin historial para usar el plan guardado.
+        let historyInPlan = state.connections.allSatisfy {
+            let grants = allowed($0)
+            return !grants.contains(.routines) || grants.contains(.history)
+        }
+        let stamp = ([host?.copyStamp ?? "", String(historyInPlan)] + permissions.map(\.rawValue).sorted()).joined(separator: "|")
         if lastCopy == "\(stamp)|\(versions.count)" { return }
-        guard let source = await host?.copySource() else { return }
+        guard let source = await host?.copySource(historyInPlan: historyInPlan) else { return }
         // Armar y cerrar años de historial tarda: fuera del hilo de la pantalla.
         let (changed, gone, count) = try await Task.detached(priority: .utility) { () throws -> ([AssistantServiceClient.Piece], [String], Int) in
             var left = Set(versions.keys)

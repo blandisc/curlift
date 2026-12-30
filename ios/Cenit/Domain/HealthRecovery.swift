@@ -126,7 +126,7 @@ enum HealthRecovery {
                     if let effort = workout.effort { try? await store.relateEffort(effort.healthEffortScore, toWorkout: id) }
                 }
             } catch {
-                healthLog.error("No se recuperó un entrenamiento: \(error.localizedDescription, privacy: .public)")
+                healthLog.error("No se recuperó un entrenamiento")
                 result.failed += 1
             }
         }

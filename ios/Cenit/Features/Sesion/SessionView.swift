@@ -102,7 +102,6 @@ struct SessionView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var plateVisible = true
-    @State private var lastPrimaryTap: ContinuousClock.Instant?
     /// Lo que mide la tarjeta, el renglón que sigue bajo ella y lo que se ve de la lista.
     @State private var plateHeight: CGFloat = 0
     @State private var afterPlate: (slot: String, height: CGFloat)?
@@ -188,7 +187,7 @@ struct SessionView: View {
             // El anillo se queda un momento en menta y luego vuelve el número de la serie.
             .task(id: model.readyRest) {
                 guard model.readyRest != nil else { return }
-                try? await Task.sleep(for: Self.readyHold)
+                do { try await Task.sleep(for: Self.readyHold) } catch { return }
                 withAnimation(CenitMotion.animation(CenitMotion.settle, reduceMotion: reduceMotion)) { model.settleReadyRest() }
             }
             .sheet(item: $model.destination) { destination in
@@ -291,7 +290,7 @@ struct SessionView: View {
                 hasSettledBlock = true
                 if Self.staysOnTop(opening: opening, setsDone: model.progress.done, landscape: landscape,
                                    largeText: typeSize.isAccessibilitySize) { return }
-                try? await Task.sleep(for: .milliseconds(350))
+                do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
                 // Si la tarjeta y el que sigue caben juntos, la lista baja lo justo para verlo entero; si no, manda la
                 // tarjeta.
                 if !typeSize.isAccessibilitySize, let next = afterPlate,
@@ -320,13 +319,10 @@ struct SessionView: View {
             }
             // Al abrir el teclado, la regla o las reps, la placa sube hasta verse entera: la última fila del teclado
             // no queda debajo del botón principal (un toque ahí marcaba la serie con el peso a medias).
-            .onChange(of: model.editor) { _, editor in
-                guard editor != nil else { return }
-                Task {
-                    try? await Task.sleep(for: .milliseconds(120))
-                    // Hasta el final del editor, no de la placa: el nombre del ejercicio se queda a la vista.
-                    withAnimation(motion) { proxy.scrollTo(SessionList.editorEndID, anchor: .bottom) }
-                }
+            .task(id: model.editor) {
+                guard model.editor != nil else { return }
+                do { try await Task.sleep(for: .milliseconds(120)) } catch { return }
+                withAnimation(motion) { proxy.scrollTo(SessionList.editorEndID, anchor: .bottom) }
             }
             // Al girar o cerrar el Duo cambia lo que cabe: si la placa no se ve, la lista va hacia ella.
             .onChange(of: landscape) {
@@ -433,10 +429,7 @@ struct SessionView: View {
 
     private var primaryButton: some View {
         Button {
-            let instant = ContinuousClock().now
-            guard Self.acceptsPrimaryTap(at: instant, after: lastPrimaryTap) else { return }
-            lastPrimaryTap = instant
-            withAnimation(motion) { model.primaryAction() }
+            withAnimation(motion) { model.primaryTap() }
         } label: {
             // Con letra grande, "Hecha · 34 × 10" se encoge un poco antes que partirse en dos renglones.
             HStack(spacing: CenitSpacing.item) {
@@ -455,17 +448,12 @@ struct SessionView: View {
         .accessibilityHint(primaryHint)
     }
 
-    /// Dos toques sobre el mismo sitio no deben saltar el descanso y anotar la siguiente serie.
-    static func acceptsPrimaryTap(at instant: ContinuousClock.Instant, after previous: ContinuousClock.Instant?) -> Bool {
-        guard let previous else { return true }
-        return previous.duration(to: instant) >= .milliseconds(300)
-    }
-
     private var primaryHint: Text {
         if model.isPaused { return Text("El tiempo y el descanso vuelven a correr") }
         if model.isResting, model.current == nil { return Text("Termina el descanso ahora") }
-        if model.primaryOpensKeypad { return Text("Abre el teclado para escribir el peso") }
         if model.isResting { return Text("Termina el descanso; la serie la marcas al acabarla") }
+        if model.current == nil { return Text("Terminar sesión") }
+        if model.primaryOpensKeypad { return Text("Abre el teclado para escribir el peso") }
         return Text("Registra la serie con estos valores")
     }
 
@@ -700,12 +688,18 @@ struct SessionTitle: View {
     var body: some View {
         VStack(alignment: .leading, spacing: CenitSpacing.group) {
             if inline {
-                HStack(spacing: CenitSpacing.group) {
-                    if showsRoutineName { name.fixedSize() }
-                    Spacer(minLength: CenitSpacing.group)
-                    // AR2-B: los tres aros juntos, como una pieza, pegados a la derecha (antes se repartían todo el ancho y
-                    // se veían regados).
-                    stats.fixedSize(horizontal: true, vertical: false)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: CenitSpacing.group) {
+                        if showsRoutineName { name.fixedSize() }
+                        Spacer(minLength: CenitSpacing.group)
+                        // AR2-B: los tres aros juntos, como una pieza, pegados a la derecha (antes se repartían todo el ancho y
+                        // se veían regados).
+                        stats.fixedSize(horizontal: true, vertical: false)
+                    }
+                    VStack(alignment: .leading, spacing: CenitSpacing.group) {
+                        if showsRoutineName { name }
+                        stats
+                    }
                 }
             } else {
                 if showsRoutineName { name }
@@ -713,7 +707,7 @@ struct SessionTitle: View {
             }
             // El reloj y el iPhone cambiaron la misma serie sin conexión; ganó el cambio más reciente.
             if let line = model.watchMergeLine {
-                Text(line).cenitText(.meta, numeric: true)
+                TrainingSummaryText(line).cenitText(.meta, numeric: true)
             }
         }
         .padding(.horizontal, CenitSpacing.inline)

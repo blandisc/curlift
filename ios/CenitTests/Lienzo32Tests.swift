@@ -169,7 +169,7 @@ struct PerfilYModelosTests {
         let screens = try String(contentsOf: root.appending(path: "Packages/CenitDesign/Sources/CenitDesign/Recipes/Screens.swift"),
                                  encoding: .utf8)
         #expect(!screens.contains("[.height(height), .large]"))
-        #expect(screens.contains("[.height(height)]"))
+        #expect(screens.contains("[.height(min(height, tallest))]"))
     }
 
     /// La fecha de nacimiento de Salud entra si no la escribiste tú, y no pisa la tuya.
@@ -235,6 +235,9 @@ struct Lienzo43Tests {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let views = try String(contentsOf: root.appending(path: "Cenit/Features/Inicio/FirstDayViews.swift"), encoding: .utf8)
         let hoy = try String(contentsOf: root.appending(path: "Cenit/Features/Hoy/HoyView.swift"), encoding: .utf8)
+        let cover = try #require(views.components(separatedBy: "struct FirstWorkoutInvite: View").last)
+        #expect(cover.contains("opacity(0), location: 0.10"))
+        #expect(cover.contains("opacity(CenitAlpha.half), location: 0.25"))
         #expect(views.contains("minHeight: Self.coverHeight"))
         #expect(!views.contains("struct FirstWorkoutPlate"))
         #expect(hoy.contains("FirstWorkoutInvite()"))

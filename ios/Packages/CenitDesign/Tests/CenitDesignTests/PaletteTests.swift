@@ -5,6 +5,12 @@ import SwiftUI
 /// Los hex de los tokens y el contraste AA de las etiquetas.
 @MainActor
 struct PaletteTests {
+    @Test("El descanso deja 52 puntos al texto completo y pasa a dos filas si los rebasa")
+    func restStepWidth() {
+        #expect(RestStepMetrics.fitsCircle(labelWidth: 52))
+        #expect(!RestStepMetrics.fitsCircle(labelWidth: 52.1))
+    }
+
     private func resolved(_ color: Color, _ scheme: ColorScheme) -> Color.Resolved {
         var env = EnvironmentValues()
         env.colorScheme = scheme

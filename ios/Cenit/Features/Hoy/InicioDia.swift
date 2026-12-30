@@ -47,9 +47,9 @@ struct HoyResumeSheet: View {
     let onSkip: () -> Void
 
     var body: some View {
-        CenitSheetScreen(Text(verbatim: routine.localizedName),
+        HoySheetScreen(title: Text(verbatim: routine.localizedName),
                          subtitle: Text("Quedó pendiente el \(day.date.formatted(.dateTime.weekday(.wide))). Hacerla hoy no cambia lo que sigue.")) {
-            Text(verbatim: String(localized: "\(routine.sortedItems.count) ejercicios · \(routine.estimatedMinutes) min"))
+            TrainingSummaryText(String(localized: "\(routine.sortedItems.count) ejercicios · \(routine.estimatedMinutes) min"))
                 .cenitText(.supporting, numeric: true)
         } footer: {
             CapsuleButton(.primary, fullWidth: true, action: onResume) { Text("Empezar \(routine.localizedName)") }
@@ -90,7 +90,7 @@ struct HoyDoneRecordRows: View {
                     }
                     VStack(alignment: .leading, spacing: CenitSpacing.line) {
                         name(record)
-                        Text(verbatim: record.value).cenitFont(.supporting, weight: .semibold, numeric: true)
+                        TrainingSummaryText(record.value).cenitFont(.supporting, weight: .semibold, numeric: true)
                     }
                 }
                 .foregroundStyle(CenitColor.Topic.record)
@@ -142,6 +142,7 @@ struct HoyRecordFrame: View {
                 guard !reduceMotion, first else { return }
                 drawn = 0
                 try? await Task.sleep(for: Self.wait)
+                guard !Task.isCancelled else { drawn = 1; return }
                 withAnimation(Self.lap) { drawn = 1 }
                 cheers += 1
             }

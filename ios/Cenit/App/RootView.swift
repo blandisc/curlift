@@ -14,6 +14,17 @@ import CenitActivity
 /// de hoy. Antes de iOS 26.1 (sin `isEnabled`, el accesorio vacío se vería) sigue la mini barra que flota, con su espacio
 /// reservado al final de las listas.
 struct RootView: View {
+    private struct BehindHomeSheets: ViewModifier {
+        let stage: HoyStage
+        func body(content: Content) -> some View { content.accessibilityHidden(stage.isOpen) }
+    }
+
+    private struct HomeNews: ViewModifier {
+        let app: AppModel
+        let stage: HoyStage
+        func body(content: Content) -> some View { content.newsArrival(app: app, isHomeCovered: stage.isOpen) }
+    }
+
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -57,7 +68,7 @@ struct RootView: View {
         // pestaña y de las hojas se restablece el acento de la app.
         .tint(CenitColor.label)
         // Con una hoja del Inicio abierta, lo de atrás no se lee ni se toca.
-        .accessibilityHidden(hoyStage.isOpen)
+        .modifier(BehindHomeSheets(stage: hoyStage))
         .overlay { HoyStageLayer(stage: hoyStage).tint(Color.accentColor) }
         .environment(\.hoyStage, hoyStage)
         .sheet(isPresented: $app.showsTu, onDismiss: { app.tuDismissed() }) {
@@ -80,7 +91,7 @@ struct RootView: View {
         }
         .fullScreenCover(item: $app.routineEditor) { RoutineEditorView(target: $0) }
         .modifier(IncomingRoutineScreen(app: app))
-        .newsArrival(app: app, isHomeCovered: hoyStage.isOpen)
+        .modifier(HomeNews(app: app, stage: hoyStage))
         // Empezar con otra sesión abierta: nunca se pierde la primera. Una hoja de Cénit, no el diálogo del sistema.
         .sheet(item: $app.startConflict, onDismiss: {
             guard let (conflict, choice) = conflictChoice else { return }
@@ -226,15 +237,18 @@ struct SessionBar: View {
     var onOpen: () -> Void
 
     var body: some View {
+        miniBar.trainingType(model.type)
+    }
+
+    var miniBar: MiniBar {
         let exercise = model.currentExercise
-        MiniBar(artwork: exercise?.artwork, exercise: exercise?.name ?? model.session.routineName,
-                setLine: Text(setLine), value: Text(value), progress: progress, background: background,
-                openAccessibility: Text(accessibility), onOpen: onOpen, onDone: {
-                    let opens = model.primaryOpensKeypad
-                    model.primaryAction()
-                    if opens { onOpen() }
-                })
-            .trainingType(model.type)
+        return MiniBar(artwork: exercise?.artwork, exercise: exercise?.name ?? model.session.routineName,
+                       setLine: Text(setLine), value: Text(value), progress: progress, background: background,
+                       openAccessibility: Text(accessibility), onOpen: onOpen, onDone: {
+                           let opens = model.primaryOpensKeypad
+                           model.primaryTap()
+                           if opens { onOpen() }
+                       })
     }
 
     /// "Serie 2 de 3" (la que toca del ejercicio de ahora); sin ejercicio, el nombre de la rutina.

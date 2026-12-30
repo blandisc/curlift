@@ -52,6 +52,39 @@ private func train(_ key: String, at date: Date, whole: Bool = true, in context:
 @MainActor
 @Suite("Inicio: qué tarjetas hay")
 struct InicioTarjetasTests {
+    @Test("Al cambiar de ancho se conserva el primer día visible aunque no se haya tocado")
+    func reelAcrossWidths() {
+        var frame = ReelFrame()
+        #expect(frame.leadingDay(selected: 0, first: -3, last: 4) == 21)
+        for width: CGFloat in [320, 680, 320] {
+            frame.width = width
+            frame.x = frame.pitch * 9.02
+            #expect(frame.leadingDay(selected: 0, first: -3, last: 4) == 9)
+            frame.x = frame.pitch * 52
+            #expect(frame.leadingDay(selected: 0, first: -3, last: 4) == 49)
+        }
+    }
+
+
+    @Test("Cada marca se calcula una vez por día y contenido")
+    func marksByDay() throws {
+        let week = deck(try likeHis(today: day(27)), day(27))
+        let slots = week.slots
+        for _ in 0..<5 {
+            for slot in slots {
+                _ = HoyTop.mark(slot, week: week, session: nil)
+                _ = HoyTop.ink(slot, week: week, session: nil, broke: false)
+            }
+        }
+        #expect(week.now.labels.marks.count == slots.count)
+        #expect(week.now.labels.inks.count == slots.count)
+        var changed = try #require(slots.first)
+        changed.day.kind = changed.day.kind == .rest ? .planned : .rest
+        _ = HoyTop.mark(changed, week: week, session: nil)
+        #expect(week.now.labels.marks.count == slots.count + 1)
+    }
+
+
     @Test("Domingo de descanso sin nada por delante: hoy y lo que viene, en orden y sin repetir")
     func restSunday() throws {
         let week = deck(try likeHis(today: day(27)), day(27))
@@ -507,7 +540,7 @@ struct InicioVozTests {
         try turnOnVoice(true)
         defer { try? turnOnVoice(false) }
         let slots = ["Uno", "Dos", "Tres"].map(Slot.init)
-        let deck = HoyDeck(slots: slots, at: 0, motion: HoyDeckMotion(), look: { slot in
+        let deck = HoyDeck(slots: slots, settled: 0, motion: HoyDeckMotion(), look: { slot in
             HoyCardLook(art: .init(layers: ["descanso-1"]), label: "Lun", spoken: "Trae \(slot.id)", opens: "Abrir \(slot.id)")
         }, zooms: { _ in false }, onSelect: { _ in }, onPhoto: { _ in }, menu: { _ in EmptyView() }) { slot in
             VStack { Text(verbatim: "Palabras \(slot.id)"); Text(verbatim: "Adorno").accessibilityHidden(true); Button("Empezar \(slot.id)") {} }
@@ -541,7 +574,7 @@ struct InicioVozTests {
     private struct LastIsToday: View {
         @Namespace private var zoom
         var body: some View {
-            HoyDeck(slots: ["Ayer", "Hoy"].map(Slot.init), at: 1, motion: HoyDeckMotion(), look: { slot in
+            HoyDeck(slots: ["Ayer", "Hoy"].map(Slot.init), settled: 1, motion: HoyDeckMotion(), look: { slot in
                 HoyCardLook(art: .init(layers: []), frame: slot.id == "Hoy" ? .green : nil, label: slot.id, spoken: slot.id)
             }, zooms: { $0.id == "Hoy" }, onSelect: { _ in }, onPhoto: { _ in }, menu: { _ in EmptyView() }) { _ in Color.clear }
                 .environment(\.sessionZoom, zoom)

@@ -74,9 +74,11 @@ struct TuData {
 
     // MARK: Filas
 
+    static func weeklyTarget(_ goals: WeeklyGoals?) -> Int { goals?.workouts ?? 5 }
+
     /// "5 entrenamientos" (los minutos ya no se ven en ninguna parte de la app, así que tampoco aquí).
     static func goalsValue(_ goals: WeeklyGoals?) -> String {
-        let workouts = goals?.workouts ?? 5
+        let workouts = weeklyTarget(goals)
         return String(localized: "\(workouts) entrenamientos")
     }
 

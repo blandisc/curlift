@@ -4,6 +4,88 @@ import Foundation
 
 /// Grabar el movimiento solo si alguien lo prende, tope a las grabaciones en el iPhone, y el sensor apagado en pausa.
 struct MotionHousekeepingTests {
+    @Test func failedCommitRestoresFilesAndLedger() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let archive = MotionRecordingArchive(folder: folder)
+        let url = folder.appending(path: "a.cenitmotion.json")
+        try Data([42]).write(to: url)
+        try archive.markShared([url])
+        do {
+            try archive.eraseRecordings {
+                #expect(archive.items().isEmpty)
+                throw CocoaError(.fileWriteOutOfSpace)
+            }
+            Issue.record("Se esperaba un error")
+        } catch {
+            #expect(try Data(contentsOf: url) == Data([42]))
+            #expect(archive.items().first?.sharedAt != nil)
+        }
+    }
+
+    @Test(arguments: [false, true])
+    func reopenAfterInterruptedSave(saved: Bool) throws {
+        let fm = FileManager.default
+        let folder = fm.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        defer { try? fm.removeItem(at: folder) }
+        let archive = MotionRecordingArchive(folder: folder)
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = folder.appending(path: "a.cenitmotion.json")
+        try Data([42]).write(to: file)
+        try archive.markShared([file])
+        let date = Date.now
+        // Tras apartar todo, impedir la devolución o el cambio de nombre final.
+        do {
+            try archive.eraseRecordings(catalogDate: date) {
+                if saved {
+                    try Data().write(to: archive.discarded)
+                } else {
+                    try Data([1]).write(to: file)
+                    throw CocoaError(.fileWriteOutOfSpace)
+                }
+            }
+            Issue.record("Se esperaba una interrupción")
+        } catch {}
+        #expect(fm.fileExists(atPath: archive.pending.path))
+        if !saved {
+            #expect(try Data(contentsOf: file) == Data([1]))
+            try fm.removeItem(at: file)
+        }
+        let reopened = MotionRecordingArchive(folder: folder)
+        try reopened.recoverErase { saved && $0 == date }
+        #expect(!fm.fileExists(atPath: archive.pending.path))
+        #expect(!fm.fileExists(atPath: archive.discarded.path))
+        #expect(reopened.items().isEmpty == saved)
+        if !saved {
+            #expect(try Data(contentsOf: file) == Data([42]))
+            #expect(reopened.items().first?.sharedAt != nil)
+        }
+    }
+
+    @Test func interruptedMoveAndPartialCleanup() throws {
+        let fm = FileManager.default
+        let folder = fm.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        defer { try? fm.removeItem(at: folder) }
+        let archive = MotionRecordingArchive(folder: folder)
+        try fm.createDirectory(at: archive.pending, withIntermediateDirectories: true)
+        let name = "a.cenitmotion.json"
+        try Data([42]).write(to: archive.pending.appending(path: name))
+        try Data([7]).write(to: folder.appending(path: "b.cenitmotion.json"))
+        try archive.recoverErase { _ in true }
+        #expect(archive.items().count == 2)
+        try fm.createDirectory(at: archive.discarded, withIntermediateDirectories: false)
+        try fm.moveItem(at: folder.appending(path: name), to: archive.discarded.appending(path: name))
+        // Sin permiso de escritura no se pueden quitar los archivos ya confirmados.
+        try fm.setAttributes([.posixPermissions: 0o500], ofItemAtPath: archive.discarded.path)
+        #expect(throws: (any Error).self) { try archive.recoverErase { _ in false } }
+        try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: archive.discarded.path)
+        try archive.recoverErase { _ in false }
+        try archive.recoverErase { _ in false }
+        #expect(!fm.fileExists(atPath: archive.discarded.path))
+        #expect(archive.items().count == 1)
+    }
+
     private static var watchSources: URL {
         URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../../CenitWatch").standardized
     }
@@ -111,6 +193,33 @@ struct MotionHousekeepingTests {
             try archive.markShared(mixed.toShare, now: Self.now)
             let done = MotionRecordingShelf(archive.items())
             #expect(done.newCount == 0 && done.toShare.count == 2)
+        }
+    }
+
+    @Test("Borrar incluye pequeñas, compartidas y partes, sin tocar una llegada nueva ni archivos ajenos")
+    func manualErase() throws {
+        // La carpeta temporal sale como /var o /private/var: se compara por nombre.
+        func names(_ urls: [URL]) -> Set<String> { Set(urls.map(\.lastPathComponent)) }
+        try withArchive { archive in
+            #expect(MotionRecordingShelf(archive.items()).toDelete.isEmpty)
+            let first = try file("a", bytes: 1, in: archive)
+            #expect(names(MotionRecordingShelf(archive.items()).toDelete) == names([first]))
+            try archive.markShared([first])
+            let shared = MotionRecordingShelf(archive.items())
+            #expect(names(shared.toDelete) == names([first]))
+            let part = archive.folder.appending(path: "b.cenitmotion.partes")
+            try Data().write(to: part)
+            #expect(throws: CocoaError.self) { try archive.eraseRecordings(confirmed: shared.toDelete) }
+            #expect(throws: CocoaError.self) { try archive.eraseRecordings(confirmed: []) }
+            let mixed = MotionRecordingShelf(archive.items())
+            #expect(names(mixed.toShare) == names([part]))
+            #expect(names(mixed.toDelete) == names([first, part]))
+            let other = archive.folder.appending(path: "otro.json")
+            try Data().write(to: other)
+            try archive.eraseRecordings(confirmed: mixed.toDelete)
+            #expect(try FileManager.default.contentsOfDirectory(atPath: archive.folder.path) == ["otro.json"])
+            try archive.eraseRecordings(confirmed: [])
+            #expect(try FileManager.default.contentsOfDirectory(atPath: archive.folder.path) == ["otro.json"])
         }
     }
 

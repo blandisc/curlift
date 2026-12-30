@@ -476,8 +476,12 @@ struct FichaView: View {
             if exercise.photoData == nil, exercise.imageName == nil,
                ExerciseFigure.isAnimated(exercise.pose, artwork: exercise.artwork) {
                 HStack(spacing: CenitSpacing.group) {
-                    RoundIconButton(playing && !reduceMotion ? Text("Pausar animación") : Text("Reproducir animación"),
-                                    systemImage: playing && !reduceMotion ? "pause.fill" : CenitSymbol.play) {
+                    let nextPhase = shownPhase(exercise) == .start
+                    let playback = playing ? Text("Pausar animación") : Text("Reproducir animación")
+                    let step = nextPhase ? Text("Final") : Text("Inicio")
+                    RoundIconButton(reduceMotion ? step : playback,
+                                    systemImage: reduceMotion ? (nextPhase ? "forward.end.fill" : "backward.end.fill")
+                                        : (playing ? "pause.fill" : CenitSymbol.play)) {
                         if reduceMotion {
                             // Sin movimiento: cada toque cambia de fase, sin animar.
                             let shown = shownPhase(exercise)
@@ -563,7 +567,7 @@ struct FichaView: View {
 
     private func cardTitleText(_ data: FichaData) -> some View {
         VStack(alignment: .leading, spacing: CenitSpacing.inline) {
-            Text(verbatim: data.eyebrow)
+            TrainingSummaryText(data.eyebrow)
                 // Un solo acento en la ficha: el dorado es del récord; la etiqueta va en gris.
                 .cenitFont(.meta, weight: .semibold)
                 .foregroundStyle(CenitColor.secondaryLabel)
@@ -573,7 +577,7 @@ struct FichaView: View {
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("ficha.nombre")
             if !data.detailWithoutEyebrow.isEmpty {
-                Text(verbatim: data.detailWithoutEyebrow.replacingOccurrences(of: " · ", with: "\u{00A0}· "))
+                TrainingSummaryText(data.detailWithoutEyebrow)
                     .cenitFont(.supporting)
                     .foregroundStyle(CenitColor.secondaryLabel)
                     .fixedSize(horizontal: false, vertical: true)
@@ -591,8 +595,7 @@ struct FichaView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("ficha.nombre")
-            // El punto se queda con la palabra de antes: ninguna línea empieza con «·».
-            Text(verbatim: data.detail.replacingOccurrences(of: " · ", with: "\u{00A0}· "))
+            TrainingSummaryText(data.detail)
                 .cenitFont(.supporting)
                 .foregroundStyle(CenitColor.secondaryLabel)
                 .fixedSize(horizontal: false, vertical: true)
@@ -730,9 +733,9 @@ struct FichaView: View {
                                 .accessibilityLabel(Text(data.evolutionAccessibility(evolution)))
                                 .accessibilityAddTraits(.isImage)
                             HStack {
-                                Text(verbatim: "\(HoyStrengthCard.day(first.date)) · \(MassText.string(first.value))")
+                                TrainingSummaryText("\(HoyStrengthCard.day(first.date)) · \(MassText.string(first.value))")
                                 Spacer(minLength: CenitSpacing.item)
-                                Text("Hoy · \(MassText.string(last.value))")
+                                TrainingSummaryText(String(localized: "Hoy · \(MassText.string(last.value))"))
                             }
                             .cenitText(.meta, numeric: true)
                             .accessibilityHidden(true)
@@ -960,7 +963,7 @@ struct FichaView: View {
                             CenitAdaptiveRow {
                                 VStack(alignment: .leading, spacing: CenitSpacing.line) {
                                     Text(item.name).cenitFont(.bodyText)
-                                    Text(item.meta).cenitFont(.meta).foregroundStyle(CenitColor.secondaryLabel)
+                                    TrainingSummaryText(item.meta).cenitFont(.meta).foregroundStyle(CenitColor.secondaryLabel)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 Text(item.load)
@@ -998,7 +1001,7 @@ struct FichaView: View {
                         HStack(spacing: CenitSpacing.group) {
                             Image(systemName: "list.bullet").cenitIcon(.inButton).foregroundStyle(CenitColor.secondaryLabel)
                                 .accessibilityHidden(true)
-                            Text(verbatim: "\(String(localized: "\(row.sets) series")) · \(row.target)")
+                            TrainingSummaryText("\(String(localized: "\(row.sets) series")) · \(row.target)")
                                 .cenitFont(.bodyText, numeric: true)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             Image(systemName: "chevron.right").cenitIcon(.chevron).foregroundStyle(CenitColor.tertiaryLabel)

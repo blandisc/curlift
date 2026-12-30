@@ -10,6 +10,7 @@ struct HistorialView: View {
     /// Ya no se usa: la sesión pasada la empuja el propio Historial (así sobrevive abrir o cerrar el iPhone Duo).
     var onOpen: (PersistentIdentifier) -> Void
 
+    @Environment(\.modelContext) private var context
     @Environment(AppModel.self) private var app
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.miniBarHeight) private var miniBarHeight
@@ -21,6 +22,7 @@ struct HistorialView: View {
     @State private var searching = false
     /// "Registrar una sesión" abierta.
     @State private var logging = false
+    @State private var loggedID: PersistentIdentifier?
     @State private var query = ""
     /// La sesión abierta, empujada. Sobrevive abrir, cerrar o girar el iPhone Duo.
     @State private var pushed: PersistentIdentifier?
@@ -46,6 +48,7 @@ struct HistorialView: View {
         .navigationDestination(item: $pushed) { id in
             if let workout = workouts.first(where: { $0.persistentModelID == id }) {
                 ClosesItself { close in PastSessionView(workout: workout, onBack: close, onDeleted: close) }
+                    .miniBarClearance()
             }
         }
         .cenitPushedPage()
@@ -56,10 +59,18 @@ struct HistorialView: View {
 
     /// La receta de pantalla empujada: atrás y buscar arriba, "Historial" con los totales y un mes por sección.
     private func list(_ data: HistorialData) -> some View {
-        CenitDetailScreen(Text("Historial"), subtitle: Text(data.totals), backLabel: Text("Atrás"), onBack: onBack) {
+        CenitDetailScreen(Text("Historial"), subtitle: Text(verbatim: HoyReachableRecord.keepingUnits(data.totals)), backLabel: Text("Atrás"), onBack: onBack) {
             // Una sesión que hiciste y no anotaste.
             RoundIconButton(Text("Registrar una sesión"), systemImage: "plus") { logging = true }
         } content: {
+            if HealthDeletionQueue.shared.failed {
+                ImportNotice(text: Text("Quedó pendiente borrar un entrenamiento de Salud.")) {
+                    Button("Reintentar") {
+                        Task { await HealthDeletionQueue.shared.retry(in: context, health: HealthServices.health) }
+                    }
+                    .buttonStyle(.cenitCapsule(.secondary, size: .compact))
+                }
+            }
             // Lo que el reloj no pudo borrar o mover en Salud se dice (nada se queda a medias sin avisar).
             ForEach(healthRequests.notices) { notice in
                 ImportNotice(text: Text(WatchHealthRequests.line(notice))) {
@@ -69,7 +80,7 @@ struct HistorialView: View {
             }
             if data.groups.isEmpty {
                 // Frases cortas sin punto; el ícono dice cuál de los dos vacíos es.
-                if query.isEmpty {
+                if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     CenitEmptyState(systemImage: "clock", title: Text("Todavía no hay sesiones"))
                     CapsuleButton("Registrar una sesión", role: .secondary, size: .compact) { logging = true }
                 } else {
@@ -81,15 +92,19 @@ struct HistorialView: View {
             }
         }
         .safeAreaPadding(.bottom, miniBarHeight)
-        .sheet(isPresented: $logging) {
-            LogForgottenSheet(now: app.now, onLogged: opened)
+        .sheet(isPresented: $logging, onDismiss: {
+            guard let id = loggedID else { return }
+            loggedID = nil
+            opened(id)
+        }) {
+            LogForgottenSheet(now: app.now) { loggedID = $0 }
         }
         .task { healthRequests.expire() }
         .task {
             // `-cenitScreen historial-registrar`: con la hoja abierta (después de que la pantalla llega).
             guard DemoScreen.fromLaunchArguments() == .historialRegistrar, !openedDemo else { return }
             openedDemo = true
-            try? await Task.sleep(for: .milliseconds(800))
+            do { try await Task.sleep(for: .milliseconds(800)) } catch { return }
             logging = true
         }
     }
@@ -112,9 +127,9 @@ struct HistorialView: View {
                 }
             }
         } trailing: {
-            Text(HistorialData.summaryLine(sessions: group.items.count, duration: group.items.reduce(0) { $0 + $1.duration }))
+            TrainingSummaryText(HistorialData.summaryLine(sessions: group.items.count, duration: group.items.reduce(0) { $0 + $1.duration }))
                 .cenitText(.meta, numeric: true)
-                .fixedSize()
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -163,12 +178,12 @@ struct HistorialView: View {
     private func name(_ item: HistorialData.Item) -> some View {
         HStack(spacing: CenitSpacing.item) {
             TypeDot(item.type, filled: true, diameter: Self.typeDot)
-            Text(item.name).cenitFont(.bodyText).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+            Text(item.name).cenitFont(.bodyText).fixedSize(horizontal: false, vertical: true)
         }
     }
 
     private func meta(_ item: HistorialData.Item) -> some View {
-        Text(item.meta).cenitText(.meta, numeric: true)
+        TrainingSummaryText(item.meta).cenitText(.meta, numeric: true)
     }
 
     /// Los récords de la sesión en el dorado del tema Récords: el color del tipo ya lo dice el punto junto al nombre (una

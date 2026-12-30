@@ -47,20 +47,29 @@ struct EnrollingProgramSink: ProgramSink {
         let enrolled = ProgramStore.start(Program(id: id, name: ProgramText(program.name), source: .imported,
                                                   weeksCount: max(1, program.weeks), days: days,
                                                   deloadWeeks: program.deloadWeeks),
-                                          context: context, now: now)
+                                          context: context, now: now, saves: false)
         return enrolled.runID
     }
 
     /// Un ejercicio de la rutina como ejercicio del programa. Sin regla declarada, doble progresión en su rango (o lineal).
     private static func exercise(_ item: RoutineExercise) -> ProgramExercise? {
         guard let key = item.exercise?.key else { return nil }
-        let working = item.sortedSets.filter { $0.kind.isWorking }
-        let reps = item.repRange?.lowerBound ?? working.first?.spec.reps ?? 8
+        let working = item.specs.filter(\.kind.isWorking)
+        guard let first = working.first else { return nil }
+        let reps = first.kind.isTimed ? 0 : (item.repRange?.lowerBound ?? first.reps ?? 0)
         let rule = item.progression ?? item.repRange.map { .doubleProgression(minReps: $0.lowerBound, maxReps: $0.upperBound,
                                                                                increment: 2.5) } ?? .linear(increment: 2.5)
-        return ProgramExercise(exerciseKey: key, sets: max(1, working.count), reps: reps,
-                               maxReps: item.repRange?.upperBound, rule: rule)
+        return ProgramExercise(exerciseKey: key, sets: working.count, reps: reps,
+                               maxReps: item.repRange?.upperBound, startWeight: first.weight == 0 ? nil : first.weight,
+                               rule: rule, seconds: first.seconds)
     }
+}
+
+/// La confirmación solo vale para la corrida que se mostró.
+struct ProgramReplacement: Error, Identifiable {
+    let runID: String
+    let name: String
+    var id: String { runID }
 }
 
 /// Qué se guarda desde "Revisa tu plan".
@@ -71,6 +80,7 @@ struct ImportSaveOptions: Equatable {
     /// Con semanas: el programa (si hay dónde guardarlo).
     var program = false
     var reviewedNewSessions: Int?
+    var replacingRunID: String?
 }
 
 /// Lo que se creó.
@@ -97,6 +107,10 @@ struct ImportSaver {
 
     func save(_ review: ImportReview, options: ImportSaveOptions) throws -> ImportSaveResult {
         precondition(review.canSave, "Solo se guarda un plan revisado")
+        if options.program, review.plan.program != nil, let active = try ProgramStore.checkedActive(in: context),
+           active.runID != options.replacingRunID {
+            throw ProgramReplacement(runID: active.runID, name: active.program?.recorridoName ?? active.programID)
+        }
         // Una sola lectura antes de insertar nada, tanto para la cifra confirmada como para guardar.
         var known = SessionFingerprintIndex()
         if options.history, !review.plan.history.isEmpty {
@@ -130,6 +144,7 @@ struct ImportSaver {
             }
         }
 
+        var routinesByDay: [UUID: Routine] = [:]
         if options.routines {
             for day in review.days {
                 let type = TrainingType(rawValue: day.type.rawValue) ?? .full
@@ -149,7 +164,9 @@ struct ImportSaver {
                 }
                 draft.normalizeSupersets()
                 guard !draft.items.isEmpty else { continue }
-                result.routines.append(draft.save(into: nil, context: context, now: now.addingTimeInterval(Double(result.routines.count)), persists: false))
+                let routine = draft.save(into: nil, context: context, now: now.addingTimeInterval(Double(result.routines.count)), persists: false)
+                routinesByDay[day.id] = routine
+                result.routines.append(routine)
             }
         } else {
             // Solo historial: igual hacen falta los ejercicios nuevos.
@@ -172,8 +189,8 @@ struct ImportSaver {
         }
 
         if options.program, let program = review.plan.program {
-            let ordered = program.dayIDs.compactMap { id in review.days.firstIndex { $0.id == id } }
-                .compactMap { result.routines.indices.contains($0) ? result.routines[$0] : nil }
+            // Al quitar todos los ejercicios de un día ya no coinciden los índices.
+            let ordered = program.dayIDs.compactMap { routinesByDay[$0] }
             result.programKey = try programSink.save(program, routines: ordered, context: context)
         }
         try context.save()

@@ -85,6 +85,10 @@ struct CenitApp: App {
                 Seed.catalog(in: container.mainContext)
                 LibraryCatalog.ensure(in: container.mainContext)
             } else {
+                if !FirstRunLaunch.isFresh() {
+                    do { try DataReset.recoverRecordings(in: container.mainContext, recordings: WatchLink.recordings) }
+                    catch { SaveProblems.current.report(error, target: nil, origin: #function) }
+                }
                 // Una instalación real siembra el catálogo una vez por versión, no en cada arranque.
                 LibraryCatalog.seedAtLaunch(in: container.mainContext)
                 ProfilePhoto.shrinkStored(in: container.mainContext)

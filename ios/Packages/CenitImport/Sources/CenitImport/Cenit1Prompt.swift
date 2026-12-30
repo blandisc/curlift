@@ -42,7 +42,7 @@ public enum Cenit1Prompt {
     Reglas:
     - "tipo" es uno de: empuje, tiron, pierna, full, rapido.
     - "reps" es un número ("6") o un rango ("8-10").
-    - "progresion" es una de: lineal (sube el peso si completas todo), doble (sube reps dentro del rango y luego peso), porcentaje (5/3/1, por % del máximo), reserva (por repeticiones en reserva).
+    - "progresion" es una de: lineal (sube el peso si completas todo), doble (sube reps dentro del rango y luego peso), porcentaje (por % del máximo), reserva (por repeticiones en reserva).
     - Nombres de ejercicios en español, con su nombre común (por ejemplo "Press inclinado con mancuernas").
     - Si no sabes un dato (peso, descanso), omítelo. No inventes pesos.
     - Los pesos van en kilos en "peso_kg". Si el plan está en libras, usa "peso_lb" en su lugar.
@@ -61,7 +61,7 @@ public enum Cenit1Prompt {
     Rules:
     - "tipo" is one of: empuje (push), tiron (pull), pierna (legs), full, rapido (quick).
     - "reps" is a number ("6") or a range ("8-10").
-    - "progresion" is one of: lineal (add weight when you complete every set), doble (add reps within the range, then weight), porcentaje (5/3/1, by % of your max), reserva (by reps in reserve).
+    - "progresion" is one of: lineal (add weight when you complete every set), doble (add reps within the range, then weight), porcentaje (by % of your max), reserva (by reps in reserve).
     - Exercise names in English, with their common name (for example "Incline dumbbell press").
     - If you don't know a value (weight, rest), leave it out. Don't make up weights.
     - Weights go in kilograms in "peso_kg". If the plan is in pounds, use "peso_lb" instead.

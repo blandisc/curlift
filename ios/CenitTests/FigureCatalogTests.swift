@@ -239,7 +239,7 @@ struct FigureCatalogTests {
         for case let file as URL in files where file.pathExtension == "swift" && file.lastPathComponent != "ExerciseFigures.swift" {
             let name = file.lastPathComponent
             for line in try String(contentsOf: file, encoding: .utf8).split(separator: "\n") where line.contains("ExerciseImage(size:") {
-                #expect(line.contains("pose:") || line.contains("artwork: Figures.of(item.suggestedKey)"), "\(name): usa ExerciseThumb: \(line)")
+                #expect(line.contains("pose:") || line.contains("artwork: Figures.of(item.artworkKey)"), "\(name): usa ExerciseThumb: \(line)")
             }
         }
     }

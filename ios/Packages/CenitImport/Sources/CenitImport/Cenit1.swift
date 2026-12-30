@@ -367,6 +367,9 @@ public enum PlanReadError: Error, Hashable, Sendable {
     case provider(ProviderProblem)
     /// El archivo no es un CSV de una app conocida.
     case unknownCSV
+    /// Strong trae cargas sin unidad. Hace falta saber en qué unidad se exportaron.
+    case missingWeightUnit
+    case emptyCSV
 }
 
 /// Lo que puede salir mal con un proveedor externo, dicho para la persona.

@@ -333,6 +333,16 @@ public struct Program: Codable, Hashable, Sendable, Identifiable {
 
     public func day(_ id: String) -> ProgramDay? { days.first { $0.id == id } }
 
+    /// El calendario cambia el orden de los turnos, nunca los índices que usa la rotación.
+    /// En programas sin fechas completas, los turnos sin fecha conservan su lugar.
+    var calendarDays: [ProgramDay] {
+        var ordered = days
+        let slots = days.indices.filter { days[$0].preferredWeekday != nil }
+        let dated = slots.map { days[$0] }.sorted { ($0.preferredWeekday ?? 0) < ($1.preferredWeekday ?? 0) }
+        for (index, day) in zip(slots, dated) { ordered[index] = day }
+        return ordered
+    }
+
     /// El programa con los días que tocan en la semana `week` (desde 1). Cada lugar conserva su id y su día de la semana;
     /// cambia lo que se entrena. Sin días que se alternan, es el mismo.
     public func inWeek(_ week: Int) -> Program {
@@ -467,6 +477,13 @@ public struct ProgramWeekStatus: Codable, Hashable, Sendable {
     public var kind: ProgramWeekKind
     public var days: [ProgramDayStatus]
 
+    /// Los turnos por hacer, con las rutinas de esta semana.
+    public func pendingDays(in program: Program) -> [ProgramDay] {
+        program.inWeek(index).calendarDays.filter { day in
+            days.contains { $0.dayID == day.id && $0.state != .done }
+        }
+    }
+
     public var isComplete: Bool { days.allSatisfy { $0.state == .done } }
     public var doneCount: Int { days.filter { $0.state == .done }.count }
 }
@@ -523,7 +540,7 @@ public enum ProgramSchedule {
         let current = (1...weeksCount).first { week in program.days.contains { done[week]?[$0.id] == nil } }
         let finished = current == nil
         let currentWeek = current ?? weeksCount
-        let nextDay = current.flatMap { week in program.days.first { done[week]?[$0.id] == nil } }
+        let nextDay = current.flatMap { week in program.calendarDays.first { done[week]?[$0.id] == nil } }
         let weeks = (1...weeksCount).map { week in
             ProgramWeekStatus(index: week, kind: program.kind(ofWeek: week, extraDeloads: enrollment.acceptedDeloads),
                               days: program.days.map { day in

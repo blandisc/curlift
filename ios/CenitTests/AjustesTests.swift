@@ -9,6 +9,21 @@ import CenitDesign
 @MainActor
 @Suite("Ajustes · Señálalo")
 struct AjustesTests {
+    @Test("Salud solo ofrece solicitar acceso cuando aún se puede pedir")
+    func healthRequest() {
+        #expect(HealthStatus.notConnected.canRequestAccess)
+        #expect(HealthStatus.partial.canRequestAccess)
+        #expect(!HealthStatus.denied.canRequestAccess)
+        #expect(!HealthStatus.connected.canRequestAccess)
+        #expect(!HealthStatus.unavailable.canRequestAccess)
+        #expect(WatchCountingGroup.families(of: []).isEmpty)
+    }
+
+    @Test("Sin sesiones el CSV conserva la cabecera")
+    func emptyCSV() {
+        #expect(DataExport.csv([]) == DataExport.header + "\n")
+    }
+
     // MARK: Descanso
 
     @Test("La próxima serie dice el descanso que le va a tocar")
@@ -127,17 +142,65 @@ struct AjustesTests {
         #expect(alerts(true, true, true, .denied).needsPermission)
         #expect(!alerts(true, true, false, .denied).needsPermission)
         #expect(!alerts(true, true, true, .denied, manual: true).needsPermission)
+        #expect(!alerts(false, false, true, .unknown).arrivesLocked)
+        #expect(!alerts(false, false, true, .allowed, manual: true).arrivesLocked)
+        #expect(alerts(false, false, true, .allowed).arrivesLocked)
         // Sin permiso no promete el aviso con el iPhone bloqueado.
         #expect(alerts(true, true, true, .denied).summary == alerts(true, true, false, .allowed).summary)
         #expect(alerts(false, false, true, .denied).short == alerts(false, false, false, .allowed).short)
         #expect(alerts(true, true, true, .allowed, manual: true).short == alerts(false, false, false, .allowed).short)
-        let all = [true, false].flatMap { s in [true, false].flatMap { v in [true, false].map { alerts(s, v, $0, .allowed).summary } } }
-        #expect(Set(all).count == 8)
+        for sound in [true, false] {
+            for vibration in [true, false] {
+                // Con sonido o vibración los interruptores ya lo dicen: la frase sale solo cuando el aviso es lo único que llega.
+                #expect((alerts(sound, vibration, true, .allowed).summary != nil) == (!sound && !vibration))
+                #expect(alerts(sound, vibration, false, .allowed).summary == nil)
+                #expect(alerts(sound, vibration, true, .denied).summary == nil)
+                #expect(alerts(sound, vibration, true, .allowed, manual: true).summary == nil)
+            }
+        }
     }
 
     // MARK: Tu próxima serie
 
-    @Test("Abre con la próxima serie de tu plan, y sin rutinas dice que es un ejemplo")
+    @Test("Tu próxima serie sigue la sesión abierta y desaparece sin entrenamiento")
+    func liveSet() throws {
+        #expect(NextSet.live(nil) == nil)
+        let context = try makeContext()
+        let model = SessionModel(routine: try pushRoutine(context), context: context, clock: TestClock(canvasToday))
+        let current = try #require(NextSet.live(model))
+        let ref = try #require(model.current)
+        #expect(current.exercise == model.currentExercise?.name)
+        #expect(current.weight == model.currentSpec?.weight)
+        #expect(current.number == model.session.number(of: ref)?.number)
+        #expect(current.total == model.session.number(of: ref)?.count)
+        #expect(current.isWarmup == (model.currentSpec?.kind == .warmup))
+        model.setWeight(65)
+        model.setReps(10)
+        let edited = try #require(NextSet.live(model))
+        #expect(edited.weight == 65)
+        #expect(edited.reps == 10)
+        model.complete()
+        let log = try #require(model.session.logs.last)
+        #expect(log.performance.weight == edited.weight)
+        #expect(log.performance.reps == edited.reps)
+    }
+
+    @Test func exampleOnlyLoadsOnDemandAndOncePerRevision() {
+        var cache = NextSet.Cache()
+        var reads = 0
+        func load() -> NextSet { reads += 1; return .example }
+        let key = NextSet.Key(day: canvasToday, revision: 1)
+        _ = cache.value(for: nil, load: load)
+        #expect(reads == 0)
+        _ = cache.value(for: key, load: load)
+        _ = cache.value(for: nil, load: load)
+        _ = cache.value(for: key, load: load)
+        #expect(reads == 1)
+        _ = cache.value(for: .init(day: canvasToday, revision: 2), load: load)
+        #expect(reads == 2)
+    }
+
+    @Test("La gráfica usa el plan y, sin rutinas, una serie de ejemplo")
     func nextSet() throws {
         let context = try makeContext()
         let next = NextSet.load(in: context, now: canvasToday)
@@ -197,7 +260,7 @@ struct AjustesTests {
             .map { try String(contentsOf: folder.appending(path: "\($0).swift"), encoding: .utf8) }.joined()
         for piece in ["massUnit = unit", "restSetting = setting", "suggestedWarmup = on", "\\.restEndSound", "\\.restEndVibration", "\\.keepScreenOn",
                       "RestAlerts.enabledKey", "reminderEnabled = on", "reminderMinutes = ", "\"Probar\"", "sheet = .health", "sheet = .watch", "sheet = .assistants",
-                      "sheet = .backup", "sheet = .icloud", "sheet = .export", "action: onHidden", "confirmsErase = true", "PrivacyPage.url",
+                      "sheet = .backup", "sheet = .icloud", "sheet = .export", "account.push(.hiddenExercises)", "confirmsErase = true", "PrivacyPage.url",
                       "youtube.com/t/terms", "No es consejo médico"] {
             #expect(source.contains(piece), "falta \(piece)")
         }

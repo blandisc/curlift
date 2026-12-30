@@ -8,6 +8,7 @@ final class SessionSafetyUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    @MainActor
     private func launch(_ screen: String, scenario: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-cenitScreen", screen, "-cenitToday", "2026-10-22", "-AppleLanguages", "(es)", "-AppleLocale", "es_MX"]
@@ -152,6 +153,33 @@ final class SessionSafetyUITests: XCTestCase {
         XCTAssertLessThan(primary.frame.minY - undo.frame.maxY, 40, "El aviso va junto al botón, no en la tarjeta")
         undo.tap()
         XCTAssertTrue(message.waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testSupersetPartnerAndFooterAgreeWithDone() {
+        let app = launch("ses-superserie")
+        let partner = app.buttons["session.superset.partner"].firstMatch
+        XCTAssertTrue(partner.waitForExistence(timeout: 20))
+        XCTAssertTrue(partner.label.contains("Elevaciones laterales") && partner.label.contains("Hecho"), partner.label)
+        let footer = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'pasas a fondos'")).firstMatch
+        XCTAssertTrue(footer.exists)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Hecha'")).firstMatch.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Saltar descanso'")).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Fondos"].firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testSupersetOnlyOneNoRestCue() {
+        let app = launch("ses-quitado")
+        let partner = app.buttons["session.superset.partner"].firstMatch
+        XCTAssertTrue(partner.waitForExistence(timeout: 20))
+        XCTAssertTrue(partner.label.localizedCaseInsensitiveContains("Sigue face pull, sin descanso"), partner.label)
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] 'Sigue face pull'")).allElementsBoundByIndex.contains {
+            !partner.frame.intersects($0.frame)
+        })
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Hecha'")).firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Face pull"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Saltar descanso'")).firstMatch.exists)
     }
 
     @MainActor

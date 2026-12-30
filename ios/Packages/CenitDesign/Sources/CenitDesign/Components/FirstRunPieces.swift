@@ -241,11 +241,12 @@ public struct PermissionRow: View {
     private let systemImage: String
     private let title: Text
     private let detail: Text
-    private let access: Text
+    private let access: Text?
+    @Environment(\.dynamicTypeSize) private var typeSize
     /// El círculo crece con la letra.
     @ScaledMetric(relativeTo: .body) private var circle: CGFloat = CenitButtonHeight.round
 
-    public init(systemImage: String, title: Text, detail: Text, access: Text) {
+    public init(systemImage: String, title: Text, detail: Text, access: Text? = nil) {
         self.systemImage = systemImage
         self.title = title
         self.detail = detail
@@ -254,18 +255,20 @@ public struct PermissionRow: View {
 
     public var body: some View {
         HStack(spacing: CenitSpacing.s) {
-            Image(systemName: systemImage)
-                .cenitFont(.supporting, weight: .medium)
-                .frame(width: circle, height: circle)
-                .background(CenitColor.fill, in: Circle())
-                .accessibilityHidden(true)
+            if access != nil || !typeSize.isAccessibilitySize {
+                Image(systemName: systemImage)
+                    .cenitFont(.supporting, weight: .medium)
+                    .frame(width: circle, height: circle)
+                    .background(CenitColor.fill, in: Circle())
+                    .accessibilityHidden(true)
+            }
             VStack(alignment: .leading, spacing: CenitSpacing.xxxs) {
                 title.cenitFont(.bodyText)
                 detail.cenitFont(.meta).foregroundStyle(CenitColor.secondaryLabel)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
-            access.cenitFont(.meta).foregroundStyle(CenitColor.secondaryLabel)
+            access?.cenitFont(.meta).foregroundStyle(CenitColor.secondaryLabel)
         }
         .padding(.vertical, CenitSpacing.s)
         .accessibilityElement(children: .combine)

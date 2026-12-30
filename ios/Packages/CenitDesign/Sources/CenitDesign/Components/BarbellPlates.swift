@@ -74,12 +74,16 @@ public struct BarbellPlates: View {
             .frame(width: look.width, height: Drawing.plateHeight * look.scale)
             .overlay {
                 if look.width >= Drawing.labelWidth, !typeSize.isAccessibilitySize {
-                    Text(label(weight))
-                        .cenitFont(.legend, weight: .bold, numeric: true)
-                        .foregroundStyle(Color(darkPlate: look.onLight ? CenitColor.Plate.onLight : CenitColor.Plate.onDark))
-                        .lineLimit(1)
-                        .fixedSize()
-                        .rotationEffect(.degrees(-90))
+                    ViewThatFits(in: .horizontal) {
+                        Text(label(weight))
+                            .cenitFont(.legend, weight: .bold, numeric: true)
+                            .dynamicTypeSize(.small)
+                            .fixedSize()
+                        Color.clear
+                    }
+                    .frame(width: Drawing.plateHeight * look.scale, height: look.width)
+                    .foregroundStyle(Color(darkPlate: look.onLight ? CenitColor.Plate.onLight : CenitColor.Plate.onDark))
+                    .rotationEffect(.degrees(-90))
                 }
             }
     }

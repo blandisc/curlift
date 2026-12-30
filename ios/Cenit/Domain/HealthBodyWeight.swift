@@ -48,10 +48,10 @@ enum BodyWeightHealth {
         do {
             try await store.saveBodyMass(HealthBodyMassDraft(date: date, kilograms: kilograms,
                                                              syncIdentifier: syncIdentifier(for: date, calendar: calendar)))
-            healthLog.info("Peso guardado en Salud: \(syncIdentifier(for: date, calendar: calendar), privacy: .public)")
+            healthLog.info("Peso guardado en Salud")
             return true
         } catch {
-            healthLog.error("No se guardó el peso en Salud: \(error.localizedDescription, privacy: .public)")
+            healthLog.error("No se guardó el peso en Salud")
             return false
         }
     }
@@ -64,7 +64,7 @@ enum BodyWeightHealth {
             try await store.deleteBodyMass(syncIdentifier: syncIdentifier(for: date, calendar: calendar))
             return true
         } catch {
-            healthLog.error("No se borró el peso de Salud: \(error.localizedDescription, privacy: .public)")
+            healthLog.error("No se borró el peso de Salud")
             return false
         }
     }

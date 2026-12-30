@@ -37,6 +37,14 @@ struct ImportReview: Equatable {
         /// La sugerencia ("¿Es este?").
         var suggestedKey: String? { match.key }
 
+        var artworkKey: String? {
+            switch resolution {
+            case .library(let key): key
+            case .create: nil
+            case .pending: suggestedKey
+            }
+        }
+
         /// Falta lo obligatorio: series, o reps en una serie que no es por tiempo.
         var missingSets: Bool { exercise.workingSets.isEmpty }
         var missingReps: Bool { exercise.workingSets.contains { !$0.kind.isTimed && $0.kind != .amrap && ($0.reps ?? 0) == 0 } }
@@ -62,7 +70,7 @@ struct ImportReview: Equatable {
     private(set) var plan: ImportedPlan
     var days: [Day]
     private(set) var library: [LibraryExercise]
-    let matcher: ExerciseMatcher
+    private(set) var matcher: ExerciseMatcher
 
     init(plan: ImportedPlan, library: [LibraryExercise]) {
         self.plan = plan
@@ -81,6 +89,9 @@ struct ImportReview: Equatable {
     }
 
     static func == (lhs: ImportReview, rhs: ImportReview) -> Bool { lhs.plan == rhs.plan && lhs.days == rhs.days }
+
+    /// Cambiar solo el interruptor de historial conserva las rutinas corregidas.
+    mutating func updateHistory(_ history: [ImportedWorkout]) { plan.history = history }
 
     // MARK: Cuentas
 
@@ -127,8 +138,8 @@ struct ImportReview: Equatable {
     /// "Sí" (es el sugerido) o "Crear" (el nuevo con el nombre escrito). Lo mismo para el mismo nombre en otros días.
     mutating func accept(_ id: UUID) {
         guard let item = days.flatMap(\.items).first(where: { $0.id == id }) else { return }
-        let resolution: Resolution = if case .confirm(let key, _) = item.match { .library(key) } else { .create(item.exercise.name) }
-        resolveAll(like: item, with: resolution)
+        if case .confirm(let key, _) = item.match { choose(id, key: key) }
+        else { create(id, name: item.exercise.name) }
     }
 
     /// "Cambiar": otro de la biblioteca.
@@ -139,15 +150,39 @@ struct ImportReview: Equatable {
 
     /// "Crear con detalles": el ejercicio ya se creó con Nuevo ejercicio; entra a la biblioteca de la revisión y se elige.
     mutating func adopt(_ exercise: LibraryExercise, for id: UUID) {
-        if !library.contains(where: { $0.key == exercise.key }) { library.append(exercise) }
+        include(exercise, for: id)
         choose(id, key: exercise.key)
+    }
+
+    /// El alta ya se guardó. Si cierras la hoja, queda como sugerencia sin aplicar las ediciones.
+    mutating func include(_ exercise: LibraryExercise, for id: UUID) {
+        if !library.contains(where: { $0.key == exercise.key }) {
+            library.append(exercise)
+            matcher = ExerciseMatcher(library: library)
+        }
+        for d in days.indices {
+            for i in days[d].items.indices {
+                let item = days[d].items[i]
+                if item.needsDecision, item.id == id || ExerciseDraft.sameName(item.exercise.name, exercise.name) {
+                    days[d].items[i].match = .confirm(key: exercise.key, score: 1)
+                }
+                if case .create(let name) = item.resolution, ExerciseDraft.sameName(name, exercise.name) {
+                    days[d].items[i].resolution = .library(exercise.key)
+                }
+            }
+        }
+    }
+
+    func existingExercise(named name: String) -> LibraryExercise? {
+        library.first { ExerciseDraft.sameName(name, $0.name) || (!$0.nameEN.isEmpty && ExerciseDraft.sameName(name, $0.nameEN)) }
     }
 
     /// "Cambiar": crear uno nuevo con otro nombre.
     mutating func create(_ id: UUID, name: String) {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, let item = days.flatMap(\.items).first(where: { $0.id == id }) else { return }
-        resolveAll(like: item, with: .create(trimmed))
+        if let existing = existingExercise(named: trimmed) { choose(id, key: existing.key) }
+        else { resolveAll(like: item, with: .create(trimmed)) }
     }
 
     private mutating func resolveAll(like item: Item, with resolution: Resolution) {

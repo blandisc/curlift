@@ -149,9 +149,7 @@ final class SmokeUITests: XCTestCase {
         for _ in 0..<3 where !you.exists { app.goBack() }
         XCTAssertTrue(you.waitForExistence(timeout: 5))
         you.tap()
-        let settings = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Ajustes'")).firstMatch
-        scrollTo(settings, in: app)
-        settings.tap()
+        XCTAssertTrue(app.buttons["ajustes.cerrar"].firstMatch.waitForExistence(timeout: 5))
         let backup = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Respaldo'")).firstMatch
         scrollTo(backup, in: app)
         XCTAssertTrue(backup.exists, "Ajustes no tiene Respaldo")

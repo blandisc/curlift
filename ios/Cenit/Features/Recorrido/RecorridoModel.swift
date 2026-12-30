@@ -60,8 +60,10 @@ final class RecorridoModel {
     private(set) var reps = 0
     var restsByPulse = false
 
-    /// «Hoy no, déjalo listo»: ya quedó guardado.
-    private(set) var isReady = false
+    /// Cada toque de «Hoy no» tiene su propia espera. Editar los días invalida la anterior.
+    private(set) var readyID: UUID?
+    var isReady: Bool { readyID != nil }
+    private(set) var hasSaved = false
     /// La rutina de tu primer día, ya guardada: el Inicio busca su tarjeta.
     private(set) var firstRoutineKey: String?
     /// Camino al Inicio: la figura ya se fue.
@@ -90,7 +92,8 @@ final class RecorridoModel {
     // MARK: Ir y regresar
 
     func go(_ next: Step) {
-        guard next != step else { return }
+        guard next != step, !hasSaved || next == .first else { return }
+        readyID = nil
         previous = step
         step = next
         isSheetOpen = false
@@ -141,7 +144,8 @@ final class RecorridoModel {
 
     /// «Cambiar»: otra vez a escoger.
     func change() {
-        isReady = false
+        guard !hasSaved else { return }
+        readyID = nil
         threadDrawn = false
         go(.needs)
     }
@@ -154,11 +158,11 @@ final class RecorridoModel {
     // MARK: Elegir
 
     func choose(_ need: RecorridoNeed) {
-        guard self.need?.id != need.id else { return }
+        guard !hasSaved, self.need?.id != need.id else { return }
         self.need = need
         door = need.door
         usesBarbell = true
-        isReady = false
+        readyID = nil
         threadDrawn = false
         weekdays = Self.usual(count: ProgramGuide.guide(need.programID)?.daysPerWeek.max() ?? weekdays.count)
         resolve()
@@ -178,14 +182,18 @@ final class RecorridoModel {
 
     /// Un día se prende o se apaga. Siempre queda al menos uno y un día libre.
     func toggle(_ weekday: Int) {
+        guard !hasSaved else { return }
         let next = weekdays.contains(weekday) ? weekdays.filter { $0 != weekday } : (weekdays + [weekday]).sorted()
         guard (1...6).contains(next.count) else { return }
+        readyID = nil
         weekdays = next
         resolve()
         save()
     }
 
     func toggleBarbell() {
+        guard !hasSaved else { return }
+        readyID = nil
         usesBarbell.toggle()
         resolve()
         save()
@@ -270,9 +278,11 @@ final class RecorridoModel {
 
     /// Guarda tu programa con tus días y da por terminada la bienvenida. Devuelve la rutina de tu primer día.
     @discardableResult
-    func saveProgram() -> Routine? {
+    func saveProgram(target: (any SaveTarget)? = nil) -> Routine? {
         guard !isReplay else { return nil }
+        if hasSaved { return firstRoutineKey.flatMap { routine(key: $0) } }
         guard let scheduled else { complete(); return nil }
+        guard prepareSave() else { return nil }
         let enrolled: EnrolledProgram
         if let active = ProgramStore.active(in: context), active.program?.withoutRoutines == scheduled.withoutRoutines { enrolled = active } else {
             // Se guarda una sola vez, abajo y completo: si la app se cierra antes, no queda nada a medias.
@@ -283,20 +293,26 @@ final class RecorridoModel {
         state.plannedWeekdays = Set(used)
         WeeklyGoals.current(in: context).workouts = used.count
         if let goal = scheduled.goal { UserProfile.current(in: context).focus = TrainingFocus(goal) }
-        complete()
-        let key = (enrolled.days ?? []).min { $0.order < $1.order }?.routineKey
-        return key.flatMap { key in try? context.fetch(FetchDescriptor<Routine>(predicate: #Predicate { $0.key == key })).first }
+        guard persist(target: target) else { return nil }
+        firstRoutineKey = enrolled.sortedDays.first?.routineKey
+        return firstRoutineKey.flatMap { routine(key: $0) }
+    }
+
+    private func routine(key: String) -> Routine? {
+        try? context.fetch(FetchDescriptor<Routine>(predicate: #Predicate { $0.key == key })).first
     }
 
     /// «Listo para cuando quieras». Guardar toma un momento: primero cambian las palabras y luego `saveReady`.
     func keepReady() {
-        guard !isReplay else { return }
-        isReady = true
+        guard !isReplay, !hasSaved else { return }
+        readyID = UUID()
     }
 
-    func saveReady() {
-        guard isReady else { return }
-        firstRoutineKey = saveProgram()?.key
+    @discardableResult
+    func saveReady(_ id: UUID, target: (any SaveTarget)? = nil) -> Bool {
+        guard readyID == id, !hasSaved else { return false }
+        saveProgram(target: target)
+        return hasSaved
     }
 
     /// Los ejercicios de tu programa, ya leídos: guardarlo no va por ellos uno a uno.
@@ -307,11 +323,32 @@ final class RecorridoModel {
     }
 
     /// Ya no vuelve a salir.
-    func complete() {
-        guard !isReplay else { return }
+    @discardableResult
+    func complete() -> Bool {
+        guard !isReplay else { return false }
+        if hasSaved { return true }
+        readyID = nil
+        return prepareSave() && persist(target: nil)
+    }
+
+    /// Aísla cambios previos para que una reversión solo deshaga este intento.
+    private func prepareSave() -> Bool {
+        guard !context.hasChanges || context.saveOrReport() else {
+            readyID = nil
+            return false
+        }
+        return true
+    }
+
+    private func persist(target: (any SaveTarget)?) -> Bool {
         OnboardingState.current(in: context).completedAt = now()
-        context.saveOrReport()
+        guard SaveProblems.current.saveDraft(target ?? context, revert: { context.rollback() }) else {
+            readyID = nil
+            return false
+        }
+        hasSaved = true
         Self.forget(defaults)
+        return true
     }
 
     // MARK: Retomar donde ibas
@@ -327,15 +364,18 @@ final class RecorridoModel {
         var reps: Int
     }
 
-    /// Si llegan datos de otro lado (tu iCloud, un respaldo o el reloj), el recorrido se quita. Ya con tu primera serie enfrente o
-    /// tu programa listo, los datos son los que acabas de guardar aquí.
-    var yieldsToData: Bool { !isReplay && step != .first && !isReady }
+    /// Mientras lees aún no hemos escrito nada. Una rutina que aparezca ahora viene de fuera.
+    var yieldsToData: Bool { !isReplay && step != .first && !hasSaved }
+
+    func shouldYield(hasData: Bool, importing: Bool) -> Bool {
+        hasData && !importing && yieldsToData
+    }
 
     static let progressKey = "recorrido.avance"
     static func forget(_ defaults: UserDefaults = .standard) { defaults.removeObject(forKey: progressKey) }
 
     private func save() {
-        guard !isReplay else { return }
+        guard !isReplay, !hasSaved else { return }
         let progress = Progress(step: step, need: need?.id, weekdays: weekdays, usesBarbell: usesBarbell, empty: empty, weight: weight, reps: reps)
         defaults.set(try? JSONEncoder().encode(progress), forKey: Self.progressKey)
     }

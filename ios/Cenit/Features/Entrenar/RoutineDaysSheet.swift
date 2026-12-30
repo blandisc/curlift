@@ -25,23 +25,17 @@ struct RoutineDaysSheet: View {
         routineName.isEmpty ? Text("Días de la rutina") : Text("Días de \(routineName)")
     }
 
-    /// Donde falta alto (el Duo acostado o cerrado) la nota va con el título: al final quedaba a medias bajo el botón.
-    private var isLow: Bool { landscape || short }
-    private var eachDay: String { String(localized: "Cada día lleva una rutina") }
-    private var onSave: String { String(localized: "Los cambios se aplican al guardar la rutina.") }
-    @Environment(\.cenitLandscape) private var landscape
-    @Environment(\.cenitShort) private var short
-
     var body: some View {
-        CenitSheetScreen(background: CenitColor.sheet) {
+        CenitSheetScreen(title, pinned: true, gap: CenitSpacing.group) {
+            HoySheetClose { dismiss() }
+        } content: {
             VStack(alignment: .leading, spacing: CenitSpacing.group) {
-                SheetHeader(title, subtitle: isLow ? Text(verbatim: "\(eachDay). \(onSave)") : Text(verbatim: eachDay))
+                Text("Cada día lleva una rutina").cenitText(.supporting)
                 SeparatedRows {
                     ForEach(RoutineDays.week, id: \.self) { weekday in row(weekday) }
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(Text("Días de la semana"))
-                if !isLow { Text(verbatim: onSave).cenitText(.meta) }
                 if let note = days.note() {
                     Text(note)
                         .cenitText(.meta)
@@ -51,8 +45,13 @@ struct RoutineDaysSheet: View {
             }
             .animation(CenitMotion.animation(CenitMotion.tick, reduceMotion: reduceMotion), value: days)
         } footer: {
-            Button { onDone(days.selected); dismiss() } label: { Text("Listo") }
-                .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true))
+            VStack(spacing: CenitSpacing.item) {
+                Text("Guarda la rutina para aplicar los cambios").cenitText(.meta)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button { onDone(days.selected); dismiss() } label: { Text("Listo") }
+                    .buttonStyle(.cenitCapsule(.primary, size: .primary, fullWidth: true))
+            }
         }
     }
 

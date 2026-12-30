@@ -86,32 +86,34 @@ struct BackupSheet: View {
     @State private var showingPlans = false
 
     var body: some View {
-        CenitSheetScreen(fit: .content, background: CenitColor.background) {
+        SettingsDetailSheet(picked == nil ? Text("Respaldo") : Text("Revisar respaldo")) {
             if picked == nil {
-                SheetHeader(Text("Respaldo"))
-                BackupComparison(file: nil, last: last)
+                SettingsDetailCard { BackupComparison(file: nil, last: last) }
                 if allowRestore {
-                    DisclosureRow(Text("Copias de rutinas"), subtitle: Text("Puedes usar iCloud Drive")) {
-                        showingPlans = true
+                    SettingsDetailCard {
+                        DisclosureRow(Text("Copias de rutinas"), subtitle: Text("Puedes usar iCloud Drive")) {
+                            showingPlans = true
+                        }
                     }
                 }
-                Text("El respaldo completo incluye tu historial y datos de salud. Guárdalo en «En mi iPhone». No incluye claves.")
-                    .cenitText(.supporting)
-                    .fixedSize(horizontal: false, vertical: true)
-                CapsuleButton(.primary, fullWidth: true) { create() } label: { Text("Crear respaldo") }
-            } else {
-                SheetHeader(Text("Revisar respaldo"))
             }
-            if picked == nil, let exportedOmissions, exportedOmissions > 0 {
-                BackupPhotoWarning()
-            }
-            if exportFailed {
-                Text("No se pudo crear el respaldo. Inténtalo otra vez.")
-                    .cenitText(.supporting).foregroundStyle(CenitColor.destructive)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if allowRestore {
-                RestorePanel(picked: $picked, onBackup: create, exportedOmissions: exportedOmissions)
+            SettingsDetailCard {
+                if picked == nil {
+                    Text("El respaldo completo incluye tu historial y datos de salud. Guárdalo en «En mi iPhone». No incluye claves.")
+                        .cenitText(.supporting)
+                        .fixedSize(horizontal: false, vertical: true)
+                    CapsuleButton(.primary, fullWidth: true, wraps: true) { create() } label: { Text("Crear respaldo") }
+                        .settingsDetailBreak()
+                    if let exportedOmissions, exportedOmissions > 0 { BackupPhotoWarning() }
+                }
+                if exportFailed {
+                    Text("No se pudo crear el respaldo. Inténtalo otra vez.")
+                        .cenitText(.supporting).foregroundStyle(CenitColor.destructive)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if allowRestore {
+                    RestorePanel(picked: $picked, onBackup: create, exportedOmissions: exportedOmissions)
+                }
             }
         }
         .sheet(isPresented: $showingPlans) { PlanArchiveSheet() }
@@ -178,35 +180,33 @@ private struct BackupComparison: View {
     @Query(filter: #Predicate<Workout> { $0.endedAt == nil }) private var open: [Workout]
 
     var body: some View {
-        CenitCard {
-            VStack(alignment: .leading, spacing: CenitSpacing.cardPadding) {
-                source(Text("En este iPhone"), symbol: "iphone", sessions: workouts.count, plans: routines.count,
-                       detail: file == nil ? Text(BackupText.lastLine(last, now: app.now)) : nil)
-                if let file {
-                    if !open.isEmpty {
-                        Label("Restaurar reemplazará también tu sesión en curso.", systemImage: "exclamationmark.triangle")
-                            .cenitText(.supporting)
-                    }
-                    CenitSeparator()
-                    let summary = file.summary
-                    source(Text("Archivo elegido"), symbol: "doc", sessions: summary.workouts, plans: summary.routines,
-                           detail: Text(BackupText.date(file)))
-                    if summary.programs > 0 {
-                        Text("Incluye tu programa").cenitText(.supporting)
-                    }
-                    if summary.customExercises > 0 {
-                        Text("\(summary.customExercises) ejercicios propios").cenitText(.supporting)
-                    }
-                    if summary.openSession {
-                        Text("Trae una sesión en curso: la retomas al restaurar.").cenitText(.supporting)
-                    }
-                    if file.omittedPhotos > 0 {
-                        Text("\(file.omittedPhotos) fotos eran muy grandes y no vienen.").cenitText(.supporting)
-                    }
+        VStack(alignment: .leading, spacing: CenitSpacing.cardPadding) {
+            source(Text("En este iPhone"), symbol: "iphone", sessions: workouts.count, plans: routines.count,
+                   detail: file == nil ? Text(BackupText.lastLine(last, now: app.now)) : nil)
+            if let file {
+                if !open.isEmpty {
+                    Label("Restaurar reemplazará también tu sesión en curso.", systemImage: "exclamationmark.triangle")
+                        .cenitText(.supporting)
+                }
+                CenitSeparator()
+                let summary = file.summary
+                source(Text("Archivo elegido"), symbol: "doc", sessions: summary.workouts, plans: summary.routines,
+                       detail: Text(BackupText.date(file)))
+                if summary.programs > 0 {
+                    Text("Incluye tu programa").cenitText(.supporting)
+                }
+                if summary.customExercises > 0 {
+                    Text("\(summary.customExercises) ejercicios propios").cenitText(.supporting)
+                }
+                if summary.openSession {
+                    Text("Trae una sesión en curso: la retomas al restaurar.").cenitText(.supporting)
+                }
+                if file.omittedPhotos > 0 {
+                    Text("\(file.omittedPhotos) fotos eran muy grandes y no vienen.").cenitText(.supporting)
                 }
             }
-            .fixedSize(horizontal: false, vertical: true)
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func source(_ title: Text, symbol: String, sessions: Int, plans: Int, detail: Text?) -> some View {
@@ -262,7 +262,8 @@ struct RestorePanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: CenitSpacing.group) {
             if let picked {
-                BackupComparison(file: picked)
+                if onBackup == nil { CenitCard { BackupComparison(file: picked) } }
+                else { BackupComparison(file: picked) }
                 Text("Al restaurar, los datos del archivo reemplazarán los de este iPhone.")
                     .cenitText(.supporting).fixedSize(horizontal: false, vertical: true)
                 if let onBackup {
@@ -271,10 +272,10 @@ struct RestorePanel: View {
                     } else if exportedOmissions != nil {
                         Label("Copia guardada", systemImage: "checkmark.circle.fill").cenitText(.supporting)
                     } else {
-                        CapsuleButton(.primary, fullWidth: true, action: onBackup) { Text("Guardar una copia antes") }
+                        CapsuleButton(.primary, fullWidth: true, wraps: true, action: onBackup) { Text("Guardar una copia antes") }
                     }
                 }
-                CapsuleButton(.destructive, fullWidth: true) { confirming = true } label: { Text("Restaurar este respaldo") }
+                CapsuleButton(.destructive, fullWidth: true, wraps: true) { confirming = true } label: { Text("Restaurar este respaldo") }
                 Button { picking = true } label: {
                     Text("Elegir otro archivo").cenitText(.supporting, weight: .semibold)
                         .frame(maxWidth: .infinity, minHeight: CenitButtonHeight.minTapTarget)
@@ -282,7 +283,7 @@ struct RestorePanel: View {
                 }
                 .buttonStyle(.plain)
             } else {
-                CapsuleButton(.secondary, fullWidth: true) { picking = true } label: { Text("Restaurar un respaldo") }
+                CapsuleButton(.secondary, fullWidth: true, wraps: true) { picking = true } label: { Text("Restaurar un respaldo") }
             }
             if fileFailed {
                 Text("No se pudo abrir el archivo. Verifica que esté descargado y elige otro si hace falta.").cenitText(.meta)

@@ -64,7 +64,7 @@ struct InicioTests {
         try Seed.run(in: context, now: canvasToday)
         let defaults = try #require(UserDefaults(suiteName: "InicioTests.erase"))
         defaults.removePersistentDomain(forName: "InicioTests.erase")
-        try DataReset.eraseAll(in: context, defaults: defaults)
+        try DataReset.eraseAll(in: context, defaults: defaults, recordings: emptyTestRecordings())
         #expect(try context.fetchCount(FetchDescriptor<Routine>()) == 0)
         #expect(try context.fetchCount(FetchDescriptor<Workout>()) == 0)
         #expect(try context.fetchCount(FetchDescriptor<Exercise>()) > 30)
@@ -170,6 +170,38 @@ struct InicioTests {
     }
 
     /// Tres pasos; tu peso (de Salud o escrito) llega a tu perfil y a Cuerpo, y la pantalla principal lo lee de ahí.
+    @Test(arguments: [1, 7])
+    func customFrequencySurvivesReturn(_ count: Int) throws {
+        let context = try makeFreshContext()
+        let model = OnboardingModel(context: context, step: .goal, now: { firstDayToday })
+        let selected = Set(1...count)
+        for day in model.weekdays.symmetricDifference(selected) { model.toggle(day) }
+        if count == 1 { model.toggle(1) }
+        #expect(model.weekdays == selected)
+        #expect(model.frequencyOptions == (OnboardingModel.dayOptions + [count]).sorted())
+        model.saveGoal()
+        #expect(WeeklyGoals.current(in: context).workouts == count)
+        model.back()
+        #expect(model.step == .goal && model.daysPerWeek == count)
+        let resumed = OnboardingModel(context: context, step: .goal, now: { firstDayToday })
+        #expect(resumed.weekdays == selected)
+        #expect(resumed.frequencyOptions == model.frequencyOptions)
+    }
+
+    @Test func returningToWeightKeepsWhatWasTyped() throws {
+        let context = try makeFreshContext()
+        let model = OnboardingModel(context: context, step: .weight, now: { firstDayToday })
+        model.typedWeight = 72.5
+        model.back()
+        model.saveGoal()
+        #expect(model.step == .weight && model.typedWeight == 72.5)
+        model.saveWeight(nil)
+        #expect(model.step == .plan)
+        model.back()
+        #expect(model.step == .weight && model.typedWeight == 72.5)
+        #expect(BodyWeightLog.entries(in: context).isEmpty)
+    }
+
     @Test func weightStepReachesProfileAndBody() throws {
         #expect(OnboardingModel.barSteps == [.goal, .weight, .plan])
         let context = try makeFreshContext()
@@ -287,6 +319,7 @@ struct InicioTests {
             let app = AppModel(clock: FixedClock(now: firstDayToday))
             screen.prepare(app: app, context: context, today: firstDayToday)
             #expect(app.tab == tab)
+            #expect(screen.firstDayScroll == (screen == .primerProgreso ? "como-vas" : nil))
             #expect(try context.fetchCount(FetchDescriptor<Routine>()) == 0)
             #expect(!FirstRun.needsOnboarding(in: context))
         }

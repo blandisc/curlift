@@ -4,9 +4,9 @@ import CenitCore
 import CenitDesign
 
 extension TuData {
-    /// "3 · L, X y V": los días por semana y los que propone Cénit. Sin elegir, "–".
+    /// "3 · L, X y V": los días por semana y los que propone Cénit. Sin selección, "Sin elegir".
     static func daysValue(_ state: OnboardingState?) -> String {
-        guard let state, state.daysPerWeek > 0 else { return "–" }
+        guard let state, state.daysPerWeek > 0 else { return String(localized: "Sin elegir") }
         let count = state.daysPerWeek.formatted()
         guard !state.plannedWeekdays.isEmpty else { return count }
         return "\(count) · \(RoutineDays.value(state.plannedWeekdays))"
@@ -25,14 +25,14 @@ struct DaysPerWeekSheet: View {
     let now: Date
 
     @Environment(\.modelContext) private var context
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Query private var states: [OnboardingState]
 
     // Volver a una frecuencia durante esta edición recupera su selección manual.
     @State private var selections: [Int: Set<Int>] = [:]
 
     private var days: Binding<Int> {
-        Binding(get: { states.first.map { $0.daysPerWeek > 0 ? $0.daysPerWeek : 3 } ?? 3 }) { value in
+        Binding(get: { states.first?.daysPerWeek ?? 0 }) { value in
             let state = OnboardingState.current(in: context)
             let current = state.daysPerWeek
             guard current != value else { return }
@@ -44,16 +44,32 @@ struct DaysPerWeekSheet: View {
     }
 
     var body: some View {
-        // La receta de hoja: título y "Listo" arriba, el control y lo que propone Cénit.
-        CenitSheetScreen(Text("Días por semana"), subtitle: Text("Esto ajusta las recomendaciones. Los días ya programados se mantienen.")) {
-            Button("Listo") { dismiss() }
-                .buttonStyle(.cenitCapsule(.primary, size: .filter))
-        } content: {
-            SegmentedCapsule(selection: days, options: OnboardingModel.dayOptions.map { .init($0, title: Text($0.formatted())) })
-                .fixedSize(horizontal: false, vertical: true)
-                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-                .accessibilityElement(children: .contain)
-                .accessibilityLabel(Text("Días por semana"))
+        SettingsDetailSheet(Text("Días por semana")) {
+            Text("Esto ajusta las recomendaciones. Los días ya programados se mantienen.")
+                .cenitText(.supporting).fixedSize(horizontal: false, vertical: true)
+            Group {
+                if typeSize.isAccessibilitySize {
+                    SeparatedRows {
+                        ForEach(OnboardingModel.dayOptions, id: \.self) { count in
+                            RadioRow(Text(count.formatted()), isOn: days.wrappedValue == count) { days.wrappedValue = count }
+                        }
+                    }
+                } else if OnboardingModel.dayOptions.contains(days.wrappedValue) {
+                    SegmentedCapsule(selection: days, options: OnboardingModel.dayOptions.map { .init($0, title: Text($0.formatted())) })
+                } else {
+                    HStack(spacing: CenitSpacing.inline) {
+                        ForEach(OnboardingModel.dayOptions, id: \.self) { count in
+                            Button { days.wrappedValue = count } label: {
+                                Text(count.formatted()).frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.cenitCapsule(.secondary, size: .compact))
+                        }
+                    }
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text("Días por semana"))
             Text(TuData.daysValue(states.first))
                 .cenitText(.supporting)
                 .accessibilityLabel(Text(TuData.spokenDays(states.first)))

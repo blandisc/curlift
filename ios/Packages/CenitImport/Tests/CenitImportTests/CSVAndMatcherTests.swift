@@ -313,3 +313,32 @@ struct ReaderTests {
         #expect(plan.origin.isModelGenerated)
     }
 }
+
+extension CSVTests {
+    @Test func strongUsesFileUnitOnlyForAmbiguousRows() throws {
+        let csv = """
+        Date,Workout Name,Exercise Name,Set Order,Weight,Reps,Weight Unit
+        2026-11-02 20:00:00,Push,Bench Press,1,100,6,kg
+        2026-11-02 20:00:00,Push,Bench Press,2,100,6,LBS
+        2026-11-02 20:00:00,Push,Bench Press,3,100,6,
+        2026-11-02 20:00:00,Push,Bench Press,4,100,6,?
+        """
+        let plan = try CSVImport.read(csv, unitIsPounds: true)
+        let weights = plan.history.flatMap(\.exercises).flatMap(\.sets).compactMap(\.weight)
+        let pounds = 45.359237
+        #expect(weights.map { ($0 * 1e6).rounded() } == [100, pounds, pounds, pounds].map { ($0 * 1e6).rounded() })
+        #expect(plan.routines.first?.exercises.first?.sets.map(\.weight) == weights.map(Optional.some))
+    }
+}
+
+extension CSVTests {
+    @Test func askOnlyWhenStrongLoadsNeedAUnit() throws {
+        let header = "Date,Workout Name,Exercise Name,Set Order,Weight,Reps"
+        let row = "\n2026-11-02 20:00:00,Push,Bench Press,1,100,6"
+        #expect(throws: PlanReadError.missingWeightUnit) { try CSVImport.read(header + row, unitIsPounds: nil) }
+        #expect(throws: PlanReadError.missingWeightUnit) { try CSVImport.read(header + ",Weight Unit" + row + ",", unitIsPounds: nil) }
+        #expect(try CSVImport.read(Self.strongSemicolon, unitIsPounds: nil).history.count == 1)
+        #expect(try CSVImport.read(Self.hevy, unitIsPounds: nil).history.isEmpty == false)
+        #expect(try CSVImport.read(header + "\n2026-11-02 20:00:00,Pull,Pull Up,1,0,6", unitIsPounds: nil).history.count == 1)
+    }
+}

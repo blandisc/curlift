@@ -163,7 +163,12 @@ struct EntrenarTresTests {
                                workouts: try context.fetch(FetchDescriptor<Workout>()), exercises: try context.fetch(FetchDescriptor<Exercise>()))
         let end = try #require(data.endDate)
         #expect(WeekPlan.mondayBasedWeekday(end) == 7, "El domingo de la última semana")
-        #expect(data.ladderSentence(long: false).hasPrefix("Subes de carga cada semana. La 8 es de descarga."))
+        #expect(data.ladderSentence(long: false).hasPrefix("La carga sube salvo en las semanas de descarga: 8."))
+        #expect(data.ladderSentence(long: true).contains("La 8 es de descarga: menos peso para llegar fresco."))
+        let sample = ProgramData(program: RetiredPrograms.wendler, mode: .preview, now: canvasToday,
+                                 routines: [], workouts: [], exercises: [])
+        let weeks = ["4", "8", "12"].formatted(.list(type: .and))
+        #expect(sample.ladderSentence(long: true).contains("descarga: \(weeks). La 4 es de descarga"))
         #expect(data.stageKicker.hasPrefix("Tu programa · "))
         // Cómo sube: el camino sale de la proyección del programa (sin proyección, la sección no muestra barra).
         for row in data.ruleRows { if let path = row.path { #expect(path.end > path.start && (0...1).contains(path.fraction)) } }
