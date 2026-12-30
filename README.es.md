@@ -53,8 +53,9 @@ sirve YouTube.
 
 La app trae además las pantallas y el código para conectar Claude o ChatGPT, para preguntarles por tu entrenamiento o recibir cambios
 que esperan tu sí. Necesita un servicio en línea cuyo código y dirección **no** están en este repositorio, así que al compilar esta copia
-esa opción no aparece. Donde está prendida es opcional: eliges los permisos, se guarda en línea una copia cifrada de lo que permites, la
-empresa del asistente recibe lo que consulta, y los datos de Salud, las notas y las fotos se quedan en el teléfono.
+esa opción no aparece. Donde está prendida es opcional: eliges los permisos, se guarda en línea una copia cifrada de lo que permites y la
+empresa del asistente recibe lo que consulta. La copia puede incluir horarios y duraciones de entrenamientos tomados de Salud. No incluye
+pulso, calorías, peso corporal, esfuerzo, notas ni fotos.
 
 ## Compilarla
 

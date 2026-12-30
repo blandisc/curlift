@@ -50,8 +50,9 @@ and the connector to external AI models (your own API key) are switched off. The
 
 The app also has the screens and code to connect Claude or ChatGPT, so you can ask about your training or receive suggested changes that
 wait for your approval. It needs an online service whose code and address are **not** in this repository, so when you build this copy the
-option does not appear. Where it is enabled it is opt-in: you pick the permissions, an encrypted copy of what you allow is kept online,
-the company behind the assistant receives what it looks up, and Health data, notes and photos stay on the phone.
+option does not appear. Where it is enabled it is opt-in: you pick the permissions, an encrypted copy of what you allow is kept online
+and the company behind the assistant receives what it looks up. The copy may include workout times and durations from Health. It excludes
+heart rate, calories, body weight, effort, notes and photos.
 
 ## Build it
 
