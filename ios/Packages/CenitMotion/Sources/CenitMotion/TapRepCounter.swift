@@ -253,11 +253,19 @@ extension TapRepCounter {
 
     /// Los movimientos que prueba cada ciclo contra el anterior: (hueco, estirón, castigo). Entre dos casi iguales, gana el
     /// que menos mueve.
-    static let moves: [(gap: Double, stretch: Double, cost: Double)] = [-0.15, -0.08, 0, 0.08, 0.15, 0.25].flatMap { gap in
-        [0.8, 0.9, 1, 1.1, 1.25].map { stretch in
-            (gap, stretch, 0.01 * abs(gap) / 0.08 + 0.01 * abs(stretch - 1) / 0.1)
+    static let moves: [(gap: Double, stretch: Double, cost: Double)] = {
+        let gaps: [Double] = [-0.15, -0.08, 0, 0.08, 0.15, 0.25]
+        let stretches: [Double] = [0.8, 0.9, 1, 1.1, 1.25]
+        var all: [(gap: Double, stretch: Double, cost: Double)] = []
+        for gap in gaps {
+            let gapCost: Double = 0.01 * abs(gap) / 0.08
+            for stretch in stretches {
+                let stretchCost: Double = 0.01 * abs(stretch - 1) / 0.1
+                all.append((gap, stretch, gapCost + stretchCost))
+            }
         }
-    }
+        return all
+    }()
 
     struct RawCycle {
         var start: Double
